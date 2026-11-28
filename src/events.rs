@@ -17,6 +17,10 @@ pub enum UserEvent {
         tab: String,
         active: bool,
     },
+    /// Local dev servers found by the probe thread.
+    DevServers(Vec<u16>),
+    /// Files in the project folder changed (debounced by the watcher thread).
+    DevFilesChanged,
     /// The user changed a page's zoom (reported by WebView2, Windows only).
     Zoom {
         tab: String,

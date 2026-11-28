@@ -1,44 +1,4 @@
-/* Automatic cleanup settings: a normal dialog section, not a nested card. */
-.cleanup-section {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-.cleanup-section > .note {
-  margin: -4px 0 8px;
-}
-.retention-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 58px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-}
-.retention-row:last-child {
-  border-bottom: 0;
-}
-.retention-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.retention-name {
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 550;
-}
-.retention-copy small {
-  color: var(--ink-3);
-  font-size: 11px;
-  line-height: 1.35;
-}
-.retention-control {
-  flex: 0 0 auto;
-  min-width: 0;
-}
+/* Settings panels. Shared card/row look is at the end of this file; retention pills and the engine select come first. */
 .retention-options {
   display: inline-flex;
   align-items: center;
@@ -78,17 +38,6 @@
   outline: 2px solid color-mix(in srgb, var(--space) 65%, var(--ink));
   outline-offset: 2px;
 }
-@media (max-width: 480px) {
-  .retention-row {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .retention-options {
-    max-width: 100%;
-  }
-}
-
 .engine-select {
   min-width: 150px;
   height: 30px;
@@ -105,23 +54,18 @@
   outline-offset: 2px;
 }
 
-/* Default browser: a label with its state on the left, the action on the right. */
+/* Default browser: the same shape as a settings row, built by default-browser.js. */
 .default-browser {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 40px;
+  gap: 16px;
 }
 .default-browser .t {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-.default-browser .t small {
-  color: var(--ink-2);
-  font-size: 12px;
 }
 .default-browser .btn[hidden] {
   display: none;
@@ -206,7 +150,7 @@
   align-items: center;
   justify-content: space-between;
   flex: none;
-  padding: 18px 18px 6px 28px;
+  padding: 18px 18px 12px 28px;
 }
 .settings-content h2 {
   font-size: 17px;
@@ -214,9 +158,9 @@
 .settings-panel {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 16px;
   min-height: 0;
-  padding: 14px 28px 28px;
+  padding: 8px 28px 28px;
   overflow-y: auto;
 }
 @media (max-width: 700px) {
@@ -349,4 +293,157 @@
 }
 .sched-time {
   width: auto;
+}
+
+/* ---------- one look for every settings tab ----------
+   A tab is a stack of flat sections: a small heading, then rows separated by hairlines. There
+   are no boxes, so nothing sits inside another container. A row has its name and hint on the
+   left and its control on the right. `field()` builds a section, so panels in other files
+   (links, boosts, passwords) get the same look without changes. */
+.settings-panel {
+  gap: 28px;
+}
+.settings-panel > * {
+  flex: none;
+}
+.settings-panel .fl {
+  gap: 0;
+}
+.settings-panel .fl > .label {
+  padding: 0 0 8px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.settings-panel .fl > :not(.label) {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.settings-panel .fl > .label + *,
+.settings-panel .fl > :first-child {
+  border-top: 0;
+}
+.settings-panel .note.intro {
+  margin: 0;
+  color: var(--ink-3);
+}
+.settings-panel .fl > .note.intro + * {
+  border-top: 0;
+}
+.panel-foot {
+  margin: -8px 0 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Row text: the same two lines in switches, rows and the default-browser row. */
+.srow-name,
+.switch .t > span:first-child,
+.default-browser .t > span:first-child {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+.srow small,
+.switch small,
+.default-browser .t small {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.settings-panel .switch {
+  cursor: pointer;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 34px;
+}
+.srow-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.srow-c {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.srow.stacked .srow-c {
+  flex: 1 1 100%;
+}
+.srow-c .seg button {
+  flex: none;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.srow-c .seg {
+  flex-wrap: wrap;
+}
+.srow-c textarea.inp,
+.settings-panel textarea.inp {
+  height: auto;
+  padding: 8px 12px;
+  resize: vertical;
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+}
+.srow-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.srow-actions .note {
+  margin: 0;
+}
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preset-row .inp {
+  flex: 1 1 180px;
+  height: 30px;
+  min-width: 0;
+}
+.sched-list {
+  padding: 0;
+  border: 0;
+}
+.sched-list:empty {
+  display: none;
+}
+.sched-row {
+  margin: 0;
+  padding: 8px 0;
+}
+.sched-word {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.settings-panel .fl > .sched-list {
+  padding: 0;
+}
+.settings-panel .fl > .srow-actions {
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+.settings-panel .fl > .sched-list:empty + .srow-actions {
+  border-top: 0;
+}
+.settings-panel .fl .link-list,
+.settings-panel .fl .boost-list {
+  padding-top: 0;
+  padding-bottom: 0;
 }

@@ -187,6 +187,12 @@ impl Browser {
             fields.insert("high_contrast".into(), json!(self.p.high_contrast));
             fields.insert("reading".into(), json!(self.p.reading));
             fields.insert("site_zoom".into(), json!(self.p.site_zoom));
+            fields.insert("site_overrides".into(), json!(self.p.site_overrides));
+            fields.insert("override_presets".into(), json!(self.p.override_presets));
+            fields.insert("project_folder".into(), json!(self.p.project_folder));
+            fields.insert("dev_reload".into(), json!(self.p.dev_reload));
+            fields.insert("editor".into(), json!(self.p.editor));
+            fields.insert("dev_space".into(), json!(self.p.dev_space));
         }
 
         // Skip the IPC round-trip and the sidebar re-render when nothing visible changed.

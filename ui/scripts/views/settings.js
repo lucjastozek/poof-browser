@@ -52,6 +52,26 @@ function segmented(options, current, pick, label) {
   return seg;
 }
 
+/* One setting: name and hint on the left, its control on the right. A `stacked` row puts a wide
+   control (text areas, button groups) under the text instead. */
+function settingRow(label, hint, control, stacked) {
+  const r = el("div", "srow" + (stacked ? " stacked" : ""));
+  const text = el("div", "srow-t");
+  text.append(el("span", "srow-name", label));
+  if (hint) text.append(el("small", null, hint));
+  const slot = el("div", "srow-c");
+  slot.append(control);
+  r.append(text, slot);
+  return r;
+}
+
+/* A row of buttons (and a status line) under a section's rows. */
+function actions(...items) {
+  const box = el("div", "srow-actions");
+  box.append(...items);
+  return box;
+}
+
 const RETENTION_CHOICES = [
   ["24", "1d", "24 hours"],
   ["48", "2d", "48 hours"],
@@ -60,7 +80,8 @@ const RETENTION_CHOICES = [
   ["336", "2w", "2 weeks"],
 ];
 
-function retentionRow(label, description, current, allowOff, change) {
+/* The pill group for one retention period; `change(value)` gets the hours as a string. */
+function retentionPills(label, current, allowOff, change) {
   const options = allowOff
     ? [["0", "Off", "Off"], ...RETENTION_CHOICES]
     : RETENTION_CHOICES;
@@ -84,15 +105,7 @@ function retentionRow(label, description, current, allowOff, change) {
     };
     group.append(b);
   });
-  const copy = el("div", "retention-copy");
-  copy.append(
-    el("span", "retention-name", label),
-    el("small", null, description),
-  );
-  const row = el("div", "retention-row");
-  row.append(copy, el("div", "retention-control"));
-  row.lastChild.append(group);
-  return row;
+  return group;
 }
 
 /* The search engine for text typed in the address bar. */
@@ -109,60 +122,52 @@ function searchEngineRow() {
     S.search_engine = select.value;
     send({ cmd: "set_search_engine", id: select.value });
   };
-  const copy = el("div", "retention-copy");
-  copy.append(
-    el("span", "retention-name", "Search engine"),
-    el("small", null, "Used when you type something that is not an address"),
+  return settingRow(
+    "Search engine",
+    "Used when you type something that is not an address",
+    select,
   );
-  const row = el("div", "retention-row");
-  row.append(copy, el("div", "retention-control"));
-  row.lastChild.append(select);
-  return row;
 }
 
 function generalPanel() {
+  const toggle = (key, cmd, label, hint, after) =>
+    switchRow(label, hint, S[key], (on) => {
+      S[key] = on;
+      send({ cmd, on });
+      if (after) after(on);
+    });
   return [
-    field("Search", searchEngineRow()),
     field(
       "Browsing",
-      switchRow(
+      searchEngineRow(),
+      toggle(
+        "auto_pip",
+        "set_auto_pip",
         "Picture in picture",
         "Pop out a playing video when you leave its tab",
-        S.auto_pip,
-        (on) => {
-          S.auto_pip = on;
-          send({ cmd: "set_auto_pip", on });
-        },
       ),
-      switchRow(
+      toggle(
+        "restore_tabs",
+        "set_restore_tabs",
         "Restore tabs on startup",
         "Reopen the tabs you had open when you last closed poof",
-        S.restore_tabs,
-        (on) => {
-          S.restore_tabs = on;
-          send({ cmd: "set_restore_tabs", on });
-        },
       ),
     ),
+    scheduleField(),
+    defaultBrowserSettingsField(),
     field(
       "Experimental",
-      switchRow(
+      toggle(
+        "mini_window",
+        "set_mini_window",
         "Mini window",
         "Open links from other apps in a small window, and add a quick search window to the command bar",
-        S.mini_window,
-        (on) => {
-          S.mini_window = on;
-          send({ cmd: "set_mini_window", on });
-        },
       ),
-      switchRow(
+      toggle(
+        "peek_links",
+        "set_peek_links",
         "Peek links",
         "Alt+click a link to preview it over the page",
-        S.peek_links,
-        (on) => {
-          S.peek_links = on;
-          send({ cmd: "set_peek_links", on });
-        },
       ),
     ),
     field(
@@ -178,8 +183,6 @@ function generalPanel() {
         },
       ),
     ),
-    scheduleField(),
-    defaultBrowserSettingsField(),
   ];
 }
 
@@ -219,17 +222,17 @@ function scheduleField() {
           commit();
         };
         row.append(
-          el("span", null, "At"),
+          el("span", "sched-word", "At"),
           time(r.start, "Start time", (v) => {
             r.start = v;
             commit();
           }),
-          el("span", null, "to"),
+          el("span", "sched-word", "to"),
           time(r.end, "End time", (v) => {
             r.end = v;
             commit();
           }),
-          el("span", null, "open"),
+          el("span", "sched-word", "open"),
           sel,
           ib("close", "Remove schedule", () => {
             rules.splice(i, 1);
@@ -241,7 +244,7 @@ function scheduleField() {
       }),
     );
   };
-  const add = el("button", "btn", "Add a schedule");
+  const add = el("button", "btn sm", "Add a schedule");
   add.type = "button";
   add.onclick = () => {
     if (rules.length >= 20 || !(S.spaces || []).length) return;
@@ -254,11 +257,11 @@ function scheduleField() {
     "Space schedule",
     el(
       "p",
-      "note",
+      "note intro",
       "When you open poof during a time range, it opens that space instead of the last one. The first matching rule wins.",
     ),
     list,
-    add,
+    actions(add),
   );
 }
 
@@ -292,11 +295,15 @@ function appearancePanel() {
     },
   );
   return [
-    field("Theme", theme),
-    field("Sidebar", compact),
-    field("Interface size", uiScaleControl()),
     field(
-      "High contrast",
+      "Interface",
+      settingRow("Theme", "Follow the system or pick one", theme),
+      compact,
+      settingRow(
+        "Interface size",
+        "Scales the sidebar and its text",
+        uiScaleControl(),
+      ),
       switchRow(
         "High contrast",
         "Stronger text, borders and focus rings",
@@ -308,7 +315,7 @@ function appearancePanel() {
         },
       ),
     ),
-    field("Reading view (F9)", readingControls()),
+    field("Reading view (F9)", ...readingControls()),
     field("Site zoom", siteZoomControl()),
   ];
 }
@@ -350,9 +357,8 @@ function uiScaleControl() {
 }
 
 function readingControls() {
-  const prefs = () => ({ ...S.reading });
   const save = (change) => {
-    S.reading = { ...prefs(), ...change };
+    S.reading = { ...S.reading, ...change };
     send({ cmd: "set_reading_prefs", prefs: S.reading });
   };
   const r = S.reading || { font: "serif", size: 19, spacing: 165, width: 66 };
@@ -363,48 +369,56 @@ function readingControls() {
       (k) => save({ [key]: +k }),
       label,
     );
-  const box = el("div", "reading-prefs");
-  box.append(
-    segmented(
-      [
-        ["serif", "Serif"],
-        ["sans", "Sans"],
-        ["mono", "Mono"],
-      ],
-      r.font,
-      (k) => save({ font: k }),
-      "Reading font",
+  return [
+    settingRow(
+      "Font",
+      null,
+      segmented(
+        [
+          ["serif", "Serif"],
+          ["sans", "Sans"],
+          ["mono", "Mono"],
+        ],
+        r.font,
+        (k) => save({ font: k }),
+        "Reading font",
+      ),
     ),
-    group("Reading text size", READING_SIZES, r.size, "size"),
-    group("Reading line spacing", READING_SPACING, r.spacing, "spacing"),
-    group("Reading column width", READING_WIDTHS, r.width, "width"),
-  );
-  return box;
+    settingRow(
+      "Text size",
+      null,
+      group("Reading text size", READING_SIZES, r.size, "size"),
+    ),
+    settingRow(
+      "Line spacing",
+      null,
+      group("Reading line spacing", READING_SPACING, r.spacing, "spacing"),
+    ),
+    settingRow(
+      "Column width",
+      null,
+      group("Reading column width", READING_WIDTHS, r.width, "width"),
+    ),
+  ];
 }
 
 function siteZoomControl() {
-  const sites = Object.entries(S.site_zoom || {});
-  const box = el("div", "site-zoom");
-  box.append(
-    el(
-      "p",
-      "note",
-      sites.length
-        ? `${sites.length} site${sites.length === 1 ? "" : "s"} remember their zoom (Ctrl + scroll, Ctrl +/-).`
-        : "Zoom a page with Ctrl + scroll or Ctrl +/- and poof remembers it for that site.",
-    ),
+  const count = Object.keys(S.site_zoom || {}).length;
+  const reset = el("button", "btn sm", "Reset all");
+  reset.type = "button";
+  reset.disabled = !count;
+  reset.onclick = () => {
+    send({ cmd: "clear_site_zoom" });
+    S.site_zoom = {};
+    reset.disabled = true;
+  };
+  return settingRow(
+    "Remembered zoom",
+    count
+      ? `${count} site${count === 1 ? "" : "s"} remember their zoom (Ctrl + scroll, Ctrl +/-)`
+      : "Zoom a page with Ctrl + scroll or Ctrl +/- and poof remembers it for that site",
+    reset,
   );
-  if (sites.length) {
-    const reset = el("button", "btn", "Reset all site zoom");
-    reset.type = "button";
-    reset.onclick = () => {
-      send({ cmd: "clear_site_zoom" });
-      S.site_zoom = {};
-      reset.disabled = true;
-    };
-    box.append(reset);
-  }
-  return box;
 }
 
 function privacyPanel() {
@@ -422,48 +436,51 @@ function privacyPanel() {
         Object.entries(values).map(([k, v]) => [k, Number(v)]),
       ),
     });
-  const row = (key, allowOff, label, description) =>
-    retentionRow(label, description, values[key], allowOff, (value) => {
+  const labels = {
+    tab_retention_hours: "Inactive tabs",
+    cookie_retention_hours: "Cookies",
+    cache_retention_hours: "Cache",
+    history_retention_hours: "Browsing history",
+  };
+  const retentionControl = (key, allowOff) =>
+    retentionPills(labels[key], values[key], allowOff, (value) => {
       values[key] = value;
       save();
     });
-  const cleanup = el("div", "cleanup-section");
-  cleanup.append(
-    el(
-      "p",
-      "note",
-      "Choose how long data stays in this profile before it is cleared.",
-    ),
-    row(
-      "tab_retention_hours",
-      false,
-      "Inactive tabs",
-      "Close tabs after they have been unused",
-    ),
-    row(
-      "cookie_retention_hours",
-      true,
-      "Cookies",
-      "May sign you out of websites",
-    ),
-    row("cache_retention_hours", true, "Cache", "Remove older cached files"),
-    row(
-      "history_retention_hours",
-      true,
-      "Browsing history",
-      "Remove older history entries",
-    ),
-  );
   return [
     passwordSettingsField(),
-    field("Automatic cleanup", cleanup),
     field(
-      null,
+      "Automatic cleanup",
       el(
-        "div",
-        "note",
-        "Settings are shared by every space using this profile. Pinned tabs and favorites are exempt from automatic closing.",
+        "p",
+        "note intro",
+        "Choose how long data stays in this profile before it is cleared.",
       ),
+      settingRow(
+        "Inactive tabs",
+        "Close tabs after they have been unused",
+        retentionControl("tab_retention_hours", false),
+      ),
+      settingRow(
+        "Cookies",
+        "May sign you out of websites",
+        retentionControl("cookie_retention_hours", true),
+      ),
+      settingRow(
+        "Cache",
+        "Remove older cached files",
+        retentionControl("cache_retention_hours", true),
+      ),
+      settingRow(
+        "Browsing history",
+        "Remove older history entries",
+        retentionControl("history_retention_hours", true),
+      ),
+    ),
+    el(
+      "p",
+      "panel-foot",
+      "Settings are shared by every space using this profile. Pinned tabs and favorites are exempt from automatic closing.",
     ),
   ];
 }
@@ -501,8 +518,8 @@ function importPanel() {
     field(
       "Arc",
       el(
-        "div",
-        "note",
+        "p",
+        "note intro",
         "Quit Arc first so its saved passwords can be read. Nothing here is replaced: spaces, profiles and passwords you already have are kept.",
       ),
       switchRow(
@@ -517,8 +534,7 @@ function importPanel() {
         choice.passwords,
         (on) => (choice.passwords = on),
       ),
-      run,
-      status,
+      actions(run, status),
     ),
   ];
 }
@@ -551,7 +567,18 @@ function developerPanel() {
     },
     "Developer tools size",
   );
-  return [field("Dock position", dock), field("Panel size", size)];
+  return [
+    field(
+      "Developer tools",
+      settingRow(
+        "Dock position",
+        "Where the panel opens next to the page",
+        dock,
+      ),
+      settingRow("Panel size", null, size),
+    ),
+    ...devSettingsFields(),
+  ];
 }
 
 /* ---- keyboard shortcuts ---- */
@@ -773,6 +800,8 @@ function buildSettings(v) {
     }
     content.replaceChildren(head, body);
   }
+
+  window.__reshowSettings = () => show(settingsTab);
 
   SETTINGS_TABS.forEach(([id, icon, label]) => {
     const b = el("button", "settings-tab");

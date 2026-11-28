@@ -16,9 +16,9 @@ use crate::{
     state::{
         boosts_for, file_name, load_downloads, load_history, new_id, ok_selector, save_downloads,
         save_history, unique_path, valid_icon, Boost, DownloadEntry, DownloadStatus, HistoryEntry,
-        Kind, LiveFolder, LiveItem, LiveSource, Persisted, Profile, ReadingPrefs, RuleMatch,
-        RuleTarget, Saved, Space, SpaceSchedule, TabFolder, BOOSTS_MAX, BOOST_ZAP_MAX,
-        LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN,
+        Kind, LiveFolder, LiveItem, LiveSource, OverridePreset, SiteOverride, Persisted, Profile, ReadingPrefs, RuleMatch, RuleTarget, Saved,
+        Space, SpaceSchedule, TabFolder, BOOSTS_MAX, BOOST_ZAP_MAX, LIVE_INTERVAL_MAX,
+        LIVE_INTERVAL_MIN,
     },
     updater, UserEvent,
 };
@@ -56,13 +56,17 @@ mod clean_link;
 mod commands;
 mod constants;
 mod context_menu;
+mod cdp;
 mod default_app;
 mod device;
+mod display;
+mod dev_space;
+mod dev_watch;
 mod devtools;
 mod devtools_icons;
-mod display;
 mod download_hooks;
 mod downloads;
+mod editor;
 mod events;
 mod extensions_ui;
 mod external;
@@ -89,6 +93,7 @@ mod sanitize;
 mod scripts;
 pub mod search;
 mod settings;
+mod site_overrides;
 mod shortcuts;
 mod sidebar_page;
 mod sidebar_state;
@@ -103,10 +108,13 @@ mod view_backdrop;
 mod webview;
 mod webview_events;
 
+use cdp::*;
 use constants::*;
+use dev_watch::DevWatcher;
 use devtools::*;
-use devtools_icons::*;
 use display::*;
+use editor::*;
+use devtools_icons::*;
 use download_hooks::*;
 use downloads::Lingering;
 use geometry::*;
@@ -139,6 +147,12 @@ pub struct Browser {
     overlay: bool,
     /// Box of the Downloads popover (window coordinates) while it is open; cut out of the page.
     downloads_hole: Option<[f64; 4]>,
+    /// Ports of the dev servers offered as a Dev space, while the offer is showing.
+    dev_offer: Option<Vec<u16>>,
+    /// Running file watcher of the Dev space (opt-in).
+    dev_watch: Option<DevWatcher>,
+    /// Per tab: the site and override last applied to its WebView.
+    override_applied: HashMap<String, String>,
     fullscreen: bool,
     closed_tabs: Vec<String>,
     /// Destructive sidebar actions that can still be undone (newest last).
@@ -296,6 +310,9 @@ impl Browser {
             visible: None,
             overlay: false,
             downloads_hole: None,
+            dev_offer: None,
+            dev_watch: None,
+            override_applied: HashMap::new(),
             fullscreen: false,
             closed_tabs: Vec::new(),
             undo_stack: Vec::new(),

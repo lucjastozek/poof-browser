@@ -1,6 +1,7 @@
 //! Persisted browser data: the model types, state.json and history.json.
 
 mod boosts;
+mod dev;
 mod display;
 mod downloads;
 mod history;
@@ -13,6 +14,10 @@ mod storage;
 mod tests;
 
 pub use boosts::{boosts_for, ok_selector, Boost, BOOSTS_MAX, BOOST_ZAP_MAX};
+pub use dev::{
+    clean_host, NameValue, OverridePreset, SiteOverride, Throttle, OVERRIDE_PRESETS_MAX,
+    SITE_OVERRIDES_MAX,
+};
 pub use display::{clamp_ui_scale, storable_zoom, ReadingPrefs, SITE_ZOOM_SITES_MAX};
 pub use downloads::{
     file_name, load_downloads, save_downloads, unique_path, DownloadEntry, DownloadStatus,

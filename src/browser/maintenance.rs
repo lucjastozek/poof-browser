@@ -148,6 +148,8 @@ impl Browser {
             }
         }
         self.sleep_idle_tabs();
+        self.prune_override_state();
+        self.probe_dev_servers();
         self.prune_ext_done();
         self.trim_hidden_tabs();
         self.cleanup_profile_data();

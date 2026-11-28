@@ -451,8 +451,40 @@
         Math.round(r.height),
       ];
     }
+    // Alt+click on a source link (stack trace, Sources) asks the browser to open it in the
+    // editor. The link's address is in its title; the line and column end its text.
+    if (!st.editorHook) {
+      st.editorHook = true;
+      const SRC = /^(https?:|file:|webpack)/i;
+      document.addEventListener(
+        "click",
+        (ev) => {
+          if (!ev.altKey || ev.button !== 0) return;
+          let node = ev.target;
+          for (let i = 0; node && i < 6; i++, node = node.parentElement) {
+            const title = (node.getAttribute && node.getAttribute("title")) || "";
+            const text = (node.textContent || "").trim();
+            const addr = (SRC.test(title) ? title : "").replace(/:(\d+)(?::(\d+))?$/, "");
+            const pos = /:(\d+)(?::(\d+))?$/.exec(title) || /:(\d+)(?::(\d+))?$/.exec(text);
+            if (!addr) continue;
+            ev.preventDefault();
+            ev.stopPropagation();
+            st.openEditor = {
+              u: addr,
+              l: pos ? +pos[1] : 1,
+              c: pos && pos[2] ? +pos[2] : 1,
+            };
+            return;
+          }
+        },
+        true,
+      );
+    }
+    const open = st.openEditor || null;
+    st.openEditor = null;
     return {
       ready: true,
+      open,
       responsive: wantFull,
       bounds,
       iw: window.innerWidth,

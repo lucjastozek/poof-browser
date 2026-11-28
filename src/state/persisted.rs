@@ -2,6 +2,7 @@
 
 use super::{
     boosts::{Boost, BOOSTS_MAX},
+    dev::{clean_host, OverridePreset, SiteOverride, OVERRIDE_PRESETS_MAX, SITE_OVERRIDES_MAX},
     display::{clamp_ui_scale, default_ui_scale, storable_zoom, ReadingPrefs, SITE_ZOOM_SITES_MAX},
     link_rules::{target_exists, LinkRule, RuleTarget, LINK_RULES_MAX},
     model::*,
@@ -20,6 +21,10 @@ fn default_search_engine() -> String {
 
 fn system() -> String {
     "system".into()
+}
+
+fn default_editor() -> String {
+    "vscode".into()
 }
 
 fn default_sidebar_width() -> f64 {
@@ -172,6 +177,28 @@ pub struct Persisted {
     /// Font and spacing of the text-only reading view.
     #[serde(default)]
     pub reading: ReadingPrefs,
+    /// Throttling, user agent, cookies and storage per site (host without `www.`).
+    #[serde(default)]
+    pub site_overrides: HashMap<String, SiteOverride>,
+    /// Saved throttle + user agent combinations offered in Settings > Developer.
+    #[serde(default)]
+    pub override_presets: Vec<OverridePreset>,
+    /// The project's source folder: where "open in editor" looks for files and what the Dev
+    /// space watches.
+    #[serde(default)]
+    pub project_folder: String,
+    /// Opt-in: reload the Dev space's local tabs when files in `project_folder` change.
+    #[serde(default)]
+    pub dev_reload: bool,
+    /// "vscode" | "cursor"
+    #[serde(default = "default_editor")]
+    pub editor: String,
+    /// The space created for local dev servers.
+    #[serde(default)]
+    pub dev_space: Option<String>,
+    /// "No thanks" was chosen on the dev-server offer; Settings can still create the space.
+    #[serde(default)]
+    pub dev_offer_dismissed: bool,
 }
 
 impl Default for Persisted {
@@ -224,6 +251,13 @@ impl Default for Persisted {
             high_contrast: false,
             site_zoom: HashMap::new(),
             reading: ReadingPrefs::default(),
+            site_overrides: HashMap::new(),
+            override_presets: vec![],
+            project_folder: String::new(),
+            dev_reload: false,
+            editor: default_editor(),
+            dev_space: None,
+            dev_offer_dismissed: false,
         }
     }
 }
@@ -328,6 +362,20 @@ impl Persisted {
             p.site_zoom.remove(&old);
         }
         p.reading = p.reading.sanitized();
+        p.site_overrides = std::mem::take(&mut p.site_overrides)
+            .into_iter()
+            .filter_map(|(host, o)| Some((clean_host(&host)?, o.cleaned()?)))
+            .take(SITE_OVERRIDES_MAX)
+            .collect();
+        p.override_presets = std::mem::take(&mut p.override_presets)
+            .into_iter()
+            .filter_map(OverridePreset::cleaned)
+            .take(OVERRIDE_PRESETS_MAX)
+            .collect();
+        p.project_folder = p.project_folder.trim().chars().take(500).collect();
+        if !matches!(p.editor.as_str(), "vscode" | "cursor") {
+            p.editor = default_editor();
+        }
         let spaces: Vec<String> = p.spaces.iter().map(|s| s.id.clone()).collect();
         p.schedules.retain(|r| {
             spaces.contains(&r.space)

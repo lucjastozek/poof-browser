@@ -233,6 +233,7 @@ impl Browser {
         }
         if host_changed {
             self.apply_site_zoom(tab);
+            self.apply_site_override(tab, true);
         }
         if host_changed && self.visible.as_deref() == Some(tab) && self.device.is_some() {
             self.apply_site_device_size();

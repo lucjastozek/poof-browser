@@ -89,6 +89,10 @@ function showRowMenu(e, t) {
     );
   if (t.kind !== "favorite" && !S.favorites.some((f) => f.id === t.id))
     tail.push(item("Add to favorites", { cmd: "fav_tab", id: t.id }));
+  if (t.url && /^https?:/i.test(t.url))
+    tail.push(
+      item("Clear site data and reload", { cmd: "clear_site_data", id: t.id }),
+    );
   if (t.loaded)
     tail.push(item("Put to sleep", { cmd: "unload_tab", id: t.id }));
   const close = item("Close tab", { cmd: "noop" });

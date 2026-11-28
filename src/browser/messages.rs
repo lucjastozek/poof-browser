@@ -22,6 +22,19 @@ pub(super) struct DevToolsReport {
     /// DevTools icon names that have no equivalent in the browser's icon set.
     #[serde(default)]
     pub(super) icon_misses: Vec<String>,
+    /// A source link the user Alt+clicked: open it in the editor.
+    #[serde(default)]
+    pub(super) open: Option<EditorTarget>,
+}
+
+/// A source address with its line and column (1-based; 0 = unknown).
+#[derive(Deserialize)]
+pub(super) struct EditorTarget {
+    pub(super) u: String,
+    #[serde(default)]
+    pub(super) l: u32,
+    #[serde(default)]
+    pub(super) c: u32,
 }
 
 /// A space the user asked to create, optionally together with a brand-new profile.
@@ -235,6 +248,34 @@ pub(super) enum Cmd {
         host: Option<String>,
     },
     ReadingToggle,
+    /// Settings > Developer: throttling, user agent, cookies and storage for one site.
+    SetSiteOverride {
+        host: String,
+        value: SiteOverride,
+    },
+    SetOverridePresets {
+        presets: Vec<OverridePreset>,
+    },
+    /// Clears cookies, storage and cache of a tab's site (the visible tab when `id` is missing).
+    ClearSiteData {
+        #[serde(default)]
+        id: Option<String>,
+    },
+    SetDevProject {
+        folder: String,
+        reload: bool,
+        editor: String,
+    },
+    /// The answer to "dev server found".
+    DevOffer {
+        accept: bool,
+    },
+    CreateDevSpace,
+    /// Marks an existing space as the Dev space; `None` clears the choice.
+    SetDevSpace {
+        #[serde(default)]
+        id: Option<String>,
+    },
     SetAutoPip {
         on: bool,
     },

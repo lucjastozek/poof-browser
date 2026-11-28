@@ -59,6 +59,7 @@ fn main() -> anyhow::Result<()> {
         browser.open_external(&url);
     }
     default_browser::spawn_refresh();
+    browser.start_dev_services();
 
     let mut next_maintenance = Instant::now() + MAINTENANCE_EVERY;
     event_loop.run(move |event, target, flow| {

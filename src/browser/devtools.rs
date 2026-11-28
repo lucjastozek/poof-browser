@@ -326,7 +326,10 @@ impl Browser {
         }
     }
 
-    pub(super) fn apply_devtools_report(&mut self, report: DevToolsReport) {
+    pub(super) fn apply_devtools_report(&mut self, mut report: DevToolsReport) {
+        if let Some(target) = report.open.take() {
+            self.open_in_editor(target);
+        }
         if !self.devtools_open
             || self.fullscreen
             || self.devtools_tab.is_none()

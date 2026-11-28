@@ -98,6 +98,8 @@ impl Browser {
             extensions::load_all(&wv, &self.root.join("extensions"));
         }
         self.tabs[idx].webview = Some(wv);
+        self.override_applied.remove(&id);
+        self.apply_site_override(&id, true);
         Ok(())
     }
 }

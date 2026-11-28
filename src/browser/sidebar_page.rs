@@ -65,6 +65,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/sidebar/password-offer.js"),
     include_str!("../../ui/scripts/sidebar/mini-player.js"),
     include_str!("../../ui/scripts/sidebar/update-offer.js"),
+    include_str!("../../ui/scripts/sidebar/dev-offer.js"),
     include_str!("../../ui/scripts/sidebar/keyboard.js"),
     // Before motion.js, so its FLIP pass measures the lists with the hints already in place.
     include_str!("../../ui/scripts/sidebar/empty-states.js"),
@@ -79,6 +80,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/views/link-routing.js"),
     include_str!("../../ui/scripts/views/boosts.js"),
     include_str!("../../ui/scripts/views/settings.js"),
+    include_str!("../../ui/scripts/views/dev-settings.js"),
     include_str!("../../ui/scripts/views/live-folder.js"),
     include_str!("../../ui/scripts/views/router.js"),
     include_str!("../../ui/scripts/views/history.js"),

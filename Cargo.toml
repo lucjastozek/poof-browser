@@ -4,6 +4,7 @@ version = "0.9.8"
 edition = "2021"
 
 [dependencies]
+notify = { version = "6", default-features = false, features = ["macos_fsevent"] }
 tao = "0.34"
 wry = "0.53"
 serde = { version = "1", features = ["derive"] }

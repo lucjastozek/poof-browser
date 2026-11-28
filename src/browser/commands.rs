@@ -283,6 +283,17 @@ impl Browser {
             }
             Cmd::ClearSiteZoom { host } => self.clear_site_zoom(host.as_deref()),
             Cmd::ReadingToggle => self.toggle_reading_view(),
+            Cmd::SetSiteOverride { host, value } => self.set_site_override(&host, value),
+            Cmd::SetOverridePresets { presets } => self.set_override_presets(presets),
+            Cmd::ClearSiteData { id } => self.clear_site_data_and_reload(id.as_deref()),
+            Cmd::SetDevProject {
+                folder,
+                reload,
+                editor,
+            } => self.set_dev_project(folder, reload, editor),
+            Cmd::DevOffer { accept } => self.answer_dev_offer(accept),
+            Cmd::CreateDevSpace => self.create_dev_space(&[]),
+            Cmd::SetDevSpace { id } => self.set_dev_space(id),
             Cmd::SetRestoreTabs { on } => {
                 self.p.restore_tabs = on;
                 self.save();
