@@ -93,6 +93,7 @@ const ACTIONS: &[Action] = &[
         VIEWS,
         "F12",
     ),
+    action("reading_view", "reading_view", "Reading view", VIEWS, "F9"),
     action(
         "device_mode",
         "device_mode",

@@ -211,8 +211,9 @@ impl Browser {
             return;
         }
         let [_, _, w, _] = self.content_box();
+        let inset = self.inset();
         if let Some(sp) = self.split.as_mut() {
-            sp.ratio = (narrow / (w - INSET).max(1.0)).clamp(0.15, 0.85);
+            sp.ratio = (narrow / (w - inset).max(1.0)).clamp(0.15, 0.85);
         }
         self.relayout();
     }

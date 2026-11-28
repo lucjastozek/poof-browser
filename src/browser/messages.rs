@@ -219,6 +219,22 @@ pub(super) enum Cmd {
     SetRestoreTabs {
         on: bool,
     },
+    /// Settings > Appearance: interface scale in percent (clamped to 90 to 130).
+    SetUiScale {
+        percent: u32,
+    },
+    SetHighContrast {
+        on: bool,
+    },
+    SetReadingPrefs {
+        prefs: ReadingPrefs,
+    },
+    /// Forgets the saved zoom of one site, or of all sites when `host` is missing.
+    ClearSiteZoom {
+        #[serde(default)]
+        host: Option<String>,
+    },
+    ReadingToggle,
     SetAutoPip {
         on: bool,
     },

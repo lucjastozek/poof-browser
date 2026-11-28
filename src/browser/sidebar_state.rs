@@ -182,6 +182,11 @@ impl Browser {
         drop(sugg_ref);
         if let Some(fields) = state.as_object_mut() {
             fields.extend(view);
+            // Kept out of the big `json!` above, which is at the macro recursion limit.
+            fields.insert("ui_scale".into(), json!(self.p.ui_scale));
+            fields.insert("high_contrast".into(), json!(self.p.high_contrast));
+            fields.insert("reading".into(), json!(self.p.reading));
+            fields.insert("site_zoom".into(), json!(self.p.site_zoom));
         }
 
         // Skip the IPC round-trip and the sidebar re-render when nothing visible changed.

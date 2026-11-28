@@ -147,7 +147,9 @@ impl Browser {
             }
             Cmd::DownloadsPanel { open, x, y, w, h } => {
                 let valid = [x, y, w, h].iter().all(|v| v.is_finite()) && w > 0.0 && h > 0.0;
-                let hole = (open && valid).then_some([x, y, w, h]);
+                // The sidebar reports CSS pixels; native layout works in zoomed window pixels.
+                let z = self.ui_zoom();
+                let hole = (open && valid).then_some([x * z, y * z, w * z, h * z]);
                 if hole != self.downloads_hole {
                     self.downloads_hole = hole;
                     self.relayout();
@@ -270,6 +272,17 @@ impl Browser {
                     self.save();
                 }
             }
+            Cmd::SetUiScale { percent } => self.set_ui_scale(percent),
+            Cmd::SetHighContrast { on } => {
+                self.p.high_contrast = on;
+                self.save();
+            }
+            Cmd::SetReadingPrefs { prefs } => {
+                self.p.reading = prefs.sanitized();
+                self.save();
+            }
+            Cmd::ClearSiteZoom { host } => self.clear_site_zoom(host.as_deref()),
+            Cmd::ReadingToggle => self.toggle_reading_view(),
             Cmd::SetRestoreTabs { on } => {
                 self.p.restore_tabs = on;
                 self.save();

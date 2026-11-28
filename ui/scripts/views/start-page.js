@@ -100,6 +100,7 @@ function buildNewTab(v) {
       ["Go forward", "arrow-right", act({ cmd: "forward" }), "next"],
       ["Reload page", "refresh-1", act({ cmd: "reload" }), "refresh"],
       ["Take a screenshot", "camera", act({ cmd: "capture" }), "capture"],
+      ["Reading view", "eye", act({ cmd: "reading_toggle" }), "reader text"],
       ["Developer tools", "code", act({ cmd: "devtools_toggle" }), "inspect"],
       [
         "Zap an element on this page",

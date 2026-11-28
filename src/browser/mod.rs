@@ -16,9 +16,9 @@ use crate::{
     state::{
         boosts_for, file_name, load_downloads, load_history, new_id, ok_selector, save_downloads,
         save_history, unique_path, valid_icon, Boost, DownloadEntry, DownloadStatus, HistoryEntry,
-        Kind, LiveFolder, LiveItem, LiveSource, Persisted, Profile, RuleMatch, RuleTarget, Saved,
-        Space, SpaceSchedule, TabFolder, BOOSTS_MAX, BOOST_ZAP_MAX, LIVE_INTERVAL_MAX,
-        LIVE_INTERVAL_MIN,
+        Kind, LiveFolder, LiveItem, LiveSource, Persisted, Profile, ReadingPrefs, RuleMatch,
+        RuleTarget, Saved, Space, SpaceSchedule, TabFolder, BOOSTS_MAX, BOOST_ZAP_MAX,
+        LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN,
     },
     updater, UserEvent,
 };
@@ -60,6 +60,7 @@ mod default_app;
 mod device;
 mod devtools;
 mod devtools_icons;
+mod display;
 mod download_hooks;
 mod downloads;
 mod events;
@@ -105,6 +106,7 @@ mod webview_events;
 use constants::*;
 use devtools::*;
 use devtools_icons::*;
+use display::*;
 use download_hooks::*;
 use downloads::Lingering;
 use geometry::*;
@@ -262,6 +264,9 @@ impl Browser {
 
         let mut ui_ctx = WebContext::new(Some(root.join("ui")));
         let sidebar = create_sidebar(&window, &proxy, &mut ui_ctx)?;
+        if let Err(error) = sidebar.zoom(f64::from(p.ui_scale) / 100.0) {
+            log::warn!("setting the interface scale failed: {error}");
+        }
 
         let tabs = p.saved.iter().map(Tab::from_saved).collect();
 

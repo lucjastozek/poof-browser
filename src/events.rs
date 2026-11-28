@@ -17,6 +17,11 @@ pub enum UserEvent {
         tab: String,
         active: bool,
     },
+    /// The user changed a page's zoom (reported by WebView2, Windows only).
+    Zoom {
+        tab: String,
+        factor: f64,
+    },
     Title {
         tab: String,
         title: String,

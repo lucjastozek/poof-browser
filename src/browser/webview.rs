@@ -89,6 +89,10 @@ impl Browser {
         let wv = builder.build_as_child(&self.window)?;
 
         attach_native_handlers(&wv, &self.proxy, &id);
+        let site_zoom = self.site_zoom_of(&display_host(&self.tabs[idx]));
+        if let Err(error) = wv.zoom(site_zoom) {
+            log::warn!("setting site zoom on a new WebView failed: {error}");
+        }
 
         if self.ext_done.insert(profile_id) {
             extensions::load_all(&wv, &self.root.join("extensions"));

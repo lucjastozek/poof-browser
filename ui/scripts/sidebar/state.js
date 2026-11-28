@@ -36,6 +36,9 @@ window.__setState = (s) => {
       `${sidebarWidth}px`,
     );
   }
+  document.documentElement.dataset.contrast = s.high_contrast
+    ? "high"
+    : "normal";
   document.body.classList.toggle("has-page", !!s.active || !!s.switching);
   document.body.classList.toggle("collapsed", !!s.sidebar_collapsed);
   document.body.classList.toggle(

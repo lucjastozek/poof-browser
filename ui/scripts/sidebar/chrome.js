@@ -210,6 +210,9 @@ $("pageToolbar").append(
   ),
 );
 $("pageToolbar").append(
+  ib("eye", "Reading view (F9)", () => send({ cmd: "reading_toggle" })),
+);
+$("pageToolbar").append(
   ib("code", "Developer tools (F12)", () => send({ cmd: "devtools_toggle" })),
 );
 $("winMin").onclick = () => send({ cmd: "window_minimize" });

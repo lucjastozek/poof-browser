@@ -147,3 +147,33 @@
     0 18px 48px -12px rgba(0, 0, 0, 0.6);
   scrollbar-color: rgba(var(--bgNums), 0.2) var(--black);
 }
+
+/* ---- high contrast: same semantic tokens, stronger text, borders and focus rings ---- */
+:root[data-contrast="high"]:not([data-theme="dark"]) {
+  --ink: #000;
+  --ink-2: color-mix(in srgb, #000 88%, var(--bg));
+  --ink-3: color-mix(in srgb, #000 72%, var(--bg));
+  --line: color-mix(in srgb, #000 45%, transparent);
+  --line-2: color-mix(in srgb, #000 75%, transparent);
+  --hover: color-mix(in srgb, #000 12%, transparent);
+  --pressed: color-mix(in srgb, #000 22%, transparent);
+  --focus: #000;
+  --danger: rgb(120, 20, 10);
+  --shadow-pop: 0 0 0 2px #000, 0 12px 32px -8px rgba(0, 0, 0, 0.35);
+}
+:root[data-contrast="high"][data-theme="dark"] {
+  --ink: #fff;
+  --ink-2: color-mix(in srgb, #fff 90%, var(--chrome));
+  --ink-3: color-mix(in srgb, #fff 74%, var(--chrome));
+  --line: color-mix(in srgb, #fff 45%, transparent);
+  --line-2: color-mix(in srgb, #fff 75%, transparent);
+  --hover: color-mix(in srgb, #fff 16%, transparent);
+  --pressed: color-mix(in srgb, #fff 26%, transparent);
+  --focus: #fff;
+  --danger: rgb(255, 150, 135);
+  --shadow-pop: 0 0 0 2px #fff, 0 14px 36px -8px rgba(0, 0, 0, 0.8);
+}
+:root[data-contrast="high"] :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}

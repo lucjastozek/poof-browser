@@ -2,6 +2,7 @@
 
 use super::{
     boosts::{Boost, BOOSTS_MAX},
+    display::{clamp_ui_scale, default_ui_scale, storable_zoom, ReadingPrefs, SITE_ZOOM_SITES_MAX},
     link_rules::{target_exists, LinkRule, RuleTarget, LINK_RULES_MAX},
     model::*,
     storage::write_json_atomically,
@@ -159,6 +160,18 @@ pub struct Persisted {
     /// Device-mode size used last; the start size for sites without their own.
     #[serde(default)]
     pub device_last: Option<[u32; 2]>,
+    /// Interface scale in percent (90 to 130); scales the sidebar and the layout around the page.
+    #[serde(default = "default_ui_scale")]
+    pub ui_scale: u32,
+    /// Stronger text, borders and focus rings in the browser's own UI.
+    #[serde(default)]
+    pub high_contrast: bool,
+    /// Page zoom per site (host without `www.`); 100% is never stored.
+    #[serde(default)]
+    pub site_zoom: HashMap<String, f64>,
+    /// Font and spacing of the text-only reading view.
+    #[serde(default)]
+    pub reading: ReadingPrefs,
 }
 
 impl Default for Persisted {
@@ -207,6 +220,10 @@ impl Default for Persisted {
             tabs_opened: 0,
             device_sizes: HashMap::new(),
             device_last: None,
+            ui_scale: default_ui_scale(),
+            high_contrast: false,
+            site_zoom: HashMap::new(),
+            reading: ReadingPrefs::default(),
         }
     }
 }
@@ -301,6 +318,16 @@ impl Persisted {
             .take(BOOSTS_MAX)
             .collect();
         p.tab_sleep_minutes = p.tab_sleep_minutes.min(10_080);
+        p.ui_scale = clamp_ui_scale(p.ui_scale);
+        p.site_zoom
+            .retain(|host, z| !host.is_empty() && storable_zoom(*z).is_some());
+        while p.site_zoom.len() > SITE_ZOOM_SITES_MAX {
+            let Some(old) = p.site_zoom.keys().next().cloned() else {
+                break;
+            };
+            p.site_zoom.remove(&old);
+        }
+        p.reading = p.reading.sanitized();
         let spaces: Vec<String> = p.spaces.iter().map(|s| s.id.clone()).collect();
         p.schedules.retain(|r| {
             spaces.contains(&r.space)

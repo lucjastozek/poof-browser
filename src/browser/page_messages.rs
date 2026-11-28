@@ -231,6 +231,9 @@ impl Browser {
         if left_page {
             self.tab_errors.remove(tab);
         }
+        if host_changed {
+            self.apply_site_zoom(tab);
+        }
         if host_changed && self.visible.as_deref() == Some(tab) && self.device.is_some() {
             self.apply_site_device_size();
             self.relayout();
@@ -354,6 +357,10 @@ impl Browser {
             }
             "favorite" => {
                 self.set_kind(tab, Kind::Favorite);
+                Ok(())
+            }
+            "reading_view" => {
+                self.toggle_reading_view();
                 Ok(())
             }
             "devtools_toggle" => self.toggle_devtools(),

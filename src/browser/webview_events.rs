@@ -12,6 +12,7 @@ pub(super) fn attach_native_handlers(wv: &WebView, proxy: &EventLoopProxy<UserEv
     watch_favicons(wv, proxy, tab);
     watch_fullscreen(wv, proxy, tab);
     watch_focus(wv, proxy, tab);
+    watch_zoom(wv, proxy, tab);
     watch_crashes(wv, proxy, tab);
     watch_downloads(wv, proxy, tab);
     popup_watch::watch_popups(wv, proxy, true);
@@ -185,6 +186,33 @@ fn watch_fullscreen(wv: &WebView, proxy: &EventLoopProxy<UserEvent>, tab: &str) 
             Err(error) => {
                 log::warn!("getting WebView2 core for fullscreen handler failed: {error}")
             }
+        }
+    }
+}
+
+/// Reports zoom changes (Ctrl+wheel, Ctrl +/-, pinch) so the browser can remember them per site.
+#[cfg(windows)]
+fn watch_zoom(wv: &WebView, proxy: &EventLoopProxy<UserEvent>, tab: &str) {
+    use webview2_com::ZoomFactorChangedEventHandler;
+    let zoom_proxy = proxy.clone();
+    let zoom_tab = tab.to_string();
+    unsafe {
+        let handler = ZoomFactorChangedEventHandler::create(Box::new(move |controller, _| {
+            let Some(controller) = controller else {
+                return Ok(());
+            };
+            let mut factor = 1.0f64;
+            if controller.ZoomFactor(&mut factor).is_ok() {
+                let _ = zoom_proxy.send_event(UserEvent::Zoom {
+                    tab: zoom_tab.clone(),
+                    factor,
+                });
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        if let Err(error) = wv.controller().add_ZoomFactorChanged(&handler, &mut token) {
+            log::warn!("registering WebView2 zoom handler failed: {error}");
         }
     }
 }

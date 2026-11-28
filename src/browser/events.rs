@@ -29,6 +29,7 @@ impl Browser {
             UserEvent::Ui(raw) => self.handle_ui(&raw),
             UserEvent::Page { tab, body } => self.handle_page(&tab, &body),
             UserEvent::Fullscreen { tab, active } => self.handle_fullscreen(&tab, active),
+            UserEvent::Zoom { tab, factor } => self.on_zoom_changed(&tab, factor),
             UserEvent::UpdateFound(update) => {
                 self.offered_update = Some(update);
                 self.push_update_offer();

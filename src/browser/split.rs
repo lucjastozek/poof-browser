@@ -23,7 +23,7 @@ impl Browser {
     pub(super) fn split_rects(&self) -> Option<([f64; 4], [f64; 4], [f64; 4])> {
         let sp = self.split.as_ref()?;
         let [x, y, w, h] = self.content_box();
-        let gap = INSET;
+        let gap = self.inset();
         Some(if sp.stacked {
             let h1 = ((h - gap) * sp.ratio).round().max(1.0);
             let h2 = (h - gap - h1).max(1.0);
@@ -41,11 +41,12 @@ impl Browser {
             return None;
         }
         let (_, h) = logical(&self.window);
+        let z = self.ui_zoom();
         Some([
-            PEEK_X - px,
-            TOPBAR_H - py,
-            self.p.sidebar_width,
-            h - TOPBAR_H - INSET,
+            PEEK_X * z - px,
+            self.topbar_h() - py,
+            self.p.sidebar_width * z,
+            h - self.topbar_h() - self.inset(),
         ])
     }
 
@@ -246,7 +247,7 @@ impl Browser {
                 json!({
                     "handle": h,
                     "stacked": self.split.as_ref().map(|s| s.stacked).unwrap_or(false),
-                    "gap": INSET,
+                    "gap": self.inset(),
                     "box": self.content_box(),
                 })
             });

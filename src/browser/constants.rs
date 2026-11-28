@@ -5,13 +5,12 @@ use super::*;
 pub(super) const SIDEBAR_MIN_W: f64 = 180.0;
 pub(super) const SIDEBAR_MAX_W: f64 = 480.0;
 pub(super) const SIDEBAR_COMPACT_W: f64 = 56.0;
+/// Page margin and top bar height at 100% interface scale; use `Browser::inset` / `topbar_h`.
 pub(super) const INSET: f64 = 8.0;
 pub(super) const TOPBAR_H: f64 = 40.0;
 pub(super) const PANEL_MIN: f64 = 240.0;
 pub(super) const PANEL_MAX: f64 = 800.0;
 pub(super) const PANEL_DEFAULT: f64 = 420.0;
-/// The gap between page and panel holds the resize handle.
-pub(super) const PANEL_GAP: f64 = INSET;
 pub(super) const PAGE_MIN: f64 = 160.0;
 /// Strip above the DevTools frontend holding the title and the close button.
 pub(super) const HEADER_H: f64 = 28.0;
@@ -63,15 +62,16 @@ pub(super) const DEFAULT_SITES: &[(&str, &str)] = &[
     ("Instagram", "https://www.instagram.com/"),
     ("Chrome Web Store", "https://chromewebstore.google.com/"),
 ];
-pub(super) const PEEK_X: f64 = INSET; // left edge of the peek card; lines up with the page edge
-                                      // Extra disabled features (hints/model downloads, media router, translate) trim background
-                                      // work and memory. AudioServiceOutOfProcess keeps audio in the browser process instead of a
-                                      // separate utility process, so it belongs to poof's own process tree: apps that capture
-                                      // "this app's audio" (Discord, OBS) then find it. --in-process-gpu drops one GPU process per
-                                      // profile, but only the sidebar uses it: page tabs must keep the separate GPU process, because
-                                      // WebGL/WebGPU apps (Figma) render a blank canvas with the GPU inside the browser process.
-                                      // There must be exactly one --disable-features switch (the last one wins), and these
-                                      // arguments replace wry's defaults, so the sidebar uses the same list.
+/// Left edge of the peek card at 100% scale; lines up with the page edge.
+pub(super) const PEEK_X: f64 = INSET;
+// Extra disabled features (hints/model downloads, media router, translate) trim background
+// work and memory. AudioServiceOutOfProcess keeps audio in the browser process instead of a
+// separate utility process, so it belongs to poof's own process tree: apps that capture
+// "this app's audio" (Discord, OBS) then find it. --in-process-gpu drops one GPU process per
+// profile, but only the sidebar uses it: page tabs must keep the separate GPU process, because
+// WebGL/WebGPU apps (Figma) render a blank canvas with the GPU inside the browser process.
+// There must be exactly one --disable-features switch (the last one wins), and these
+// arguments replace wry's defaults, so the sidebar uses the same list.
 #[cfg(windows)]
 pub(super) const WEBVIEW2_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,AudioServiceOutOfProcess --disable-blink-features=AutomationControlled --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 --remote-allow-origins=devtools://devtools";
 /// The sidebar's own WebView2 environment: same process-saving switches, no debugging port.

@@ -367,7 +367,7 @@ impl Browser {
                 "header": header,
                 "handle": layout.handle,
                 "position": self.p.devtools_position,
-                "gap": PANEL_GAP,
+                "gap": self.inset(),
                 "box": self.content_box(),
             })
         });

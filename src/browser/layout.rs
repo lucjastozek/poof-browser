@@ -7,9 +7,9 @@ impl Browser {
         if self.p.sidebar_collapsed {
             0.0
         } else if self.p.sidebar_compact {
-            SIDEBAR_COMPACT_W
+            SIDEBAR_COMPACT_W * self.ui_zoom()
         } else {
-            self.p.sidebar_width
+            self.p.sidebar_width * self.ui_zoom()
         }
     }
 
@@ -17,11 +17,12 @@ impl Browser {
     pub(super) fn content_box(&self) -> [f64; 4] {
         let (w, h) = logical(&self.window);
         let left = self.sidebar_left();
+        let (inset, topbar) = (self.inset(), self.topbar_h());
         [
-            left + INSET,
-            TOPBAR_H,
-            (w - left - 2.0 * INSET).max(1.0),
-            (h - TOPBAR_H - INSET).max(1.0),
+            left + inset,
+            topbar,
+            (w - left - 2.0 * inset).max(1.0),
+            (h - topbar - inset).max(1.0),
         ]
     }
 
@@ -47,7 +48,7 @@ impl Browser {
         } else {
             h
         };
-        (avail - PANEL_GAP - PAGE_MIN).clamp(PANEL_MIN, PANEL_MAX)
+        (avail - self.inset() - PAGE_MIN).clamp(PANEL_MIN, PANEL_MAX)
     }
 
     pub(super) fn devtools_size(&self) -> f64 {
@@ -109,7 +110,7 @@ impl Browser {
         }
 
         let size = self.devtools_size();
-        let gap = PANEL_GAP;
+        let gap = self.inset();
         let (page, panel, handle) = match self.p.devtools_position.as_str() {
             "left" => (
                 [x + size + gap, y, w - size - gap, h],
