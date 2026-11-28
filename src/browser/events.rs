@@ -49,6 +49,8 @@ impl Browser {
             }
             UserEvent::Download(event) => self.on_download_event(event),
             UserEvent::External { url } => self.on_external_launch(url),
+            UserEvent::FileDrag { pos } => self.on_file_drag(pos),
+            UserEvent::FileDrop { paths, pos } => self.on_file_drop(paths, pos),
             UserEvent::Title { tab, title } => {
                 if let Some(t) = self.tabs.iter_mut().find(|t| t.id == tab) {
                     t.title = clip(&title, 300);

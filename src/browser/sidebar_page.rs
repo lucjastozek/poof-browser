@@ -66,6 +66,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/sidebar/mini-player.js"),
     include_str!("../../ui/scripts/sidebar/update-offer.js"),
     include_str!("../../ui/scripts/sidebar/dev-offer.js"),
+    include_str!("../../ui/scripts/sidebar/files.js"),
     include_str!("../../ui/scripts/sidebar/keyboard.js"),
     // Before motion.js, so its FLIP pass measures the lists with the hints already in place.
     include_str!("../../ui/scripts/sidebar/empty-states.js"),
@@ -133,19 +134,29 @@ pub(super) fn create_sidebar(
     Ok(sidebar)
 }
 
-/// Most files opened by one drop, so a huge selection cannot flood the tab list.
-const DROP_FILES_MAX: usize = 10;
+/// Most files taken by one drop, so a huge selection cannot flood the tab list or sidebar.
+pub(super) const DROP_FILES_MAX: usize = 40;
 
 /// Opens dropped files as tabs (PDFs reach the built-in viewer). Always claims the drop.
 fn open_dropped_files(event: wry::DragDropEvent, proxy: &EventLoopProxy<UserEvent>) -> bool {
-    if let wry::DragDropEvent::Drop { paths, .. } = event {
-        for path in paths.iter().take(DROP_FILES_MAX) {
-            if let Ok(address) = url::Url::from_file_path(path) {
-                let _ = proxy.send_event(UserEvent::External {
-                    url: Some(address.to_string()),
-                });
-            }
+    match event {
+        wry::DragDropEvent::Enter { position, .. } | wry::DragDropEvent::Over { position } => {
+            let _ = proxy.send_event(UserEvent::FileDrag {
+                pos: Some(position),
+            });
         }
+        wry::DragDropEvent::Leave => {
+            let _ = proxy.send_event(UserEvent::FileDrag { pos: None });
+        }
+        wry::DragDropEvent::Drop { paths, position } => {
+            // The sidebar decides what the drop means (pin to a folder or space, or open).
+            let paths = paths.into_iter().take(DROP_FILES_MAX).collect();
+            let _ = proxy.send_event(UserEvent::FileDrop {
+                paths,
+                pos: position,
+            });
+        }
+        _ => {}
     }
     true
 }

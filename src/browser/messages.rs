@@ -425,6 +425,36 @@ pub(super) enum Cmd {
     DragDownload {
         id: String,
     },
+    /// Sidebar files: open (in a tab when the browser can show it, else the default app).
+    OpenFile {
+        id: String,
+        #[serde(default)]
+        with_app: bool,
+    },
+    RemoveFile {
+        id: String,
+    },
+    RevealFile {
+        id: String,
+    },
+    MoveFile {
+        id: String,
+        #[serde(default)]
+        folder_id: Option<String>,
+    },
+    /// Starts a native drag of sidebar files (listed, or all files of a folder).
+    DragFiles {
+        #[serde(default)]
+        ids: Vec<String>,
+        #[serde(default)]
+        folder_id: Option<String>,
+    },
+    /// What the sidebar found under a drop: "folder" (id), "space" (id), "pinned", "tabs" or "open".
+    DropTarget {
+        kind: String,
+        #[serde(default)]
+        id: Option<String>,
+    },
     OpenDownload {
         id: String,
     },

@@ -73,6 +73,7 @@ function watchFolderDrag(e, head, folder) {
     drag = {
       id: folder.id,
       kind: "folder",
+      files: (S.files || []).filter((f) => f.folder_id === folder.id).length,
       row: head,
       ghost,
       ox,

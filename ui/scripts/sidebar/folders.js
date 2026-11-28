@@ -170,7 +170,12 @@ function folderNode(s, folder, pinned) {
     contents.append(
       ...(live
         ? liveRows(live)
-        : members.map((t) => row(t, pinned ? "pin" : "tab"))),
+        : [
+            ...members.map((t) => row(t, pinned ? "pin" : "tab")),
+            ...(s.files || [])
+              .filter((f) => f.folder_id === folder.id)
+              .map(fileRow),
+          ]),
     );
   group.append(contents);
   return group;
@@ -210,6 +215,9 @@ function folderArea(s, pinned) {
     (t) => !allFolders.some((f) => f.id === t.folder_id),
   );
   const nodes = loose.map((t) => row(t, pinned ? "pin" : "tab"));
+  // Files pinned from the computer sit with the pinned tabs (and inside folders).
+  if (pinned)
+    nodes.push(...(s.files || []).filter((f) => !f.folder_id).map(fileRow));
   // Folder.order is an index in the combined tab + folder sequence, not a
   // folder-only index. This lets a folder sit between any two ordinary tabs.
   folders.sort(

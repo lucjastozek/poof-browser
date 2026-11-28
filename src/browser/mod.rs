@@ -70,6 +70,7 @@ mod editor;
 mod events;
 mod extensions_ui;
 mod external;
+mod files;
 mod folders;
 mod fullscreen;
 mod geometry;
@@ -159,6 +160,10 @@ pub struct Browser {
     undo_stack: Vec<(String, undo::Undo)>,
     /// Collects tabs closed by the command that is running, for one undo entry.
     undo_rec: Option<undo::UndoRec>,
+    /// Sidebar files that were missing at the last check (see `files.rs`).
+    file_check: files::FileCheck,
+    /// Files dropped on the sidebar, waiting for the sidebar to say where they landed.
+    pending_drop: Vec<PathBuf>,
     devtools_open: bool,
     devtools: Option<WebView>,
     devtools_tab: Option<String>,
@@ -317,6 +322,8 @@ impl Browser {
             closed_tabs: Vec::new(),
             undo_stack: Vec::new(),
             undo_rec: None,
+            file_check: Default::default(),
+            pending_drop: Vec::new(),
             devtools_open: false,
             devtools: None,
             devtools_tab: None,

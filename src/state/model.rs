@@ -95,6 +95,20 @@ fn folder_order_default() -> usize {
     usize::MAX
 }
 
+/// A file or folder from the computer pinned in the sidebar. It lives in one space, loose in the
+/// pinned area or inside a (non-live) folder, and can be dragged out to other apps.
+#[derive(Serialize, Deserialize, Clone)]
+pub struct SidebarFile {
+    pub id: String,
+    pub space_id: String,
+    #[serde(default)]
+    pub folder_id: Option<String>,
+    pub path: String,
+    /// A directory rather than a file (decided once, when it was added).
+    #[serde(default)]
+    pub dir: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Saved {
     pub id: String,

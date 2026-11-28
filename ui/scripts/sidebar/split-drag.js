@@ -77,6 +77,18 @@ function updateDrag(ev) {
   const d = drag,
     x = ev.clientX,
     y = ev.clientY;
+  if (!d) return;
+  // A folder that holds files, dragged out toward the page, takes its files along: the drag
+  // becomes a native one, so they can be dropped into a mail, a page or a folder on disk.
+  if (
+    d.kind === "folder" &&
+    d.files &&
+    x > $("side").getBoundingClientRect().right + 24
+  ) {
+    endDrag(false);
+    send({ cmd: "drag_files", folder_id: d.id });
+    return;
+  }
   dragFollow(d, x - d.ox, y - 17);
   const pane = $("pane"),
     pr = pane.getBoundingClientRect();
@@ -256,6 +268,7 @@ function updateDrag(ev) {
 }
 function endDrag(drop) {
   const d = drag;
+  if (!d) return;
   drag = null;
   const landed = !!(drop && d.zone);
   dragSettle(d, landed);

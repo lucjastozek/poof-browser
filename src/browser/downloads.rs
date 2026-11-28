@@ -16,7 +16,7 @@ pub(super) struct Lingering {
 
 /// What follows the pointer while a download is dragged out (a generic document card).
 #[cfg(any(windows, target_os = "macos"))]
-const DRAG_PREVIEW: &[u8] = include_bytes!("drag-file.png");
+pub(super) const DRAG_PREVIEW: &[u8] = include_bytes!("drag-file.png");
 
 impl Browser {
     pub(super) fn on_download_event(&mut self, event: DownloadEvent) {

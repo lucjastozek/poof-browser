@@ -155,6 +155,9 @@ pub struct Persisted {
     /// Same for pinned tabs, in any space.
     #[serde(default)]
     pub used_pinned: bool,
+    /// Files and folders pinned in the sidebar (see `SidebarFile`).
+    #[serde(default)]
+    pub files: Vec<crate::state::SidebarFile>,
     /// Tabs opened over the browser's whole life (not how many are open now). The empty-list
     /// tips show from the 3rd to the 49th, so they neither greet a brand-new user nor linger.
     #[serde(default)]
@@ -244,6 +247,7 @@ impl Default for Persisted {
             link_fallback: None,
             used_favorites: false,
             used_pinned: false,
+            files: Vec::new(),
             tabs_opened: 0,
             device_sizes: HashMap::new(),
             device_last: None,

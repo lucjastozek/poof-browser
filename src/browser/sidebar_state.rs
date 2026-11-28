@@ -76,6 +76,7 @@ impl Browser {
         view.insert("pinned".into(), json!(in_space(Kind::Pinned)));
         view.insert("tabs".into(), json!(in_space(Kind::Normal)));
         view.insert("folders".into(), json!(folders));
+        view.insert("files".into(), json!(self.space_files(&sp.id)));
         view
     }
 

@@ -59,11 +59,13 @@
           !n.closest(".tab-folder.collapsed")),
     );
   const keyOf = (n) =>
-    n.dataset.id
-      ? "t:" + n.dataset.id
-      : n.dataset.folderId
-        ? "f:" + n.dataset.folderId
-        : "l:" + (n.querySelector(".ttl")?.textContent || "");
+    n.dataset.fileId
+      ? "x:" + n.dataset.fileId
+      : n.dataset.id
+        ? "t:" + n.dataset.id
+        : n.dataset.folderId
+          ? "f:" + n.dataset.folderId
+          : "l:" + (n.querySelector(".ttl")?.textContent || "");
   const itemOf = (n) => (n && n.closest ? n.closest(ITEM) : null);
   const findTab = (id) =>
     [...S.favorites, ...S.pinned, ...S.tabs].find((t) => t.id === id);
@@ -95,7 +97,16 @@
       n.querySelectorAll(".acts button, .folder-actions button").forEach(
         (b) => (b.tabIndex = -1),
       );
-      if (n.dataset.id) {
+      if (n.dataset.fileId) {
+        const f = (S.files || []).find((x) => x.id === n.dataset.fileId) || {};
+        n.setAttribute(
+          "aria-label",
+          (f.name || "File") +
+            (f.dir ? ", folder" : ", file") +
+            (f.missing ? ", missing" : ""),
+        );
+        n.setAttribute("aria-level", n.closest(".folder-contents") ? "2" : "1");
+      } else if (n.dataset.id) {
         const t = findTab(n.dataset.id) || {};
         const title = t.title || pretty(t.url) || "New tab";
         const fav = n.classList.contains("tile");
@@ -256,7 +267,7 @@
       return mv({ cmd: "move_tab", id: it.dataset.id, to: "fav", index: q });
     }
     if (horizontal) return;
-    if (it.classList.contains("live-item")) return;
+    if (it.classList.contains("live-item") || it.dataset.fileId) return;
     const listEl = it.closest("#pinned,#tabs");
     if (!listEl) return;
     const inPinned = listEl.id === "pinned";
@@ -315,6 +326,7 @@
         ? mv({ cmd: "move_tab", id: it.dataset.id, to: "tab", index: 0 })
         : edge();
     const next = units[q];
+    if (next.dataset.fileId) return edge(); // pinned files keep their own order
     if (next.classList.contains("tab-folder")) {
       // The folder steps over the tab instead: its order is a position in the mixed list.
       return mv({
@@ -387,6 +399,9 @@
     if (it.classList.contains("folder-head")) {
       const f = folderOf(it);
       if (f) showFolderMenu(e, f, it);
+    } else if (it.dataset.fileId) {
+      const f = (S.files || []).find((x) => x.id === it.dataset.fileId);
+      if (f) showFileMenu(e, f);
     } else if (it.dataset.id) {
       const t = findTab(it.dataset.id);
       if (t) showRowMenu(e, t);
@@ -522,6 +537,8 @@
     if (k === "Delete") {
       e.preventDefault();
       if (tile) send({ cmd: "unfav_tab", id: it.dataset.id });
+      else if (it.dataset.fileId)
+        send({ cmd: "remove_file", id: it.dataset.fileId });
       else if (it.dataset.id) window.__closeTab(it.dataset.id);
       return;
     }

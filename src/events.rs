@@ -86,6 +86,15 @@ pub enum UserEvent {
     External {
         url: Option<String>,
     },
+    /// Files are being dragged over the sidebar (window pixels; `None` = they left).
+    FileDrag {
+        pos: Option<(i32, i32)>,
+    },
+    /// Files were dropped on the sidebar. The sidebar says what was under the pointer.
+    FileDrop {
+        paths: Vec<PathBuf>,
+        pos: (i32, i32),
+    },
     CloseWindow,
     /// A page asked for a popup window (sign-in, `window.open`); the main thread builds it.
     Popup(PopupRequest),

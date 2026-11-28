@@ -31,5 +31,5 @@ pub use link_rules::{
 pub use live::{
     LiveFolder, LiveItem, LiveSource, LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN, LIVE_ITEMS_MAX,
 };
-pub use model::{new_id, valid_icon, Kind, Profile, Saved, Space, TabFolder};
+pub use model::{new_id, valid_icon, Kind, Profile, Saved, SidebarFile, Space, TabFolder};
 pub use persisted::{Persisted, SpaceSchedule, SCHEDULES_MAX};

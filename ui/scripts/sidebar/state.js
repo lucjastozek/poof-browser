@@ -79,6 +79,7 @@ window.__setState = (s) => {
     const pn = (s.profiles.find((p) => p.id === x.profile_id) || {}).name || "";
     b.title = x.name + (pn ? " · " + pn : "");
     b.setAttribute("aria-label", x.name);
+    b.dataset.id = x.id;
     b.onclick = () => go({ cmd: "switch_space", id: x.id });
     lastP = x.profile_id;
     dots.push(b);
