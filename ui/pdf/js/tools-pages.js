@@ -255,6 +255,9 @@ function organizeTool({ id, name, desc, icon, action, suffix, hint }) {
     main(wb, main) {
       wb.grid?.destroy();
       wb.grid = pageGrid(wb, main, { mode: "organize" });
+      // Where pages from another PDF wait to be dragged in (organize only).
+      wb.trayHost = el("div", "ptray-host");
+      main.append(wb.trayHost);
     },
     options(wb, side) {
       const row = el("div", "btn-row");
@@ -268,10 +271,31 @@ function organizeTool({ id, name, desc, icon, action, suffix, hint }) {
         btn("Rotate all", "clockwise", () => wb.grid.rotateAll(90), "small"),
       );
       side.append(el("p", "muted", hint), row);
-      if (id === "organize")
+      if (id === "organize") {
         side.append(
           btn("Add blank page", "file-new", () => wb.grid.addBlank(), "small"),
+          btn(
+            "Pages from another PDF…",
+            "file-export",
+            async () => {
+              const [pick] = await pickFiles("application/pdf,.pdf", false);
+              if (!pick) return;
+              let other;
+              try {
+                other = await describeFile(pick);
+              } catch (e) {
+                return toast(`Couldn’t read ${pick.name}.`, 5000);
+              }
+              wb.trayHost.replaceChildren();
+              pageTray(wb.trayHost, other, (list) =>
+                wb.grid.insertItems(list, null),
+              );
+              toast("Drag its pages into the grid, or use Add.", 5000);
+            },
+            "small",
+          ),
         );
+      }
       side.append(btn("Reset", null, () => wb.render(), "small ghost"));
     },
     async run(wb) {
@@ -282,11 +306,22 @@ function organizeTool({ id, name, desc, icon, action, suffix, hint }) {
         throw new UserError("Every page is marked for deletion.");
       const out = await PDFDocument.create();
       const real = items.filter((i) => i.src >= 0);
-      const copies = await out.copyPages(
-        lib,
-        real.map((i) => i.src),
-      );
-      const byItem = new Map(real.map((item, k) => [item, copies[k]]));
+      // Pages can come from several files; each file is opened once.
+      const libs = new Map([[f, lib]]);
+      const byItem = new Map();
+      for (const file of new Set(real.map((i) => i.file || f))) {
+        if (!libs.has(file))
+          libs.set(
+            file,
+            (await openLib(file.bytes, file.name, file.password)).lib,
+          );
+        const mine = real.filter((i) => (i.file || f) === file);
+        const copies = await out.copyPages(
+          libs.get(file),
+          mine.map((i) => i.src),
+        );
+        mine.forEach((item, k) => byItem.set(item, copies[k]));
+      }
       let size = [595.28, 841.89];
       for (const item of items) {
         let page = byItem.get(item);

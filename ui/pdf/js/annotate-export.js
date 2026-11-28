@@ -27,6 +27,7 @@ function hexColor(hex) {
 /* Returns the edited file's bytes. Items are in displayed coordinates (top-left origin). */
 async function exportAnnotated(bytes, name, password) {
   const { lib } = await openLib(bytes, name, password);
+  if (typeof applyForms === "function") applyForms(lib);
   const fonts = new Map();
   const fontFor = async (family = "sans", bold = false, italic = false) => {
     const key = family + bold + italic;
@@ -195,7 +196,7 @@ async function exportAnnotated(bytes, name, password) {
 /* Toolbar “Save”: write the edits into the file, download it and keep working on the result. */
 async function saveEdited() {
   if (!V.doc) return;
-  if (!Ann.items.length)
+  if (!Ann.items.length && !Forms.dirty)
     return toast("Nothing to save yet. Add text, shapes or a signature first.");
   const doc = V.doc;
   const out = await withBusy("Saving…", () =>

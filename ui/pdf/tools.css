@@ -337,3 +337,65 @@
   box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
+
+/* Pages from another PDF, to drag into the organize grid */
+.ptray-host:empty {
+  display: none;
+}
+.ptray {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  padding: 10px 12px 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  animation: tray-in 0.2s var(--ease);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ptray-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ptray-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ptray-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+}
+.ptray-tile {
+  flex: none;
+  width: 84px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  cursor: grab;
+}
+.ptray-tile:hover {
+  background: var(--surface);
+}
+.ptray-tile.sel {
+  border-color: var(--space, #1c7ed6);
+}
+.ptray-tile .ptile-img {
+  min-height: 48px;
+}

@@ -59,6 +59,73 @@ async function openFromAddress(address) {
   await openInViewer(bytes, name, { source: address });
 }
 
+/* ---------- hand-off: pages extracted in one tab open in another ----------
+   Tabs of a profile share this origin's IndexedDB, so the bytes wait there under a random key for
+   the new tab to pick up (and delete). Old leftovers are swept on every start. */
+const HANDOFF_DB = "poofpdf-handoff";
+function handoffDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HANDOFF_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("files");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+const idbDone = (tx) =>
+  new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = tx.onabort = () => reject(tx.error);
+  });
+async function handoffPut(bytes, name) {
+  const db = await handoffDb();
+  const key = crypto.randomUUID();
+  const tx = db.transaction("files", "readwrite");
+  tx.objectStore("files").put({ bytes, name, t: Date.now() }, key);
+  await idbDone(tx);
+  db.close();
+  return key;
+}
+async function handoffTake(key) {
+  const db = await handoffDb();
+  const tx = db.transaction("files", "readwrite");
+  const store = tx.objectStore("files");
+  const got = await new Promise((resolve) => {
+    const r = store.get(key);
+    r.onsuccess = () => resolve(r.result || null);
+    r.onerror = () => resolve(null);
+  });
+  store.delete(key);
+  // Sweep anything older than half an hour that nobody collected.
+  store.openCursor().onsuccess = (e) => {
+    const c = e.target.result;
+    if (!c) return;
+    if (Date.now() - (c.value.t || 0) > 30 * 60 * 1000) c.delete();
+    c.continue();
+  };
+  await idbDone(tx).catch(() => {});
+  db.close();
+  return got;
+}
+async function openHandoff(key) {
+  history.replaceState(null, "", "/"); // a reload must not look for a file that is gone
+  const got = await handoffTake(key).catch(() => null);
+  if (!got) {
+    toast("That file is no longer available.", 5000);
+    return showView("home");
+  }
+  openInViewer(got.bytes, got.name);
+}
+/* Opens bytes in a new browser tab. */
+async function openInNewTab(bytes, name) {
+  const key = await handoffPut(bytes, name);
+  const url = "/?h=" + key;
+  if (!window.open(url, "_blank"))
+    toast("The pages are ready.", 12000, {
+      label: "Open in new tab",
+      run: () => window.open(url, "_blank"),
+    });
+}
+
 /* One PDF opens in the viewer; several go to Merge; only images go to Images to PDF. */
 function routeDroppedFiles(files) {
   if (!files.length) return;
@@ -81,7 +148,7 @@ function routeDroppedFiles(files) {
 
 /* Pending edits are never lost silently. Returns whether to go on. */
 async function settleEdits() {
-  if (!V.doc || !Ann.items.length) return true;
+  if (!V.doc || (!Ann.items.length && !Forms.dirty)) return true;
   const body = el(
     "p",
     "",
@@ -94,11 +161,12 @@ async function settleEdits() {
   ]);
   if (choice === 2) {
     await saveEdited();
-    return !Ann.items.length;
+    return !Ann.items.length && !Forms.dirty;
   }
   if (choice === 1) {
     Ann.items = [];
     drawAll();
+    resetForms();
     return true;
   }
   return false;
@@ -120,7 +188,7 @@ async function useToolOnDocument(tool) {
 }
 async function downloadDocument() {
   if (!V.doc) return;
-  if (Ann.items.length) return saveEdited();
+  if (Ann.items.length || Forms.dirty) return saveEdited();
   saveBytes(V.doc.bytes, V.doc.name.replace(/\.pdf$/i, "") + ".pdf");
 }
 
@@ -366,8 +434,11 @@ function boot() {
   initDrop();
   initKeys();
   buildHome();
-  const source = new URLSearchParams(location.search).get("u");
-  if (source) openFromAddress(source);
+  const params = new URLSearchParams(location.search);
+  const source = params.get("u");
+  const handoff = params.get("h");
+  if (handoff) openHandoff(handoff);
+  else if (source) openFromAddress(source);
   else showView("home");
 }
 boot();

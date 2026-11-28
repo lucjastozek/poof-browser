@@ -324,12 +324,16 @@ async function renderPage(p) {
       textContentItemsStr: textStr,
     }).promise;
     const links = await buildLinks(page, viewport);
+    const forms =
+      typeof buildForms === "function"
+        ? await buildForms(p.num, viewport)
+        : null;
     if (V.doc !== doc || token !== V.token) return;
 
     p.el
-      .querySelectorAll("canvas,.textLayer,.links")
+      .querySelectorAll("canvas,.textLayer,.links,.forms")
       .forEach((n) => n.remove());
-    p.el.prepend(canvas, layer, links);
+    p.el.prepend(...[canvas, layer, links, forms].filter(Boolean));
     Object.assign(p, { textDivs, textStr, rendered: true, stale: false });
     V.emit("rendered", p);
   } finally {
@@ -339,7 +343,9 @@ async function renderPage(p) {
 
 function release(p) {
   if (!p || !p.rendered || p.want) return;
-  p.el.querySelectorAll("canvas,.textLayer,.links").forEach((n) => n.remove());
+  p.el
+    .querySelectorAll("canvas,.textLayer,.links,.forms")
+    .forEach((n) => n.remove());
   Object.assign(p, { rendered: false, textDivs: null, textStr: null });
 }
 

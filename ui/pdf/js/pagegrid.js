@@ -6,6 +6,8 @@
 "use strict";
 
 const GRID_THUMB = 150;
+/* Pages being dragged in from another PDF's tray (see pageTray). */
+const PageDrag = { items: null };
 
 /* One pdf.js document per loaded file, shared by everything that draws its pages. */
 function pdfjsFor(file) {
@@ -92,7 +94,7 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
     tile.paint = async () => {
       if (item.src < 0) return (tile.__painted = true);
       const { canvas, ratio } = await renderThumb(
-        file,
+        item.file || file,
         item.src,
         item.rot,
         GRID_THUMB,
@@ -146,7 +148,7 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
         grid.dragging = null;
       };
       tile.ondragover = (e) => {
-        if (!grid.dragging) return;
+        if (!grid.dragging && !PageDrag.items) return;
         e.preventDefault();
         tile.classList.add("over");
       };
@@ -155,6 +157,8 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
         e.preventDefault();
         e.stopPropagation();
         tile.classList.remove("over");
+        if (PageDrag.items && !grid.dragging)
+          return grid.insertItems(PageDrag.items, item);
         const from = grid.items.indexOf(grid.dragging);
         const to = grid.items.indexOf(item);
         if (from < 0 || from === to) return;
@@ -198,6 +202,36 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
     }
   }
 
+  /* Pages from another PDF go in before `before` (or at the end). Each keeps its source file. */
+  grid.insertItems = (list, before) => {
+    const at = before ? grid.items.indexOf(before) : grid.items.length;
+    const fresh = list.map((p) => ({
+      src: p.src,
+      file: p.file,
+      rot: 0,
+      del: false,
+    }));
+    grid.items.splice(at < 0 ? grid.items.length : at, 0, ...fresh);
+    for (const item of fresh) {
+      const tile = makeTile(item);
+      grid.tiles.push(tile);
+      io.observe(tile);
+    }
+    order();
+    toast(
+      `Added ${fresh.length} page${fresh.length === 1 ? "" : "s"} from ${fresh[0].file.name}`,
+    );
+  };
+  if (mode === "organize") {
+    // Dropping on the empty space of the grid adds to the end.
+    box.ondragover = (e) =>
+      PageDrag.items && !grid.dragging && e.preventDefault();
+    box.ondrop = (e) => {
+      if (!PageDrag.items || grid.dragging) return;
+      e.preventDefault();
+      grid.insertItems(PageDrag.items, null);
+    };
+  }
   grid.addBlank = () => {
     const item = { src: -1, rot: 0, del: false };
     grid.items.push(item);
@@ -222,4 +256,88 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
   });
   order();
   return grid;
+}
+
+/* A strip of another PDF's pages to drag into the organize grid. Click pages to select several;
+   dragging one selected page drags all selected ones, in page order. */
+function pageTray(host, file, onAdd) {
+  const tray = el("div", "ptray");
+  const head = el("div", "ptray-head");
+  const label = el("span", "ptray-name", `${file.name} · ${file.pages} pages`);
+  const picked = new Set();
+  const strip = el("div", "ptray-strip");
+  const chosen = () =>
+    [...picked].sort((a, b) => a - b).map((src) => ({ src, file }));
+  head.append(
+    label,
+    btn("Add selected", "add", () => picked.size && onAdd(chosen()), "small"),
+    btn(
+      "Add all",
+      null,
+      () =>
+        onAdd(Array.from({ length: file.pages }, (_, src) => ({ src, file }))),
+      "small ghost",
+    ),
+    iconBtn("close", "Close", () => (io.disconnect(), tray.remove())),
+  );
+  tray.append(head, strip);
+  host.append(tray);
+  const queue = [];
+  let painting = false;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries)
+        if (e.isIntersecting && !e.target.__painted) queue.push(e.target);
+      next();
+    },
+    { root: strip, rootMargin: "0px 300px" },
+  );
+  async function next() {
+    if (painting) return;
+    const t = queue.shift();
+    if (!t) return;
+    painting = true;
+    try {
+      const { canvas, ratio } = await renderThumb(file, t.__src, 0, 84);
+      t.firstChild.style.aspectRatio = String(ratio);
+      t.firstChild.replaceChildren(canvas);
+      t.__painted = true;
+    } catch (_) {}
+    painting = false;
+    next();
+  }
+  for (let src = 0; src < file.pages; src++) {
+    const t = el("div", "ptray-tile");
+    t.draggable = true;
+    t.tabIndex = 0;
+    t.setAttribute("role", "checkbox");
+    t.setAttribute("aria-label", `Page ${src + 1} of ${file.name}`);
+    t.append(el("div", "ptile-img"), el("span", "ptile-n", String(src + 1)));
+    t.__src = src;
+    const toggle = () => {
+      picked.has(src) ? picked.delete(src) : picked.add(src);
+      t.classList.toggle("sel", picked.has(src));
+      t.setAttribute("aria-checked", String(picked.has(src)));
+    };
+    t.onclick = toggle;
+    t.onkeydown = (e) =>
+      (e.key === " " || e.key === "Enter") && (e.preventDefault(), toggle());
+    t.ondragstart = (e) => {
+      if (!picked.has(src)) toggle();
+      e.dataTransfer.effectAllowed = "copy";
+      e.dataTransfer.setData("text/plain", "pages");
+      PageDrag.items = chosen();
+    };
+    t.ondragend = () => {
+      PageDrag.items = null;
+      picked.clear();
+      strip.querySelectorAll(".sel").forEach((n) => n.classList.remove("sel"));
+      document
+        .querySelectorAll(".over")
+        .forEach((n) => n.classList.remove("over"));
+    };
+    strip.append(t);
+    io.observe(t);
+  }
+  return tray;
 }

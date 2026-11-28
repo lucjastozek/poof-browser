@@ -50,7 +50,7 @@ applyScheme();
 
 /* ---------- toast, dialog, busy ---------- */
 let toastTimer = 0;
-function toast(msg, ms = 3200) {
+function toast(msg, ms = 3200, action) {
   let t = $("toast");
   if (!t) {
     t = el("div", "toast");
@@ -59,6 +59,16 @@ function toast(msg, ms = 3200) {
     $("layer").append(t);
   }
   t.textContent = msg;
+  t.classList.toggle("has-action", !!action);
+  if (action) {
+    const b = el("button", "toast-action", action.label);
+    b.type = "button";
+    b.onclick = () => {
+      t.classList.remove("on");
+      action.run();
+    };
+    t.append(b);
+  }
   t.classList.add("on");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove("on"), ms);
