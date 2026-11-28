@@ -1,12 +1,15 @@
+/* Boosts: one block per site, divided by hairlines. */
 .boost-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 0 14px;
-  border-bottom: 1px solid var(--line);
+  gap: 10px;
+  padding: 16px 0;
 }
-.boost-list .boost-card:last-child {
-  border-bottom: 0;
+.boost-card + .boost-card {
+  border-top: 1px solid var(--line);
+}
+.boost-card:first-child {
+  padding-top: 4px;
 }
 .boost-head,
 .boost-zap,
@@ -16,20 +19,35 @@
   justify-content: space-between;
   gap: 8px;
 }
+.boost-head {
+  margin: -2px -6px -2px 0;
+}
+.boost-head .retention-name {
+  min-width: 0;
+  font-weight: 600;
+}
+.boost-add {
+  padding: 0;
+}
 .boost-add .inp {
   flex: 1;
   min-width: 0;
 }
-.boost-code {
-  height: 110px;
-  padding: 8px 10px;
-  resize: vertical;
-  font:
-    12px/1.45 ui-monospace,
-    Consolas,
-    monospace;
-  white-space: pre;
-  overflow: auto;
+.boost-card .switch {
+  padding: 2px 0;
+}
+.boost-card > .label {
+  margin-top: 4px;
+}
+.boost-zaps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.boost-zap {
+  padding: 2px 2px 2px 10px;
+  border-radius: var(--r-sm);
+  background: var(--hover);
 }
 .boost-zap code {
   min-width: 0;

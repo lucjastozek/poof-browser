@@ -76,7 +76,7 @@ function boostsPanel() {
     list.replaceChildren(
       ...(boosts.length
         ? boosts.map((b) => boostCard({ ...b, zap: [...b.zap] }))
-        : [el("p", "note", "No boosts yet.")]),
+        : [el("p", "note", "No boosts yet. Add a site below.")]),
     );
   };
   paint();
@@ -107,10 +107,11 @@ function boostsPanel() {
   const addRow = el("div", "boost-add");
   addRow.append(domain, btn("primary sm", "Add boost", add));
 
-  const zap = btn("sm", "Zap an element on this page…", () => {
+  const zap = btn("sm", "Start zapping", () => {
     closeView();
     send({ cmd: "start_zap" });
   });
+  zap.type = "button";
   return [
     field(
       "Site boosts",
@@ -122,6 +123,13 @@ function boostsPanel() {
       list,
     ),
     field("Add a boost", addRow),
-    field("Zap", zap),
+    field(
+      "Zap",
+      settingRow(
+        "Hide an element",
+        "Close settings, then click part of the page to hide it on this site",
+        zap,
+      ),
+    ),
   ];
 }

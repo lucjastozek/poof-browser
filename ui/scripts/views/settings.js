@@ -205,7 +205,7 @@ function scheduleField() {
     };
     return i;
   };
-  const paint = () => {
+  let paint = () => {
     list.replaceChildren(
       ...rules.map((r, i) => {
         const row = el("div", "sched-row");
@@ -246,11 +246,26 @@ function scheduleField() {
   };
   const add = el("button", "btn sm", "Add a schedule");
   add.type = "button";
+  const MAX_RULES = 20;
+  const syncAdd = () => {
+    const none = !(S.spaces || []).length;
+    add.disabled = none || rules.length >= MAX_RULES;
+    add.title = none
+      ? "Create a space first"
+      : rules.length >= MAX_RULES
+        ? "You can have up to " + MAX_RULES + " schedules"
+        : "";
+  };
   add.onclick = () => {
-    if (rules.length >= 20 || !(S.spaces || []).length) return;
+    if (add.disabled) return;
     rules.push({ start: "09:00", end: "17:00", space: S.current });
     commit();
     paint();
+  };
+  const paintAll = paint;
+  paint = () => {
+    paintAll();
+    syncAdd();
   };
   paint();
   return field(
@@ -407,18 +422,22 @@ function siteZoomControl() {
   const reset = el("button", "btn sm", "Reset all");
   reset.type = "button";
   reset.disabled = !count;
+  const none =
+    "Zoom a page with Ctrl + scroll or Ctrl +/- and poof remembers it for that site";
+  const row = settingRow(
+    "Remembered zoom",
+    count
+      ? `${count} site${count === 1 ? "" : "s"} remember their zoom (Ctrl + scroll, Ctrl +/-)`
+      : none,
+    reset,
+  );
   reset.onclick = () => {
     send({ cmd: "clear_site_zoom" });
     S.site_zoom = {};
     reset.disabled = true;
+    row.querySelector("small").textContent = none;
   };
-  return settingRow(
-    "Remembered zoom",
-    count
-      ? `${count} site${count === 1 ? "" : "s"} remember their zoom (Ctrl + scroll, Ctrl +/-)`
-      : "Zoom a page with Ctrl + scroll or Ctrl +/- and poof remembers it for that site",
-    reset,
-  );
+  return row;
 }
 
 function privacyPanel() {
@@ -634,6 +653,7 @@ function shortcutsPanel() {
   const host = el("div", "sc");
   let capturing = null;
   let hint = "";
+  let resetTimer = 0;
 
   const stop = () => {
     if (!capturing) return;
@@ -719,7 +739,9 @@ function shortcutsPanel() {
       b.onclick = () => send({ cmd: "reset_shortcut", id: item.id });
       reset.append(b);
     }
-    r.append(el("span", "sc-label", item.label), key, reset);
+    const label = el("span", "sc-label", item.label);
+    label.title = item.label;
+    r.append(label, key, reset);
     return r;
   }
 
@@ -730,6 +752,19 @@ function shortcutsPanel() {
       groups.get(item.group).push(item);
     });
     const top = el("div", "sc-top");
+    // Two clicks to reset everything, like the delete buttons elsewhere (no confirm() here).
+    const resetAll = btn("ghost sm", "Reset all", () => {
+      if (!resetAll.classList.contains("sure")) {
+        resetAll.classList.remove("ghost");
+        resetAll.classList.add("sure", "danger");
+        resetAll.textContent = "Click again to reset all";
+        resetTimer = setTimeout(() => paint(), 3000);
+        return;
+      }
+      clearTimeout(resetTimer);
+      send({ cmd: "reset_shortcuts" });
+    });
+    resetAll.type = "button";
     top.append(
       el(
         "p",
@@ -738,12 +773,14 @@ function shortcutsPanel() {
           ? "Press the new keys. Backspace removes the shortcut, Esc cancels."
           : "Click a shortcut to change it.",
       ),
-      btn("ghost sm", "Reset all", () => send({ cmd: "reset_shortcuts" })),
+      resetAll,
     );
     host.replaceChildren(top);
     groups.forEach((items, group) => {
       const section = el("section", "sc-group");
-      section.append(el("h3", null, group), ...items.map(row));
+      const rows = el("div", "sgroup");
+      rows.append(...items.map(row));
+      section.append(el("h3", null, group), rows);
       host.append(section);
     });
   }
@@ -754,14 +791,34 @@ function shortcutsPanel() {
   return host;
 }
 
+/* Rows that `field()` put straight into a section go into one rounded group, so the sections
+   of every panel (also the ones built in other files) share a look. */
+function groupSections(body) {
+  body.querySelectorAll(":scope > .fl").forEach((fl, n) => {
+    const label = fl.querySelector(":scope > .label");
+    const group = el("div", "sgroup");
+    group.append(...[...fl.children].filter((c) => c !== label));
+    if (label) {
+      label.id = "sec-" + n;
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-labelledby", label.id);
+    }
+    fl.append(group);
+  });
+}
+
 function buildSettings(v) {
   const wrap = el("div", "settings-scrim");
   const modal = el("div", "settings-modal");
   modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
   modal.setAttribute("aria-label", "Settings");
   const nav = el("nav", "settings-nav");
-  nav.setAttribute("role", "tablist");
-  nav.setAttribute("aria-orientation", "vertical");
+  nav.setAttribute("aria-label", "Settings sections");
+  const tabs = el("div", "settings-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-orientation", "vertical");
+  nav.append(el("div", "settings-nav-title", "Settings"), tabs);
   const content = el("div", "settings-content");
   const panels = {
     general: generalPanel,
@@ -774,11 +831,20 @@ function buildSettings(v) {
   };
   let shortcutsHost = null;
 
-  function show(tab) {
+  /* Draw a tab. `keep` re-draws the one that is open in place (same scroll, same focused
+     control) for panels that change their own rows. */
+  function show(tab, keep) {
     if (window.__stopShortcutCapture) window.__stopShortcutCapture();
+    const old = content.querySelector(".settings-panel");
+    const scroll = keep && old ? old.scrollTop : 0;
+    const active = document.activeElement;
+    const focusKey =
+      keep && old && old.contains(active)
+        ? active.getAttribute("aria-label") || active.textContent
+        : null;
     settingsTab = tab;
     shortcutsHost = null;
-    [...nav.children].forEach((b) => {
+    [...tabs.children].forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle("on", on);
       b.setAttribute("aria-selected", String(on));
@@ -786,45 +852,71 @@ function buildSettings(v) {
     });
     const title = SETTINGS_TABS.find((t) => t[0] === tab)[2];
     const head = el("header");
-    head.append(
-      el("h2", null, title),
-      ib("close", "Close settings", closeView),
-    );
+    const h2 = el("h2", null, title);
+    h2.id = "settings-title";
+    head.append(h2, ib("close", "Close settings", closeView));
     const body = el("div", "settings-panel");
+    body.id = "settings-panel";
     body.setAttribute("role", "tabpanel");
+    body.setAttribute("aria-labelledby", "settings-tab-" + tab);
     if (tab === "shortcuts") {
       shortcutsHost = shortcutsPanel();
       body.append(shortcutsHost);
     } else {
       body.append(...panels[tab]());
+      groupSections(body);
     }
+    // A line under the title once the content scrolls beneath it.
+    body.addEventListener(
+      "scroll",
+      () => head.classList.toggle("scrolled", body.scrollTop > 2),
+      { passive: true },
+    );
     content.replaceChildren(head, body);
+    if (scroll) {
+      body.scrollTop = scroll;
+      head.classList.toggle("scrolled", scroll > 2);
+    }
+    if (focusKey) {
+      const again = [
+        ...body.querySelectorAll("button, input, select, textarea"),
+      ].find(
+        (c) => (c.getAttribute("aria-label") || c.textContent) === focusKey,
+      );
+      if (again) again.focus({ preventScroll: true });
+    }
   }
 
-  window.__reshowSettings = () => show(settingsTab);
+  window.__reshowSettings = () => show(settingsTab, true);
 
-  SETTINGS_TABS.forEach(([id, icon, label]) => {
+  SETTINGS_TABS.forEach(([id, icon, label], index) => {
     const b = el("button", "settings-tab");
     b.type = "button";
+    b.id = "settings-tab-" + id;
     b.dataset.tab = id;
     b.setAttribute("role", "tab");
+    b.setAttribute("aria-controls", "settings-panel");
     b.append(ic(icon), el("span", null, label));
+    b.title = label; // the label is hidden when the dialog is very narrow
     b.onclick = () => show(id);
     b.onkeydown = (e) => {
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
-        e.key
-      ];
-      if (!step) return;
+      const last = SETTINGS_TABS.length - 1;
+      const next = {
+        ArrowDown: index + 1,
+        ArrowRight: index + 1,
+        ArrowUp: index - 1,
+        ArrowLeft: index - 1,
+        Home: 0,
+        End: last,
+      }[e.key];
+      if (next === undefined) return;
       e.preventDefault();
-      const next =
-        (SETTINGS_TABS.findIndex((t) => t[0] === id) +
-          step +
-          SETTINGS_TABS.length) %
-        SETTINGS_TABS.length;
-      show(SETTINGS_TABS[next][0]);
-      nav.children[next].focus();
+      const to = (next + last + 1) % (last + 1);
+      show(SETTINGS_TABS[to][0]);
+      tabs.children[to].focus();
+      tabs.children[to].scrollIntoView({ block: "nearest", inline: "nearest" });
     };
-    nav.append(b);
+    tabs.append(b);
   });
   modal.append(nav, content);
   wrap.append(modal);
@@ -833,6 +925,12 @@ function buildSettings(v) {
   });
   v.replaceChildren(wrap);
   show(settingsTab);
+  // Keyboard users land on the open tab; a mouse user sees no focus ring from this.
+  const current = tabs.querySelector(".on");
+  if (current) {
+    current.focus({ preventScroll: true });
+    current.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
   // The shortcut list follows state pushes (a moved chord changes two rows).
   const base = window.__setState;

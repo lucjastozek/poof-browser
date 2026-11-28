@@ -1,65 +1,376 @@
-/* Settings panels. Shared card/row look is at the end of this file; retention pills and the engine select come first. */
-.retention-options {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
+/* ---------- Settings ----------
+   Laid out like the browser itself: a chrome-coloured column on the left (the same tint as the
+   sidebar) and the page-coloured "stage" on the right. A tab is a stack of sections; a section
+   is a small heading over one rounded group of rows separated by hairlines. Controls sit on the
+   right of their row, always 28px tall, so every tab shares one rhythm.
+
+   `field()` (dialog.js) builds `.fl` sections; settings.js wraps their rows in `.sgroup`, so the
+   panels in other files (links, boosts, passwords) pick up this look without changes.
+   The modal and the panel are size containers: narrow windows switch layout by the width of the
+   dialog, not of the screen. */
+
+/* ---------- the dialog over a picture of the page ---------- */
+#stage.has-backdrop {
+  overflow: hidden;
+  background:
+    var(--backdrop) center / 100% 100% no-repeat,
+    var(--stage);
 }
-.retention-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 27px;
-  padding: 0 7px;
-  border-radius: 999px;
-  color: var(--ink-3);
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background 0.12s,
-    color 0.12s,
-    box-shadow 0.12s;
+.settings-scrim {
+  position: absolute;
+  inset: 0;
+  container: settings / inline-size;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 3vw, 28px);
+  animation: fade var(--t-base) ease;
+  background: color-mix(in srgb, #000 30%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
-.retention-pill:hover {
-  color: var(--ink);
-  background: var(--hover);
-}
-.retention-pill.selected {
-  color: var(--accent-ink);
-  background: var(--accent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-.retention-pill:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--space) 65%, var(--ink));
-  outline-offset: 2px;
-}
-.engine-select {
-  min-width: 150px;
-  height: 30px;
-  padding: 0 10px;
+.settings-modal {
+  /* Local tokens: the hint colour clears 4.5:1 on both themes; the thumb is the lifted
+     surface of a selected segment. */
+  --s-hint: color-mix(in srgb, var(--ink) 58%, transparent);
+  --s-thumb: #fff;
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  width: min(920px, 100%);
+  height: min(680px, 100%);
+  overflow: hidden;
+  background: var(--stage);
   border: 1px solid var(--line-2);
-  border-radius: 8px;
-  color: var(--ink);
-  background: var(--surface);
-  font-size: 12px;
-  cursor: pointer;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  animation: pop var(--t-slow) var(--ease-out);
 }
-.engine-select:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--space) 65%, var(--ink));
-  outline-offset: 2px;
+:root[data-theme="dark"] .settings-modal {
+  --s-thumb: color-mix(in srgb, var(--beige) 26%, var(--chrome));
+}
+:root[data-contrast="high"] .settings-modal {
+  --s-hint: var(--ink-2);
 }
 
-/* Default browser: the same shape as a settings row, built by default-browser.js. */
+/* ---------- left column ---------- */
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 8px 12px;
+  overflow-y: auto;
+  background: var(--chrome);
+  border-right: 1px solid var(--line);
+}
+.settings-nav-title {
+  padding: 4px 10px 12px;
+  color: var(--ink-3);
+  font: 600 11px/1 var(--f-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background var(--t-fast),
+    color var(--t-fast);
+}
+.settings-tab svg {
+  color: var(--ink-3);
+  transition: color var(--t-fast);
+}
+.settings-tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.settings-tab:active {
+  background: var(--pressed);
+}
+.settings-tab.on {
+  background: var(--s-thumb);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-sm);
+}
+.settings-tab:hover svg,
+.settings-tab.on svg {
+  color: var(--ink);
+}
+.settings-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* ---------- right column ---------- */
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.settings-content > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  min-height: 56px;
+  padding: 12px 16px 8px 32px;
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--t-base);
+}
+.settings-content > header.scrolled {
+  border-bottom-color: var(--line);
+}
+.settings-content h2 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-panel {
+  container-type: inline-size;
+  container-name: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 32px 36px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.settings-panel > * {
+  flex: none;
+}
+.settings-panel:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Narrow stage (a wide sidebar, a small window): the tabs become a row across the top. The
+   queries measure the stage, not the screen. */
+@container settings (max-width: 720px) {
+  .settings-modal {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .settings-nav {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    overflow: auto hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .settings-nav-title {
+    display: none;
+  }
+  .settings-tabs {
+    flex-direction: row;
+    gap: 2px;
+  }
+  .settings-content > header {
+    padding-left: 20px;
+  }
+  .settings-panel {
+    padding: 6px 16px 24px;
+  }
+}
+@container settings (max-width: 480px) {
+  .settings-tab span {
+    display: none;
+  }
+  .settings-tab {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+/* ---------- sections and rows ---------- */
+.settings-panel .fl {
+  gap: 0;
+}
+.settings-panel .fl > .label {
+  padding: 0 0 8px;
+  color: var(--ink);
+  font: 600 14px/1.3 var(--f-display);
+  letter-spacing: -0.01em;
+}
+.sgroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sgroup > :empty,
+.sgroup > [hidden] {
+  display: none;
+}
+.sgroup > .note,
+.sgroup > .panel-note {
+  max-width: 62ch;
+  margin: 0;
+  padding: 0 0 8px;
+  color: var(--s-hint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+/* Sections are told apart by one hairline and the space around it; inside a section the rows
+   sit close together (proximity), with no lines of their own. */
+.settings-panel .fl + .fl,
+.settings-panel > .sc > .sc-group + .sc-group {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.panel-foot {
+  margin: 0;
+  padding: 0;
+  color: var(--s-hint);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Row text: the same two lines in switches, rows and the default-browser row. */
+.srow-name,
+.retention-name,
+.switch .t > span:first-child,
+.default-browser .t > span:first-child {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.srow small,
+.switch small,
+.default-browser .t small,
+.retention-copy small {
+  color: var(--s-hint);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.retention-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sgroup > .default-browser,
+.sgroup > .srow {
+  padding: 9px 0;
+}
+/* A switch row is one big target: its hover tint bleeds a little past the text edge. */
+.sgroup > .switch {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 9px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+.sgroup > .switch:hover {
+  background: var(--hover);
+}
+.sgroup > .switch:active {
+  background: var(--pressed);
+}
+.sgroup > .switch:focus-visible {
+  outline-offset: -2px;
+}
+.settings-modal .switch .t {
+  flex: 1;
+  min-width: 0;
+}
+.settings-modal .switch:hover .track {
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.settings-modal .switch[aria-checked="true"]:hover .track {
+  background: var(--accent);
+}
+.settings-modal .switch:focus-visible .track {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.settings-modal .switch[aria-checked="true"]:focus-visible .track {
+  box-shadow:
+    0 0 0 2px var(--stage),
+    0 0 0 4px var(--focus);
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  min-height: 44px;
+}
+.srow-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.srow-c {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.srow.stacked .srow-c {
+  flex: 1 1 100%;
+  justify-content: stretch;
+}
+.srow.stacked .srow-c > * {
+  flex: 1;
+  min-width: 0;
+}
+.srow-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 0 0;
+}
+.srow-actions .note {
+  margin: 0;
+  color: var(--s-hint);
+}
+.srow-actions .note.error {
+  color: var(--danger);
+}
 .default-browser {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px 20px;
 }
 .default-browser .t {
   display: flex;
@@ -71,156 +382,261 @@
   display: none;
 }
 
-/* ---------- settings panel: tabs over a picture of the page ---------- */
-#stage.has-backdrop {
-  overflow: hidden;
-  background:
-    var(--backdrop) center / 100% 100% no-repeat,
-    var(--stage);
+/* ---------- controls ---------- */
+.settings-modal .btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
-.settings-scrim {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  animation: fade var(--t-base) ease;
-  background: color-mix(in srgb, #000 36%, transparent);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+.settings-modal .btn.sm {
+  flex: none;
+  background: var(--surface);
+  white-space: nowrap;
 }
-.settings-modal {
-  display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
-  width: min(880px, 100%);
-  height: min(640px, 100%);
-  overflow: hidden;
-  background: var(--raised);
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-xl);
-  box-shadow: var(--shadow-lg);
-  animation: pop var(--t-slow) var(--ease-out);
-}
-.settings-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 10px;
-  border-right: 1px solid var(--line);
-  background: color-mix(in srgb, var(--chrome) 60%, transparent);
-}
-.settings-tab {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: var(--r-md);
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 550;
-  text-align: left;
-  transition:
-    background 0.12s,
-    color 0.12s;
-}
-.settings-tab:hover {
+.settings-modal .btn.sm:hover {
   background: var(--hover);
+}
+.settings-modal .btn.sm.primary {
+  background: var(--accent);
+}
+.settings-modal .btn.sm.primary:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--accent-ink));
+}
+.settings-modal .btn.ghost {
+  background: transparent;
+  color: var(--ink-2);
+}
+.settings-modal .btn.ghost:hover {
   color: var(--ink);
-}
-.settings-tab.on {
-  background: var(--pressed);
-  color: var(--ink);
-}
-.settings-tab:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--space) 65%, var(--ink));
-  outline-offset: -2px;
-}
-.settings-tab svg {
-  flex: none;
-}
-.settings-content {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-.settings-content > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  padding: 18px 18px 12px 28px;
-}
-.settings-content h2 {
-  font-size: 17px;
-}
-.settings-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-height: 0;
-  padding: 8px 28px 28px;
-  overflow-y: auto;
-}
-@media (max-width: 700px) {
-  .settings-scrim {
-    padding: 8px;
-  }
-  .settings-modal {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .settings-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 8px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .settings-tab {
-    flex: none;
-  }
-  .settings-panel {
-    padding: 12px 18px 22px;
-  }
+  background: var(--hover);
 }
 
-/* ---- shortcut editor ---- */
+.settings-modal .seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: var(--r-sm);
+}
+.settings-modal .seg button {
+  flex: none;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.settings-modal .seg button.on {
+  background: var(--s-thumb);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-sm);
+}
+
+/* Retention: the same segmented look, with a fixed pill width so rows line up. */
+.retention-options {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--hover);
+}
+.retention-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--t-base),
+    color var(--t-base),
+    box-shadow var(--t-base);
+}
+.retention-pill:hover {
+  color: var(--ink);
+}
+.retention-pill.selected {
+  color: var(--ink);
+  background: var(--s-thumb);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-sm);
+}
+.retention-pill:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Drop-downs: native menu, our own chevron. */
+.engine-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 140px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+      right 10px center / 10px 6px no-repeat,
+    var(--surface);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    border-color var(--t-fast),
+    background-color var(--t-fast);
+}
+.engine-select:hover {
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.engine-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.engine-select option,
+.engine-select optgroup {
+  color: var(--ink);
+  background: var(--raised);
+}
+
+.settings-panel .inp {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  background: var(--surface);
+  border-color: var(--line-2);
+}
+.settings-panel .inp:focus,
+.settings-panel .inp:focus-visible {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
+}
+.settings-panel textarea.inp,
+.srow-c textarea.inp {
+  height: auto;
+  min-height: 64px;
+  padding: 8px 10px;
+  resize: vertical;
+  font:
+    12px/1.5 ui-monospace,
+    "Cascadia Mono",
+    Consolas,
+    monospace;
+}
+.settings-panel textarea.boost-code {
+  height: 96px;
+  min-height: 64px;
+  white-space: pre;
+}
+input[type="time"].inp::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+}
+input[type="time"].inp::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.9;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preset-row .chip {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+  background: var(--surface);
+}
+.preset-row .chip:hover {
+  background: var(--hover);
+}
+.preset-row .inp {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+/* ---------- space schedule ---------- */
+.sched-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+}
+.sched-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 0;
+}
+.sched-row .engine-select {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 0;
+}
+.sched-row .ib {
+  margin-left: auto;
+}
+.sched-time {
+  width: 112px;
+  flex: none;
+}
+.sched-word {
+  color: var(--s-hint);
+  font-size: 12px;
+}
+
+/* ---------- shortcut editor ---------- */
 .sc {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
+}
+.sc-group + .sc-group {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 .sc-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 28px;
 }
 .sc-top .note {
   margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--s-hint);
 }
 .sc-group h3 {
-  margin: 0 0 4px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--ink);
+  font: 600 14px/1.3 var(--f-display);
+  letter-spacing: -0.01em;
 }
 .sc-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 210px) 28px;
   align-items: center;
-  gap: 12px;
-  min-height: 42px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-2);
+  gap: 8px 12px;
+  min-height: 40px;
+  padding: 3px 0;
+  color: var(--ink);
   font-size: 13px;
-}
-.sc-group h3 + .sc-row {
-  border-top: 0;
 }
 .sc-label {
   min-width: 0;
@@ -233,32 +649,42 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
   color: var(--ink-2);
+  background: var(--surface);
   text-align: left;
   cursor: pointer;
   transition:
-    background 0.12s,
-    border-color 0.12s;
+    background var(--t-fast),
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
 }
 .sc-key:hover {
   background: var(--hover);
-  border-color: var(--line);
+  border-color: var(--line-2);
 }
 .sc-key:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--space) 65%, var(--ink));
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 .sc-key.recording {
-  background: var(--hover);
-  border-color: var(--space);
+  background: var(--surface);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
 }
 .sc-chord {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+.sc-chord kbd {
+  padding: 1px 6px;
+  background: var(--raised);
+  box-shadow: 0 1px 0 var(--line);
 }
 .sc-none {
   color: var(--ink-3);
@@ -268,7 +694,7 @@
   flex: none;
   color: var(--ink-3);
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity var(--t-base);
 }
 .sc-key:hover .sc-edit,
 .sc-key:focus-visible .sc-edit {
@@ -281,169 +707,51 @@
 }
 .sc-reset {
   display: flex;
-  justify-content: flex-start;
+  justify-content: center;
+}
+@container panel (max-width: 460px) {
+  .sc-row {
+    grid-template-columns: minmax(0, 1fr) 28px;
+  }
+  .sc-label {
+    grid-column: 1 / -1;
+  }
+  .sc-key {
+    grid-row: 2;
+  }
+  .sc-reset {
+    grid-row: 2;
+  }
 }
 
-.sched-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-.sched-time {
-  width: auto;
-}
-
-/* ---------- one look for every settings tab ----------
-   A tab is a stack of flat sections: a small heading, then rows separated by hairlines. There
-   are no boxes, so nothing sits inside another container. A row has its name and hint on the
-   left and its control on the right. `field()` builds a section, so panels in other files
-   (links, boosts, passwords) get the same look without changes. */
-.settings-panel {
-  gap: 28px;
-}
-.settings-panel > * {
-  flex: none;
-}
-.settings-panel .fl {
-  gap: 0;
-}
-.settings-panel .fl > .label {
-  padding: 0 0 8px;
-  color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.settings-panel .fl > :not(.label) {
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-.settings-panel .fl > .label + *,
-.settings-panel .fl > :first-child {
-  border-top: 0;
-}
-.settings-panel .note.intro {
-  margin: 0;
-  color: var(--ink-3);
-}
-.settings-panel .fl > .note.intro + * {
-  border-top: 0;
-}
-.panel-foot {
-  margin: -8px 0 0;
-  color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-/* Row text: the same two lines in switches, rows and the default-browser row. */
-.srow-name,
-.switch .t > span:first-child,
-.default-browser .t > span:first-child {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 550;
-}
-.srow small,
-.switch small,
-.default-browser .t small {
-  color: var(--ink-3);
-  font-size: 12px;
-  line-height: 1.4;
-}
-.settings-panel .switch {
-  cursor: pointer;
-}
-.srow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  min-height: 34px;
-}
-.srow-t {
+/* ---------- Air Traffic Control and Boosts (rows are in their own files) ---------- */
+.sgroup > .link-list,
+.sgroup > .boost-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  flex: 1 1 200px;
-  min-width: 0;
-}
-.srow-c {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-}
-.srow.stacked .srow-c {
-  flex: 1 1 100%;
-}
-.srow-c .seg button {
-  flex: none;
-  padding: 0 12px;
-  font-size: 12px;
-}
-.srow-c .seg {
-  flex-wrap: wrap;
-}
-.srow-c textarea.inp,
-.settings-panel textarea.inp {
-  height: auto;
-  padding: 8px 12px;
-  resize: vertical;
-  font:
-    12px/1.5 ui-monospace,
-    Consolas,
-    monospace;
-}
-.srow-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.srow-actions .note {
-  margin: 0;
-}
-.preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.preset-row .inp {
-  flex: 1 1 180px;
-  height: 30px;
-  min-width: 0;
-}
-.sched-list {
   padding: 0;
-  border: 0;
 }
-.sched-list:empty {
+.sgroup > .link-fallback {
+  padding: 0;
+}
+.link-fallback > .srow {
+  padding: 9px 0;
+}
+
+/* ---------- show first-run sections with nothing in them, not an empty box ---------- */
+.settings-panel .fl:not(:has(.sgroup > *)) {
   display: none;
 }
-.sched-row {
-  margin: 0;
-  padding: 8px 0;
+
+/* "Click again" confirmation on a ghost button keeps the filled danger look. */
+.settings-modal .btn.danger.sure {
+  color: var(--accent-ink);
+  background: var(--danger);
+  border-color: var(--danger);
 }
-.sched-word {
-  color: var(--ink-3);
-  font-size: 12px;
-}
-.settings-panel .fl > .sched-list {
-  padding: 0;
-}
-.settings-panel .fl > .srow-actions {
-  padding-top: 10px;
-  padding-bottom: 12px;
-}
-.settings-panel .fl > .sched-list:empty + .srow-actions {
-  border-top: 0;
-}
-.settings-panel .fl .link-list,
-.settings-panel .fl .boost-list {
-  padding-top: 0;
-  padding-bottom: 0;
+
+/* A drop-down in a row never grows with its longest option (a long space name). */
+.srow-c .engine-select {
+  width: 220px;
+  max-width: 100%;
 }

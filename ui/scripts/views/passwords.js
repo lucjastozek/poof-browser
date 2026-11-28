@@ -271,6 +271,16 @@ function passwordSettingsField() {
     S.save_passwords = on;
     send({ cmd: "set_save_passwords", on });
   };
-  const manage = btn("sm", "Manage passwords", () => window.__openPasswords());
-  return field("Passwords", toggle, manage);
+  const manage = btn("sm", "Open", () => window.__openPasswords());
+  manage.type = "button";
+  manage.setAttribute("aria-label", "Manage saved passwords");
+  return field(
+    "Passwords",
+    toggle,
+    settingRow(
+      "Saved passwords",
+      "Show, copy or delete your saved logins",
+      manage,
+    ),
+  );
 }

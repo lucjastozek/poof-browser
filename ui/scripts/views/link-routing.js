@@ -173,12 +173,13 @@ function linkRoutingPanel() {
             ? null
             : parseTargetValue(select.value),
       });
-    const copy = el("div", "retention-copy");
-    copy.append(
-      el("span", "retention-name", "Everything else"),
-      el("small", null, "Links that match none of the rules"),
+    fallback.replaceChildren(
+      settingRow(
+        "Everything else",
+        "Links that match none of the rules",
+        select,
+      ),
     );
-    fallback.replaceChildren(copy, select);
   };
   const signature = () =>
     JSON.stringify([S.link_rules, S.link_fallback, S.spaces, S.profiles]);

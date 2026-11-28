@@ -16,9 +16,9 @@ use crate::{
     state::{
         boosts_for, file_name, load_downloads, load_history, new_id, ok_selector, save_downloads,
         save_history, unique_path, valid_icon, Boost, DownloadEntry, DownloadStatus, HistoryEntry,
-        Kind, LiveFolder, LiveItem, LiveSource, OverridePreset, SiteOverride, Persisted, Profile, ReadingPrefs, RuleMatch, RuleTarget, Saved,
-        Space, SpaceSchedule, TabFolder, BOOSTS_MAX, BOOST_ZAP_MAX, LIVE_INTERVAL_MAX,
-        LIVE_INTERVAL_MIN,
+        Kind, LiveFolder, LiveItem, LiveSource, OverridePreset, Persisted, Profile, ReadingPrefs,
+        RuleMatch, RuleTarget, Saved, SiteOverride, Space, SpaceSchedule, TabFolder, BOOSTS_MAX,
+        BOOST_ZAP_MAX, LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN,
     },
     updater, UserEvent,
 };
@@ -52,18 +52,18 @@ use wry::WebViewExtWindows;
 mod arc_import;
 mod boosts;
 mod capture;
+mod cdp;
 mod clean_link;
 mod commands;
 mod constants;
 mod context_menu;
-mod cdp;
 mod default_app;
-mod device;
-mod display;
 mod dev_space;
 mod dev_watch;
+mod device;
 mod devtools;
 mod devtools_icons;
+mod display;
 mod download_hooks;
 mod downloads;
 mod editor;
@@ -93,10 +93,10 @@ mod sanitize;
 mod scripts;
 pub mod search;
 mod settings;
-mod site_overrides;
 mod shortcuts;
 mod sidebar_page;
 mod sidebar_state;
+mod site_overrides;
 mod spaces;
 mod split;
 mod switcher;
@@ -112,11 +112,11 @@ use cdp::*;
 use constants::*;
 use dev_watch::DevWatcher;
 use devtools::*;
-use display::*;
-use editor::*;
 use devtools_icons::*;
+use display::*;
 use download_hooks::*;
 use downloads::Lingering;
+use editor::*;
 use geometry::*;
 use messages::*;
 use persistence::*;

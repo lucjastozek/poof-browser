@@ -22,7 +22,11 @@ const USER_AGENTS = [
 ];
 /* Ready-made combinations; the user's own are saved by the browser. */
 const BUILTIN_PRESETS = [
-  { name: "Slow 3G + mobile UA", throttle: "slow3g", user_agent: USER_AGENTS[1][0] },
+  {
+    name: "Slow 3G + mobile UA",
+    throttle: "slow3g",
+    user_agent: USER_AGENTS[1][0],
+  },
   { name: "Offline", throttle: "offline", user_agent: "" },
   { name: "Desktop Firefox", throttle: "off", user_agent: USER_AGENTS[3][0] },
 ];
@@ -58,7 +62,11 @@ function devSettingsFields() {
         "Alt+click a source link in Developer tools (a stack trace or the Sources panel) to open it there",
         editorControl(),
       ),
-      settingRow("Project folder", "Where your source files live", projectInput()),
+      settingRow(
+        "Project folder",
+        "Where your source files live",
+        projectInput(),
+      ),
       projectReload(),
     ),
     field("Dev space", ...devSpaceRows()),
@@ -119,7 +127,8 @@ function devSpaceRows() {
     o.value = sp.id;
     select.append(o);
   });
-  const exists = S.dev_space && (S.spaces || []).some((x) => x.id === S.dev_space);
+  const exists =
+    S.dev_space && (S.spaces || []).some((x) => x.id === S.dev_space);
   select.value = exists ? S.dev_space : "";
   select.onchange = () => {
     S.dev_space = select.value || null;
@@ -141,7 +150,11 @@ function devSpaceRows() {
       create.disabled = true;
     };
     rows.push(
-      settingRow("New Dev space", "A space with a tab for each running server", create),
+      settingRow(
+        "New Dev space",
+        "A space with a tab for each running server",
+        create,
+      ),
     );
   }
   return rows;
@@ -151,7 +164,11 @@ function siteOverrideRows() {
   const host = siteHost();
   if (!host) {
     return [
-      el("p", "note intro", "Open a website, then come back here to set its overrides."),
+      el(
+        "p",
+        "note intro",
+        "Open a website, then come back here to set its overrides.",
+      ),
     ];
   }
   const cur = () => ({
@@ -223,7 +240,9 @@ function siteOverrideRows() {
     el(
       "p",
       "note intro",
-      "Applies to " + host + " only. Cookies, storage and user agent reload the page.",
+      "Applies to " +
+        host +
+        " only. Cookies, storage and user agent reload the page.",
     ),
     settingRow("Network speed", null, throttle),
     settingRow("User agent", null, uaChoices),
@@ -233,12 +252,16 @@ function siteOverrideRows() {
     settingRow(
       "Presets",
       "Apply a saved speed and user agent, or type a name and press Enter to save the current ones",
-      presetRow(host, () => value, (v) => {
-        value = { ...value, throttle: v.throttle, user_agent: v.user_agent };
-        commit();
-        // A preset changes several controls at once: redraw the panel from the new state.
-        if (window.__reshowSettings) window.__reshowSettings();
-      }),
+      presetRow(
+        host,
+        () => value,
+        (v) => {
+          value = { ...value, throttle: v.throttle, user_agent: v.user_agent };
+          commit();
+          // A preset changes several controls at once: redraw the panel from the new state.
+          if (window.__reshowSettings) window.__reshowSettings();
+        },
+      ),
       true,
     ),
     settingRow("Site data", "Cookies, storage and cache of this site", clear),
@@ -264,7 +287,11 @@ function presetRow(host, getValue, apply) {
     const v = getValue();
     const next = [
       ...(S.override_presets || []),
-      { name: name.value.trim(), throttle: v.throttle, user_agent: v.user_agent },
+      {
+        name: name.value.trim(),
+        throttle: v.throttle,
+        user_agent: v.user_agent,
+      },
     ];
     S.override_presets = next;
     send({ cmd: "set_override_presets", presets: next });
