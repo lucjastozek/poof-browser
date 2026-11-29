@@ -47,6 +47,13 @@
 :root[data-theme="dark"] .settings-modal {
   --s-thumb: color-mix(in srgb, var(--beige) 26%, var(--chrome));
 }
+/* Light: the content is a faint wash of the space tint, lighter than the nav, like dark mode's
+   content sits just above its nav. The hint colour is the darker secondary ink, which keeps
+   4.5:1 on that wash. */
+:root:not([data-theme="dark"]) .settings-modal {
+  background: color-mix(in srgb, var(--chrome) 20%, #fff);
+  --s-hint: var(--ink-2);
+}
 :root[data-contrast="high"] .settings-modal {
   --s-hint: var(--ink-2);
 }

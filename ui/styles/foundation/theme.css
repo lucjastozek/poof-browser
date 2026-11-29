@@ -57,10 +57,8 @@
   scrollbar-color: rgba(var(--fontNums), 0.2) var(--bg);
 
   /* ---- type ---- */
-  --f-text:
-    "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --f-display:
-    "Inter Display", "Inter", "Segoe UI Variable Display", "Segoe UI",
+  --f-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f-display: "Inter Display", "Inter", "Segoe UI Variable Display", "Segoe UI",
     system-ui, sans-serif;
 
   /* ---- shape & motion ---- */
@@ -77,14 +75,14 @@
   --t-slow: 0.24s; /* things that move */
 
   /* ---- set per space by the app ---- */
-  --space: var(--blue1-logo);
+  --space: var(--blue2-logo);
   --on-space: var(--black);
 
   /* ---- semantic tokens: LIGHT ---- */
   color-scheme: light;
   --ink: var(--font);
-  --ink-2: color-mix(in srgb, var(--font) 64%, var(--bg));
-  --ink-3: color-mix(in srgb, var(--font) 42%, var(--bg));
+  --ink-2: color-mix(in srgb, var(--font) 80%, var(--bg));
+  --ink-3: color-mix(in srgb, var(--font) 76%, var(--bg));
   --line: color-mix(in srgb, var(--font) 11%, transparent);
   --line-2: color-mix(in srgb, var(--font) 18%, transparent);
   --stage: color-mix(
@@ -102,11 +100,7 @@
     #fff 78%,
     var(--bg)
   ); /* selected row, dialog    */
-  --chrome: color-mix(
-    in srgb,
-    var(--space) 15%,
-    color-mix(in srgb, var(--font) 3%, var(--bg))
-  );
+  --chrome: color-mix(in srgb, var(--space) 55%, #fff);
   --hover: color-mix(in srgb, var(--font) 6%, transparent);
   --pressed: color-mix(in srgb, var(--font) 11%, transparent);
   --accent: var(--font); /* primary buttons         */
@@ -114,12 +108,10 @@
   --danger: var(--red);
   --scrim: color-mix(in srgb, var(--font) 22%, transparent);
   --shadow-sm: 0 1px 2px rgba(var(--fontNums), 0.06);
-  --shadow-pop:
-    0 0 0 1px var(--line), 0 2px 4px rgba(var(--fontNums), 0.05),
+  --shadow-pop: 0 0 0 1px var(--line), 0 2px 4px rgba(var(--fontNums), 0.05),
     0 12px 32px -8px rgba(var(--fontNums), 0.22);
   --focus: color-mix(in srgb, var(--space) 70%, var(--ink));
-  --shadow-lg:
-    0 1px 2px rgba(var(--fontNums), 0.05),
+  --shadow-lg: 0 1px 2px rgba(var(--fontNums), 0.05),
     0 18px 48px -12px rgba(var(--fontNums), 0.18);
 }
 
@@ -145,11 +137,10 @@
   --danger: var(--oppred);
   --scrim: color-mix(in srgb, var(--black) 55%, transparent);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-pop:
-    0 0 0 1px var(--line-2), 0 2px 4px rgba(0, 0, 0, 0.3),
+  --shadow-pop: 0 0 0 1px var(--line-2), 0 2px 4px rgba(0, 0, 0, 0.3),
     0 14px 36px -8px rgba(0, 0, 0, 0.7);
-  --shadow-lg:
-    0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 18px 48px -12px rgba(0, 0, 0, 0.6);
   scrollbar-color: rgba(var(--bgNums), 0.2) var(--black);
 }
 

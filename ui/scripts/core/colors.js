@@ -57,3 +57,22 @@ function applyColor(c) {
   r.setProperty("--space", c);
   r.setProperty("--on-space", onColor(c));
 }
+/* The colour the sidebar actually paints for the current space: its `--chrome` tint, resolved
+   for the light or dark theme in use. Call after `applyColor`. Null if the browser can't say. */
+function shownChromeColor() {
+  const probe = document.createElement("span");
+  probe.style.background = "var(--chrome)";
+  document.body.append(probe);
+  const parts = srgbParts(getComputedStyle(probe).backgroundColor);
+  probe.remove();
+  return parts ? rgb2hex(parts) : null;
+}
+/* The browser reports a colour as rgb(r g b), or as color(srgb r g b) with channels in 0–1 when
+   it came from color-mix(). Both are read here, so the preview never depends on one format. */
+function srgbParts(css) {
+  const clamp = (v) => Math.min(255, Math.max(0, Math.round(v)));
+  const srgb = css.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/);
+  if (srgb) return srgb.slice(1).map((v) => clamp(Number(v) * 255));
+  const rgb = css.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+  return rgb ? rgb.slice(1).map((v) => clamp(Number(v))) : null;
+}

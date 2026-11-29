@@ -184,6 +184,8 @@ function buildSpace(v, mode) {
   shade.className = "shade";
   wheel.append(shade, knob);
   const sw = el("div", "swatches");
+  const chromePreview = el("div", "chrome-preview");
+  chromePreview.title = "Sidebar colour in this theme";
   const range = el("input");
   range.type = "range";
   range.min = 20;
@@ -206,11 +208,15 @@ function buildSpace(v, mode) {
   }
   function sync(skipHex) {
     applyColor(color);
+    chip.style.background = color;
+    chip.style.color = onColor(color);
     chip.replaceChildren(sic(icn, 20));
     const a = (H * Math.PI) / 180;
     knob.style.left = R + Math.sin(a) * SA * R + "px";
     knob.style.top = R - Math.cos(a) * SA * R + "px";
     knob.style.background = color;
+    // The box under the presets shows the sidebar chrome this colour produces in the current theme.
+    chromePreview.style.background = shownChromeColor() || color;
     shade.style.opacity = 1 - V;
     range.value = Math.round(V * 100);
     range.style.setProperty("--c0", rgb2hex(hsv2rgb(H, SA, 0.2)));
@@ -281,7 +287,9 @@ function buildSpace(v, mode) {
   const pside = el("div", "pside");
   const shRow = el("div", "shade-row");
   shRow.append(el("span", "label", "Brightness"), range);
-  pside.append(sw, shRow);
+  const previewRow = el("div", "preview-row");
+  previewRow.append(el("span", "label", "Preview"), chromePreview);
+  pside.append(sw, shRow, previewRow);
   const picker = el("div", "picker");
   picker.append(wheel, pside);
   const hexRow = el("div", "row2");
