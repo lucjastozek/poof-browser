@@ -46,8 +46,9 @@ impl Browser {
     pub(super) fn space_view(&self, sp: &Space) -> serde_json::Map<String, Value> {
         let row = |t: &Tab| {
             json!({
-                "id": t.id, "title": t.title, "url": t.url,
+                "id": t.id, "title": t.display_title(), "url": t.url,
                 "favicon": t.favicon, "loaded": t.webview.is_some(), "folder_id": t.folder_id,
+                "awake": t.keep_awake,
                 "dev": is_dev_url(&t.url),
                 "errors": self.tab_errors.get(&t.id).copied().unwrap_or(0)
             })

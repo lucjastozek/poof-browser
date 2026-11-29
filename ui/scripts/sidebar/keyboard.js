@@ -1,8 +1,8 @@
 /* ---------- keyboard, focus and screen-reader layer ----------
    The tab list is ONE tab stop (roving tabindex). Inside it:
      Up/Down/Home/End move, Left/Right on tiles and folders, Enter/Space open, Delete closes,
-     Shift+F10 / Menu key opens the menu, F2 renames a folder, Alt+Up/Down (Alt+Left/Right on
-     favorites) reorders, and typing jumps to a tab. Escape returns to the page.
+     Shift+F10 / Menu key opens the menu, F2 renames a folder or tab, Alt+Up/Down (Alt+Left/Right
+     on favorites) reorders, and typing jumps to a tab. Escape returns to the page.
    Also here: live announcements, focus trapping and return for overlays, and labels for
    icon-only buttons (so Voice Control and screen readers can name them). */
 (() => {
@@ -114,7 +114,8 @@
           "aria-label",
           title +
             (fav ? ", favorite" : "") +
-            (t.loaded === false ? ", asleep" : ""),
+            (t.loaded === false ? ", asleep" : "") +
+            (t.awake ? ", kept awake" : ""),
         );
         n.setAttribute("aria-selected", String(S.active === n.dataset.id));
         n.setAttribute("aria-level", n.closest(".folder-contents") ? "2" : "1");
@@ -548,6 +549,10 @@
       const name = it.querySelector(".folder-name");
       if (f && !f.live && name) renameFolderInline(name, f);
       return;
+    }
+    if (k === "F2" && it.dataset.id && !tile) {
+      e.preventDefault();
+      return renameTabInline(it.dataset.id);
     }
     if (k === "Escape") {
       if (S && S.active) {

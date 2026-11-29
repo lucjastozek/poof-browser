@@ -49,7 +49,7 @@ function armDrag(e, node, begin) {
   addEventListener("touchmove", block, { passive: false });
 }
 function watchDrag(e, row, t, kind) {
-  if (e.button !== 0 || e.target.closest(".acts")) return;
+  if (e.button !== 0 || e.target.closest(".acts,.row-rename")) return;
   armDrag(e, row, (ox) => beginDrag(row, t, kind, ox));
 }
 function beginDrag(row, t, kind, ox) {

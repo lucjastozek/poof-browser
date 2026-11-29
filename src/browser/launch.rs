@@ -119,7 +119,8 @@ impl Browser {
                     .take(3)
                     .map(|&i| {
                         let t = &self.tabs[i];
-                        let name = if t.title.trim().is_empty() {
+                        let title = t.display_title().trim();
+                        let name = if title.is_empty() {
                             t.url
                                 .split("://")
                                 .nth(1)
@@ -128,7 +129,7 @@ impl Browser {
                                 .next()
                                 .unwrap_or("")
                         } else {
-                            t.title.trim()
+                            title
                         };
                         clip(name, 22)
                     })

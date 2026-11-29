@@ -592,6 +592,8 @@ impl Browser {
                     },
                     url: t.url.clone(),
                     title: clip(t.title.trim(), 300),
+                    custom_title: None,
+                    keep_awake: false,
                     favicon: None,
                     folder_id: folder,
                 };
@@ -623,6 +625,8 @@ impl Browser {
                     kind: Kind::Favorite,
                     url: t.url.clone(),
                     title: clip(t.title.trim(), 300),
+                    custom_title: None,
+                    keep_awake: false,
                     favicon: None,
                     folder_id: None,
                 };

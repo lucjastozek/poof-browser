@@ -120,6 +120,12 @@ pub struct Saved {
     pub favicon: Option<String>,
     #[serde(default)]
     pub folder_id: Option<String>,
+    /// The name the user gave the tab; `title` keeps the page's own title.
+    #[serde(default)]
+    pub custom_title: Option<String>,
+    /// Kept awake by the user: never put to sleep automatically.
+    #[serde(default)]
+    pub keep_awake: bool,
 }
 
 /// Space icons are ids of the built-in icon set (e.g. "house"), never emoji.

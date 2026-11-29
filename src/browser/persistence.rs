@@ -77,6 +77,8 @@ impl Browser {
                     t.home.clone()
                 },
                 title: t.title.clone(),
+                custom_title: t.custom_title.clone(),
+                keep_awake: t.keep_awake,
                 // Large inline icons are kept in memory only, not written to disk.
                 favicon: t.favicon.clone().filter(|f| f.len() <= FAVICON_PERSIST_MAX),
             })

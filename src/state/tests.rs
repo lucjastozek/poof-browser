@@ -39,6 +39,14 @@ fn background_tabs_sleep_by_default() {
 }
 
 #[test]
+fn saved_tabs_written_before_rename_and_keep_awake_load_with_defaults() {
+    let older = r#"{"id":"a","profile_id":"p","space_id":null,"kind":"pinned","url":"https://example.com","title":"Example","favicon":null}"#;
+    let saved: super::model::Saved = serde_json::from_str(older).unwrap();
+    assert_eq!(saved.custom_title, None);
+    assert!(!saved.keep_awake);
+}
+
+#[test]
 fn prune_sites_keeps_the_most_visited() {
     let mut state = Persisted::default();
     for i in 0..450u32 {

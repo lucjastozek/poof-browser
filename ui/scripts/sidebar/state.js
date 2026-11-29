@@ -20,7 +20,8 @@ function favTile(s, t) {
 }
 
 window.__setState = (s) => {
-  if (drag) {
+  // An open tab-name field, like a drag, must not lose its row to a redraw.
+  if (drag || renaming) {
     pending = s;
     return;
   }

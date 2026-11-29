@@ -124,14 +124,14 @@ impl Browser {
         let label = if n > 1 {
             format!("Closed {n} tabs")
         } else if let Some(c) = rec.closed.first() {
-            format!("Closed “{}”", name_of(&c.tab.title, &c.tab.url))
+            format!("Closed “{}”", name_of(c.tab.display_title(), &c.tab.url))
         } else {
             let id = &rec.resets[0].0;
             let name = self
                 .tabs
                 .iter()
                 .find(|t| &t.id == id)
-                .map(|t| name_of(&t.title, &t.home))
+                .map(|t| name_of(t.display_title(), &t.home))
                 .unwrap_or_default();
             format!("Reset “{name}” to its pinned page")
         };
@@ -168,9 +168,12 @@ impl Browser {
         }
         let (kind, space_id, home) = (t.kind, t.space_id.clone(), t.home.clone());
         let label = if kind == Kind::Favorite {
-            format!("Removed “{}” from favorites", name_of(&t.title, &t.url))
+            format!(
+                "Removed “{}” from favorites",
+                name_of(t.display_title(), &t.url)
+            )
         } else {
-            format!("Unpinned “{}”", name_of(&t.title, &t.url))
+            format!("Unpinned “{}”", name_of(t.display_title(), &t.url))
         };
         self.set_kind(id, Kind::Normal);
         self.push_undo(

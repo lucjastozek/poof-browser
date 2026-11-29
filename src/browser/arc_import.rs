@@ -256,6 +256,8 @@ impl Browser {
             title: clip(tab.title.trim(), 300),
             favicon: None,
             folder_id: folder_id.map(str::to_string),
+            custom_title: None,
+            keep_awake: false,
         };
         self.tabs.push(Tab::from_saved(&saved));
         true

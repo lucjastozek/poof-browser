@@ -46,7 +46,7 @@ impl Browser {
             .filter_map(|id| self.tabs.iter().find(|t| &t.id == id))
             .map(|t| {
                 json!({
-                    "id": t.id, "title": t.title, "url": t.url, "favicon": t.favicon,
+                    "id": t.id, "title": t.display_title(), "url": t.url, "favicon": t.favicon,
                     "loaded": t.webview.is_some(), "pinned": t.kind != Kind::Normal
                 })
             })

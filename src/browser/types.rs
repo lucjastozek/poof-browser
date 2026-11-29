@@ -12,6 +12,8 @@ pub struct Tab {
     pub url: String,
     pub host: String, // last host seen (for visit stats)
     pub title: String,
+    pub custom_title: Option<String>, // set by Rename tab; shown instead of `title`
+    pub keep_awake: bool,             // never put to sleep automatically
     pub favicon: Option<String>,
     pub webview: Option<WebView>, // None = not loaded yet (lazy) or put to sleep
     pub last_active: SystemTime,
@@ -63,6 +65,11 @@ pub(super) struct Split {
 }
 
 impl Tab {
+    /// The name the sidebar shows: the user's own name when there is one, else the page title.
+    pub(super) fn display_title(&self) -> &str {
+        self.custom_title.as_deref().unwrap_or(self.title.as_str())
+    }
+
     /// A copy without a WebView (for undo).
     pub(super) fn snapshot(&self) -> Self {
         Self {
@@ -75,6 +82,8 @@ impl Tab {
             url: self.url.clone(),
             host: self.host.clone(),
             title: self.title.clone(),
+            custom_title: self.custom_title.clone(),
+            keep_awake: self.keep_awake,
             favicon: self.favicon.clone(),
             webview: None,
             last_active: self.last_active,
@@ -93,6 +102,8 @@ impl Tab {
             url: saved.url.clone(),
             host: String::new(),
             title: saved.title.clone(),
+            custom_title: saved.custom_title.clone(),
+            keep_awake: saved.keep_awake,
             favicon: saved.favicon.clone(),
             webview: None,
             last_active: SystemTime::now(),

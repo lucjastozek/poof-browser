@@ -188,6 +188,8 @@ impl Browser {
             Cmd::SelectTab { id } => self.activate(&id)?,
             Cmd::CloseTab { id } => self.close_tab_undoable(&id)?,
             Cmd::UnloadTab { id } => self.unload_tab(&id)?,
+            Cmd::RenameTab { id, name } => self.rename_tab(&id, &name),
+            Cmd::SetKeepAwake { id, on } => self.set_keep_awake(&id, on),
             Cmd::ClearTabs => self.clear_tabs_undoable()?,
             Cmd::Undo => self.undo_last()?,
             Cmd::ResetHints => self.reset_hints(),

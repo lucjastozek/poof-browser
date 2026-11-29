@@ -344,6 +344,30 @@ body.collapsed:not(.peek) #side #toast {
   opacity: 1;
   pointer-events: auto;
 }
+.row-rename {
+  min-width: 0;
+  flex: 1;
+  height: 25px;
+  padding: 2px 6px;
+  border: 1px solid var(--space);
+  border-radius: var(--r-sm);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 28%, transparent);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+/* While a name is being typed the row's hover actions would cover the field. */
+.row:has(.row-rename) .acts {
+  opacity: 0;
+  pointer-events: none;
+}
+.awake-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--space);
+}
 .row:hover .ttl,
 .row:focus-within .ttl {
   -webkit-mask-image: linear-gradient(

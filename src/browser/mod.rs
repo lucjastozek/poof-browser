@@ -102,6 +102,7 @@ mod site_overrides;
 mod spaces;
 mod split;
 mod switcher;
+mod tab_options;
 mod tabs;
 mod types;
 mod undo;

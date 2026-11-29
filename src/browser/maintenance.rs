@@ -68,7 +68,8 @@ impl Browser {
     /// Releases the WebView (and with it the renderer process) of background tabs that have been
     /// idle for `tab_sleep_minutes`. The tab stays in the sidebar at its current URL and reloads
     /// when selected. The visible tab, the DevTools target, tabs playing audio, tabs in a call or
-    /// capturing media, and tabs with a running download, unsent form input or a long scroll position, and localhost tabs are kept.
+    /// capturing media, tabs the user kept awake, tabs with a running download, unsent form
+    /// input or a long scroll position, and localhost tabs are kept.
     pub(super) fn sleep_idle_tabs(&mut self) {
         let minutes = self.p.tab_sleep_minutes;
         if minutes == 0 {
@@ -98,6 +99,7 @@ impl Browser {
                 || pip_tabs.contains(&t.id)
                 || live_tabs.contains(&t.id)
                 || sleep_hold.contains(&t.id)
+                || t.keep_awake
                 || is_dev_url(&t.url)
                 || downloading.contains(&t.id)
             {

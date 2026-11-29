@@ -144,6 +144,16 @@ pub(super) enum Cmd {
     UnloadTab {
         id: String,
     },
+    /// Gives a tab its own name; an empty name goes back to the page title.
+    RenameTab {
+        id: String,
+        name: String,
+    },
+    /// Keeps a tab from being put to sleep automatically, or lets it sleep again.
+    SetKeepAwake {
+        id: String,
+        on: bool,
+    },
     ClearTabs,
     /// Restore the latest closed tab, deleted folder or space, or removed favorite or pin.
     Undo,

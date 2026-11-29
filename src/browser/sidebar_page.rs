@@ -49,6 +49,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/core/views.js"),
     include_str!("../../ui/scripts/sidebar/chrome.js"),
     include_str!("../../ui/scripts/sidebar/folders.js"),
+    include_str!("../../ui/scripts/sidebar/tab-rename.js"),
     include_str!("../../ui/scripts/sidebar/footer.js"),
     include_str!("../../ui/scripts/sidebar/capture-finish.js"),
     include_str!("../../ui/scripts/sidebar/context-menus.js"),

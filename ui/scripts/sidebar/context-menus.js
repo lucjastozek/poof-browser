@@ -25,12 +25,14 @@ function showRowMenu(e, t) {
   e.stopPropagation();
   folderContextMenu.remove();
   rowMenu.remove();
+  // `cmd` is either a message for the browser or a function to run in place.
   const item = (label, cmd) => {
     const b = el("button", "folder-context-item", label);
     b.type = "button";
     b.onclick = () => {
       rowMenu.remove();
-      send(cmd);
+      if (typeof cmd === "function") cmd();
+      else send(cmd);
     };
     return b;
   };
@@ -60,6 +62,9 @@ function showRowMenu(e, t) {
     );
   }
   const tail = [];
+  const favorite = S.favorites.some((f) => f.id === t.id);
+  // A favorite is a bare tile with no name on it, so there is nothing to edit in place.
+  if (!favorite) tail.push(item("Rename tab", () => renameTabInline(t.id)));
   const inTabs = S.tabs.some((x) => x.id === t.id),
     inPinned = S.pinned.some((x) => x.id === t.id);
   if (inTabs)
@@ -93,6 +98,13 @@ function showRowMenu(e, t) {
     tail.push(
       item("Clear site data and reload", { cmd: "clear_site_data", id: t.id }),
     );
+  tail.push(
+    item(t.awake ? "Allow sleep" : "Keep awake", {
+      cmd: "set_keep_awake",
+      id: t.id,
+      on: !t.awake,
+    }),
+  );
   if (t.loaded)
     tail.push(item("Put to sleep", { cmd: "unload_tab", id: t.id }));
   const close = item("Close tab", { cmd: "noop" });
