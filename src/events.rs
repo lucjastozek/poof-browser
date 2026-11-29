@@ -68,8 +68,8 @@ pub enum UserEvent {
         tab: String,
         browser: bool,
     },
-    /// A newer release exists: ask the user.
-    UpdateFound(crate::updater::Update),
+    /// The result of an update check, automatic or asked for in settings.
+    UpdateChecked(crate::updater::Check),
     /// The installer was downloaded and verified.
     UpdateReady(std::path::PathBuf),
     UpdateFailed,

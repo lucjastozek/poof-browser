@@ -20,10 +20,25 @@ use tao::event_loop::EventLoopProxy;
 const REPO: Option<&str> = option_env!("POOF_UPDATE_REPO");
 const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
+/// Whether this build checks for and installs updates.
+pub fn enabled() -> bool {
+    REPO.is_some() && cfg!(windows) && std::env::var_os("POOF_NO_UPDATE").is_none()
+}
+
+/// What one check against the latest release found.
+#[derive(Debug)]
+pub enum Check {
+    /// The installed version is the latest release, or newer.
+    UpToDate,
+    /// A newer release with an installer exists.
+    Available(Update),
+    /// The release could not be read; the reason is in the log.
+    Failed,
+}
+
 /// Starts the background checker. `data_dir` is the browser's data folder.
 pub fn spawn_check(proxy: EventLoopProxy<UserEvent>, data_dir: PathBuf) {
-    let Some(repo) = REPO.filter(|_| cfg!(windows) && std::env::var_os("POOF_NO_UPDATE").is_none())
-    else {
+    let Some(repo) = REPO.filter(|_| enabled()) else {
         return;
     };
     let downloads = data_dir.join("updates");
@@ -35,28 +50,62 @@ pub fn spawn_check(proxy: EventLoopProxy<UserEvent>, data_dir: PathBuf) {
     }
 }
 
+/// Checks once, now, for the "Check for updates" button in settings. The result comes back as
+/// `UserEvent::UpdateChecked`.
+pub fn spawn_manual_check(proxy: EventLoopProxy<UserEvent>) {
+    let Some(repo) = REPO.filter(|_| enabled()) else {
+        return;
+    };
+    let failure_proxy = proxy.clone();
+    let spawned = std::thread::Builder::new()
+        .name("update-check".into())
+        .spawn(move || {
+            let check = match current_version() {
+                Some(current) => check_once(repo, &current),
+                None => Check::Failed,
+            };
+            let _ = proxy.send_event(UserEvent::UpdateChecked(check));
+        });
+    if let Err(error) = spawned {
+        log::warn!("could not start the update check: {error}");
+        let _ = failure_proxy.send_event(UserEvent::UpdateChecked(Check::Failed));
+    }
+}
+
+fn current_version() -> Option<version::Version> {
+    version::Version::parse(env!("CARGO_PKG_VERSION"))
+}
+
 fn run(repo: &str, downloads: &std::path::Path, proxy: &EventLoopProxy<UserEvent>) {
-    let Some(current) = version::Version::parse(env!("CARGO_PKG_VERSION")) else {
+    let Some(current) = current_version() else {
+        let _ = proxy.send_event(UserEvent::UpdateChecked(Check::Failed));
         return;
     };
     download::clean_old_downloads(downloads, None);
     // Checked immediately: the check is a single small request on this background thread.
     loop {
-        match find_update(repo, &current) {
-            Ok(Some(update)) => {
-                let _ = proxy.send_event(UserEvent::UpdateFound(update));
-                return; // the user's answer drives everything else
-            }
-            Ok(None) => {}
-            Err(error) => log::info!("update check: {error:#}"),
+        let check = check_once(repo, &current);
+        let found = matches!(check, Check::Available(_));
+        let _ = proxy.send_event(UserEvent::UpdateChecked(check));
+        if found {
+            return; // the user's answer drives everything else
         }
         std::thread::sleep(CHECK_EVERY);
     }
 }
 
-fn find_update(repo: &str, current: &version::Version) -> anyhow::Result<Option<Update>> {
-    let json = download::latest_release_json(repo)?;
-    release::pick_update(&json, repo, current)
+/// One request to the latest release, reduced to what the browser needs.
+fn check_once(repo: &str, current: &version::Version) -> Check {
+    let found = download::latest_release_json(repo)
+        .and_then(|json| release::pick_update(&json, repo, current));
+    match found {
+        Ok(Some(update)) => Check::Available(update),
+        Ok(None) => Check::UpToDate,
+        Err(error) => {
+            log::info!("update check: {error:#}");
+            Check::Failed
+        }
+    }
 }
 
 /// Downloads and verifies the installer on a background thread, then reports

@@ -982,7 +982,8 @@ svg.ann {
     color-mix(in srgb, #4d8dff 13%, #fff);
 }
 .fw > input[type="radio"]:checked {
-  background: radial-gradient(circle, #14213d 0 38%, transparent 42%),
+  background:
+    radial-gradient(circle, #14213d 0 38%, transparent 42%),
     color-mix(in srgb, #4d8dff 13%, #fff);
 }
 .fw > :focus-visible,

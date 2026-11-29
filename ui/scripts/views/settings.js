@@ -155,6 +155,7 @@ function generalPanel() {
     ),
     scheduleField(),
     defaultBrowserSettingsField(),
+    updateStatusField(),
     field(
       "Experimental",
       toggle(

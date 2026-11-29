@@ -486,6 +486,10 @@ pub(super) enum Cmd {
     /// The settings view asks whether poof is the default browser.
     DefaultBrowserStatus,
     SetDefaultBrowser,
+    /// The settings view asks for the installed version and the update checker's status.
+    UpdateStatus,
+    /// The settings view asks for a check against the latest release now.
+    CheckUpdates,
     ListPasswords,
     RevealPassword {
         id: String,
@@ -760,6 +764,18 @@ mod tests {
     fn devtools_commands_accept_both_spellings() {
         assert!(serde_json::from_str::<Cmd>(r#"{"cmd":"devtools_toggle"}"#).is_ok());
         assert!(serde_json::from_str::<Cmd>(r#"{"cmd":"dev_tools_toggle"}"#).is_ok());
+    }
+
+    #[test]
+    fn update_commands_parse() {
+        assert!(matches!(
+            serde_json::from_str::<Cmd>(r#"{"cmd":"update_status"}"#),
+            Ok(Cmd::UpdateStatus)
+        ));
+        assert!(matches!(
+            serde_json::from_str::<Cmd>(r#"{"cmd":"check_updates"}"#),
+            Ok(Cmd::CheckUpdates)
+        ));
     }
 
     #[test]

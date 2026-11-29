@@ -122,6 +122,8 @@ impl Browser {
             Cmd::ClearDownloads => self.clear_downloads(),
             Cmd::DefaultBrowserStatus => self.push_default_browser_status(),
             Cmd::SetDefaultBrowser => self.set_default_browser(),
+            Cmd::UpdateStatus => self.push_update_status(),
+            Cmd::CheckUpdates => self.check_for_updates(),
             Cmd::ListPasswords => self.list_passwords(),
             Cmd::RevealPassword { id } => self.reveal_password(&id),
             Cmd::DeletePassword { id } => self.delete_password(&id),

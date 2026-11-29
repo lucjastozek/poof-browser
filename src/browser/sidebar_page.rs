@@ -89,6 +89,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/views/history.js"),
     include_str!("../../ui/scripts/views/downloads.js"),
     include_str!("../../ui/scripts/views/default-browser.js"),
+    include_str!("../../ui/scripts/views/update-status.js"),
     include_str!("../../ui/scripts/views/passwords.js"),
 ];
 

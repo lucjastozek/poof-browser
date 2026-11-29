@@ -32,10 +32,7 @@ impl Browser {
             UserEvent::DevServers(ports) => self.on_dev_servers(ports),
             UserEvent::DevFilesChanged => self.on_dev_files_changed(),
             UserEvent::Zoom { tab, factor } => self.on_zoom_changed(&tab, factor),
-            UserEvent::UpdateFound(update) => {
-                self.offered_update = Some(update);
-                self.push_update_offer();
-            }
+            UserEvent::UpdateChecked(check) => self.on_update_checked(check),
             UserEvent::UpdateReady(installer) => self.on_update_ready(installer),
             UserEvent::PageSnapshot(png) => self.on_page_snapshot(png),
             UserEvent::CaptureDone(png) => self.on_capture_done(png),

@@ -255,6 +255,8 @@ pub struct Browser {
     offered_update: Option<updater::Update>,
     /// The user chose "Update now": install and restart as soon as the download is ready.
     update_now: bool,
+    /// What the settings view shows about update checks.
+    update_status: update::UpdateStatus,
     /// Saved logins (encrypted on disk, see `crate::passwords`).
     passwords: PasswordStore,
     /// A login the user hasn't answered the save prompt for yet.
@@ -380,6 +382,7 @@ impl Browser {
             awaiting_backdrop: false,
             offered_update: None,
             update_now: false,
+            update_status: update::UpdateStatus::initial(),
             passwords: PasswordStore::open(&data_dir),
             password_offer: None,
             importing: false,
