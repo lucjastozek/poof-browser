@@ -16,7 +16,6 @@ window.__undoToast = (m) => {
   const msg = el("span", "toast-msg", m);
   const btn = el("button", "toast-undo", "Undo");
   btn.type = "button";
-  btn.append(el("kbd", "", "Ctrl Z"));
   btn.onclick = () => {
     t.classList.remove("show");
     send({ cmd: "undo" });
