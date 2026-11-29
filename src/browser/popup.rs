@@ -27,6 +27,7 @@ const BAR_STYLES: &[&str] = &[
 const BAR_SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/core/colors.js"),
     include_str!("../../ui/scripts/core/theme.js"),
+    include_str!("../../ui/scripts/core/titlebar.js"),
     include_str!("../../ui/scripts/popup-bar.js"),
 ];
 

@@ -390,7 +390,7 @@ function initDrop() {
   });
   addEventListener("dragleave", (e) => {
     if (!hasFiles(e)) return;
-    if (--dragDepth <= 0) ($("drop").hidden = true), (dragDepth = 0);
+    if (--dragDepth <= 0) (($("drop").hidden = true), (dragDepth = 0));
   });
   addEventListener("dragover", (e) => hasFiles(e) && e.preventDefault());
   addEventListener("drop", (e) => {
@@ -410,19 +410,19 @@ function initKeys() {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-    if (mod && key === "o") e.preventDefault(), openFromDisk();
+    if (mod && key === "o") (e.preventDefault(), openFromDisk());
     else if (view !== "viewer") return;
-    else if (mod && key === "f") e.preventDefault(), openFind();
-    else if (mod && key === "s") e.preventDefault(), downloadDocument();
-    else if (mod && key === "p") e.preventDefault(), printDocument();
+    else if (mod && key === "f") (e.preventDefault(), openFind());
+    else if (mod && key === "s") (e.preventDefault(), downloadDocument());
+    else if (mod && key === "p") (e.preventDefault(), printDocument());
     else if (mod && (key === "=" || key === "+"))
-      e.preventDefault(), zoomBy(1.2);
-    else if (mod && key === "-") e.preventDefault(), zoomBy(1 / 1.2);
-    else if (mod && key === "0") e.preventDefault(), setZoom("width");
+      (e.preventDefault(), zoomBy(1.2));
+    else if (mod && key === "-") (e.preventDefault(), zoomBy(1 / 1.2));
+    else if (mod && key === "0") (e.preventDefault(), setZoom("width"));
     else if ((key === "f3" || (mod && key === "g")) && Find.q)
-      e.preventDefault(), stepFind(e.shiftKey ? -1 : 1);
-    else if (!typing && key === "home") e.preventDefault(), goToPage(1);
-    else if (!typing && key === "end") e.preventDefault(), goToPage(V.doc.n);
+      (e.preventDefault(), stepFind(e.shiftKey ? -1 : 1));
+    else if (!typing && key === "home") (e.preventDefault(), goToPage(1));
+    else if (!typing && key === "end") (e.preventDefault(), goToPage(V.doc.n));
     else if (!typing && !mod && key === "n") goToPage(V.current + 1);
     else if (!typing && !mod && key === "p") goToPage(V.current - 1);
   });

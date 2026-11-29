@@ -114,7 +114,7 @@
       });
       const end = (e) => {
         if (!drag || drag.id !== e.pointerId) return;
-        if (raf) cancelAnimationFrame(raf), (raf = 0);
+        if (raf) (cancelAnimationFrame(raf), (raf = 0));
         if (last) size(last[0], last[1], true);
         drag = last = null;
         h.classList.remove("on");

@@ -265,7 +265,7 @@
   };
   const swallow = (e) => {
     if (mode === "element" && !e.composedPath().includes(host))
-      e.preventDefault(), e.stopPropagation();
+      (e.preventDefault(), e.stopPropagation());
   };
   addEventListener("mousemove", pick, true);
   addEventListener(
@@ -284,7 +284,7 @@
   };
   addEventListener("scroll", onScrollResize, true);
   const onKey = (e) => {
-    if (e.key === "Escape") e.preventDefault(), e.stopPropagation(), cancel();
+    if (e.key === "Escape") (e.preventDefault(), e.stopPropagation(), cancel());
   };
   addEventListener("keydown", onKey, true);
 

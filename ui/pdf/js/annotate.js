@@ -943,15 +943,15 @@ function sampleColors(p, run, box = runBox(run)) {
     c.n++;
     counts.set(key, c);
   };
-  for (let x = 0; x < w; x++) ring(x, 0), ring(x, h - 1);
-  for (let y = 0; y < h; y++) ring(0, y), ring(w - 1, y);
+  for (let x = 0; x < w; x++) (ring(x, 0), ring(x, h - 1));
+  for (let y = 0; y < h; y++) (ring(0, y), ring(w - 1, y));
   const bg = [...counts.values()].sort((a, b) => b.n - a.n)[0];
   let far = 0;
   let ink = [0, 0, 0];
   for (let i = 0; i < d.length; i += 4) {
     const dist =
       (d[i] - bg.r) ** 2 + (d[i + 1] - bg.g) ** 2 + (d[i + 2] - bg.b) ** 2;
-    if (dist > far) (far = dist), (ink = [d[i], d[i + 1], d[i + 2]]);
+    if (dist > far) ((far = dist), (ink = [d[i], d[i + 1], d[i + 2]]));
   }
   const hex = (c) =>
     "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
@@ -996,7 +996,8 @@ async function ensureImages(p) {
       else if (fn === O.restore) ctm = stack.pop() || ctm;
       else if (fn === O.transform) ctm = mulM(argsArray[i], ctm);
       else if (fn === O.paintFormXObjectBegin)
-        stack.push(ctm), argsArray[i][0] && (ctm = mulM(argsArray[i][0], ctm));
+        (stack.push(ctm),
+          argsArray[i][0] && (ctm = mulM(argsArray[i][0], ctm)));
       else if (fn === O.paintFormXObjectEnd) ctm = stack.pop() || ctm;
       else if (painters.has(fn)) {
         const pts = [

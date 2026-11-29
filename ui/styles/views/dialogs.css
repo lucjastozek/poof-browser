@@ -130,7 +130,8 @@
   flex: none;
   cursor: crosshair;
   touch-action: none;
-  background: radial-gradient(circle closest-side, #fff, rgba(255, 255, 255, 0)),
+  background:
+    radial-gradient(circle closest-side, #fff, rgba(255, 255, 255, 0)),
     conic-gradient(
       from 0deg,
       hsl(0 100% 50%),

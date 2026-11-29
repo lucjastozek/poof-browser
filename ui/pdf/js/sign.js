@@ -124,7 +124,7 @@ async function openSignDialog() {
         pad,
         btn("Clear", null, () => pad.clear(), "small"),
       );
-    else if (m === "type") renderTyped(), pane.append(typed, typedPreview);
+    else if (m === "type") (renderTyped(), pane.append(typed, typedPreview));
     else {
       const choose = btn("Choose image…", "pic", async () => {
         const [f] = await pickFiles("image/*", false);

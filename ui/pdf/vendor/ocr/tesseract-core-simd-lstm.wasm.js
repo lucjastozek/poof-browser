@@ -60,7 +60,7 @@ var TesseractCore = (() => {
       };
       b.inspect = () => "[Emscripten Module object]";
     } else if (fa || ha)
-      ha
+      (ha
         ? (f = self.location.href)
         : "undefined" != typeof document &&
           document.currentScript &&
@@ -114,7 +114,7 @@ var TesseractCore = (() => {
           };
           e.onerror = d;
           e.send(null);
-        });
+        }));
     var oa = b.print || console.log.bind(console),
       n = b.printErr || console.warn.bind(console);
     Object.assign(b, ca);
@@ -688,7 +688,7 @@ var TesseractCore = (() => {
         },
         si: function (a, c) {
           if (a.Of != c)
-            if (0 == c) (a.Jf = null), (a.Of = 0);
+            if (0 == c) ((a.Jf = null), (a.Of = 0));
             else {
               var d = a.Jf;
               a.Jf = new Uint8Array(c);
@@ -787,10 +787,10 @@ var TesseractCore = (() => {
             a = a.node;
             a.timestamp = Date.now();
             if (c.subarray && (!a.Jf || a.Jf.subarray)) {
-              if (h) return (a.Jf = c.subarray(d, d + e)), (a.Of = e);
+              if (h) return ((a.Jf = c.subarray(d, d + e)), (a.Of = e));
               if (0 === a.Of && 0 === g)
-                return (a.Jf = c.slice(d, d + e)), (a.Of = e);
-              if (g + e <= a.Of) return a.Jf.set(c.subarray(d, d + e), g), e;
+                return ((a.Jf = c.slice(d, d + e)), (a.Of = e));
+              if (g + e <= a.Of) return (a.Jf.set(c.subarray(d, d + e), g), e);
             }
             C.lh(a, g + e);
             if (a.Jf.subarray && c.subarray) a.Jf.set(c.subarray(d, d + e), g);
@@ -822,7 +822,7 @@ var TesseractCore = (() => {
               c = void 0;
               if (!c) throw new B.Hf(48);
               r.set(a, c);
-            } else (d = !1), (c = a.byteOffset);
+            } else ((d = !1), (c = a.byteOffset));
             return { Gf: c, Ah: d };
           },
           pg: function (a, c, d, e) {
@@ -981,7 +981,7 @@ var TesseractCore = (() => {
       },
       Xg: (a, c) => {
         try {
-          return B.bg(a, c), 20;
+          return (B.bg(a, c), 20);
         } catch (d) {}
         return B.lg(a, "wx");
       },
@@ -1084,7 +1084,7 @@ var TesseractCore = (() => {
         }
         function e(k) {
           if (k) {
-            if (!e.Lh) return (e.Lh = !0), d(k);
+            if (!e.Lh) return ((e.Lh = !0), d(k));
           } else ++h >= g.length && d(null);
         }
         "function" == typeof a && ((c = a), (a = !1));
@@ -1320,7 +1320,7 @@ var TesseractCore = (() => {
         if (c & 64)
           if (g) {
             if (c & 128) throw new B.Hf(20);
-          } else (g = B.cg(a, d, 0)), (e = !0);
+          } else ((g = B.cg(a, d, 0)), (e = !0));
         if (!g) throw new B.Hf(44);
         B.zg(g.mode) && (c &= -513);
         if (c & 65536 && !B.Rf(g.mode)) throw new B.Hf(54);
@@ -1577,7 +1577,7 @@ var TesseractCore = (() => {
           pi: null,
         };
         try {
-          (d = B.Nf(a, { parent: !0 })),
+          ((d = B.Nf(a, { parent: !0 })),
             (e.oi = !0),
             (e.ri = d.path),
             (e.pi = d.node),
@@ -1587,7 +1587,7 @@ var TesseractCore = (() => {
             (e.path = d.path),
             (e.object = d.node),
             (e.name = d.node.name),
-            (e.Ag = "/" === d.path);
+            (e.Ag = "/" === d.path));
         } catch (g) {
           e.error = g.Pf;
         }
@@ -1682,7 +1682,7 @@ var TesseractCore = (() => {
           );
         if (ja)
           try {
-            (a.Jf = kb(ja(a.url), !0)), (a.Of = a.Jf.length);
+            ((a.Jf = kb(ja(a.url), !0)), (a.Of = a.Jf.length));
           } catch (c) {
             throw new B.Hf(29);
           }
@@ -1752,11 +1752,11 @@ var TesseractCore = (() => {
             return w.Tf[E];
           });
           if (q || !t)
-            (l = t = 1),
+            ((l = t = 1),
               (l = t = this.ph(0).length),
               oa(
                 "LazyFiles on gzip forces download of the whole file when length is accessed",
-              );
+              ));
           this.zh = t;
           this.yh = l;
           this.Vg = !0;
@@ -2015,11 +2015,11 @@ var TesseractCore = (() => {
           var E = l.getMonth(),
             W = (Ab(l.getFullYear()) ? Lb : Mb)[E];
           if (w > W - l.getDate())
-            (w -= W - l.getDate() + 1),
+            ((w -= W - l.getDate() + 1),
               l.setDate(1),
               11 > E
                 ? l.setMonth(E + 1)
-                : (l.setMonth(0), l.setFullYear(l.getFullYear() + 1));
+                : (l.setMonth(0), l.setFullYear(l.getFullYear() + 1)));
           else {
             l.setDate(l.getDate() + w);
             break;
@@ -2376,9 +2376,9 @@ var TesseractCore = (() => {
             case 3:
               return e.flags;
             case 4:
-              return (g = yb()), (e.flags |= g), 0;
+              return ((g = yb()), (e.flags |= g), 0);
             case 5:
-              return (g = yb()), (ua[(g + 0) >> 1] = 2), 0;
+              return ((g = yb()), (ua[(g + 0) >> 1] = 2), 0);
             case 6:
             case 7:
               return 0;
@@ -2386,7 +2386,7 @@ var TesseractCore = (() => {
             case 8:
               return -28;
             case 9:
-              return (u[Sb() >> 2] = 28), -1;
+              return ((u[Sb() >> 2] = 28), -1);
             default:
               return -28;
           }
@@ -2439,7 +2439,7 @@ var TesseractCore = (() => {
             case 21520:
               return e.tty ? -28 : -59;
             case 21531:
-              return (g = yb()), B.Tg(e, c, g);
+              return ((g = yb()), B.Tg(e, c, g));
             case 21523:
               return e.tty ? 0 : -59;
             case 21524:
@@ -2477,7 +2477,7 @@ var TesseractCore = (() => {
       },
       A: function (a) {
         try {
-          return (a = A(a)), B.rmdir(a), 0;
+          return ((a = A(a)), B.rmdir(a), 0);
         } catch (c) {
           if ("undefined" == typeof B || "ErrnoError" !== c.name) throw c;
           return -c.Pf;
@@ -2485,7 +2485,7 @@ var TesseractCore = (() => {
       },
       M: function (a, c) {
         try {
-          return (a = A(a)), wb(B.stat, a, c);
+          return ((a = A(a)), wb(B.stat, a, c));
         } catch (d) {
           if ("undefined" == typeof B || "ErrnoError" !== d.name) throw d;
           return -d.Pf;
@@ -2643,7 +2643,7 @@ var TesseractCore = (() => {
         Gb.length = 0;
         var e;
         for (d >>= 2; (e = ta[c++]); )
-          (d += (105 != e) & d), Gb.push(105 == e ? u[d] : wa[d++ >> 1]), ++d;
+          ((d += (105 != e) & d), Gb.push(105 == e ? u[d] : wa[d++ >> 1]), ++d);
         return Qa[a].apply(null, Gb);
       },
       m: function () {
@@ -2829,7 +2829,7 @@ var TesseractCore = (() => {
         try {
           return b.instantiateWasm(c, a);
         } catch (d) {
-          n("Module.instantiateWasm callback failed with error: " + d), ba(d);
+          (n("Module.instantiateWasm callback failed with error: " + d), ba(d));
         }
       Pa(c, function (d) {
         a(d.instance);
@@ -4478,7 +4478,7 @@ var TesseractCore = (() => {
           Qh += c;
           var d = b._malloc(c);
           Ph.push(d);
-        } else (d = Mh + Oh), (Oh += c);
+        } else ((d = Mh + Oh), (Oh += c));
         c = d;
         d = r;
         var e = c;
@@ -5886,7 +5886,7 @@ var TesseractCore = (() => {
     ji.prototype.get = function () {
       var a = {},
         c;
-      for (c in this.mg) (a[c] = this.mg[c].getValue()), Gh(this.mg[c].Gf);
+      for (c in this.mg) ((a[c] = this.mg[c].getValue()), Gh(this.mg[c].Gf));
       return a;
     };
     L.prototype.getBoundingBox = function (a) {

@@ -218,23 +218,11 @@ $("pageToolbar").append(
 $("winMin").onclick = () => send({ cmd: "window_minimize" });
 $("winMax").onclick = () => send({ cmd: "window_toggle_maximize" });
 $("winClose").onclick = () => send({ cmd: "window_close" });
-$("titlebar").addEventListener("dblclick", (e) => {
-  if (e.target.closest(".window-controls")) return;
-  send({ cmd: "window_toggle_maximize" });
-});
-$("window-drag").addEventListener("pointerdown", (e) => {
-  if (e.button === 0) send({ cmd: "window_drag" });
-});
-// Backup: drag from any empty part of the topbar, in case #window-drag is covered or collapsed.
-$("titlebar").addEventListener("pointerdown", (e) => {
-  if (e.button !== 0 || e.target.closest("#window-drag")) return;
-  if (
-    e.target.closest(
-      "button,input,textarea,select,a,[role=button],.window-controls",
-    )
-  )
-    return;
-  send({ cmd: "window_drag" });
+// Any empty part of the topbar drags the window, #window-drag included; a double-click fits it
+// to the screen.
+watchTitlebar($("titlebar"), {
+  onDrag: () => send({ cmd: "window_drag" }),
+  onMaximize: () => send({ cmd: "window_toggle_maximize" }),
 });
 {
   const w = el("span", "ico");
