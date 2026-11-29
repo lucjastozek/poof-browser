@@ -1,51 +1,52 @@
-#resume:empty {
-  display: none;
-}
-#resume {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 8px 6px;
-}
-.resume-card {
+/* The "Continue" toast: bottom right, like the other toasts, and it lifts in with a spring. */
+#resume-toast {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  z-index: 61;
   display: flex;
   align-items: center;
-  border-radius: var(--r-sm);
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 6px 6px 6px 12px;
+  border-radius: var(--r-md);
   background: var(--raised);
-  box-shadow: 0 0 0 1px var(--line);
-}
-.resume-go {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 4px 7px 10px;
-  border: 0;
-  background: none;
+  box-shadow: var(--shadow-lg);
   color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity var(--t-base),
+    transform var(--t-base) var(--ease-spring);
+  pointer-events: none;
 }
-.resume-go:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-  border-radius: var(--r-sm);
+#resume-toast.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
 }
-.resume-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c, var(--ink-2));
-}
-.resume-txt {
+.resume-msg {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-body.compact #resume {
-  display: none;
+.resume-go {
+  flex: none;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.resume-go:active {
+  transform: scale(0.97);
+}
+.resume-go:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }

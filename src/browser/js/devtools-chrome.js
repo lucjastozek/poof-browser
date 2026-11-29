@@ -5,7 +5,7 @@
     return;
   }
   if (!ui) {
-    const post = (msg) => window.ipc.postMessage(JSON.stringify(msg));
+    const post = (msg) => window.__poofPost(JSON.stringify(msg));
     ui = window.__poofDevtoolsUi = { cfg };
 
     // Rasterize the browser's own icon set (ic) into mask-ready data URIs, once, and hand

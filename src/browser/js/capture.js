@@ -111,7 +111,7 @@
 
   const post = (o) => {
     try {
-      window.ipc.postMessage(JSON.stringify({ t: "capture", n: NONCE, ...o }));
+      window.__poofPost(JSON.stringify({ t: "capture", n: NONCE, ...o }));
     } catch (e) {}
   };
   const frames = () =>

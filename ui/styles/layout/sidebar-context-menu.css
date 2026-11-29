@@ -11,7 +11,7 @@
   backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: var(--shadow-pop);
   transform-origin: top left;
-  animation: pop 0.14s var(--ease-out);
+  animation: pop var(--t-fast) var(--ease-out);
 }
 .folder-context-sep {
   height: 1px;

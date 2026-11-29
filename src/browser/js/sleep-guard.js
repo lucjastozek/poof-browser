@@ -49,7 +49,7 @@
       });
       if (m === last) return;
       last = m;
-      window.ipc.postMessage(m);
+      window.__poofPost(m);
     };
     const soon = () => {
       if (!timer) timer = setTimeout(send, 600);

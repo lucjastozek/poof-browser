@@ -19,15 +19,14 @@ impl Browser {
                 } else {
                     None
                 };
-                if first {
-                    self.build_resume_cards();
-                }
                 self.restore_space_tab()?;
                 if let Some(name) = scheduled {
                     self.toast_change(
                         &format!("Opened {name} because of your schedule"),
                         "general",
                     );
+                } else if first {
+                    self.offer_resume();
                 }
                 self.push_downloads();
                 self.push_update_offer();
@@ -36,7 +35,6 @@ impl Browser {
             }
             Cmd::SetSchedules { rules } => self.set_schedules(rules),
             Cmd::ResumeSpace { id } => self.resume_space(&id)?,
-            Cmd::ResumeDismiss { id } => self.dismiss_resume(id.as_deref()),
             Cmd::SidebarCollapsed { collapsed } => {
                 self.p.sidebar_collapsed = collapsed;
                 self.peek = false;

@@ -8,7 +8,7 @@
     if (s === last) return;
     last = s;
     try {
-      window.ipc.postMessage(s);
+      window.__poofPost(s);
     } catch (e) {}
   }
   function usable(el) {

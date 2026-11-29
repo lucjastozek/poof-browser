@@ -703,7 +703,7 @@ input[type="time"].inp::-webkit-calendar-picker-indicator:hover {
 .sc-prompt {
   color: var(--ink);
   font-size: 12px;
-  animation: fade 0.18s var(--ease);
+  animation: fade var(--t-base) var(--ease);
 }
 .sc-reset {
   display: flex;

@@ -11,7 +11,7 @@
     ["Laptop", 1280, 800],
     ["Desktop", 1920, 1080],
   ];
-  const post = (m) => window.ipc.postMessage(JSON.stringify(m));
+  const post = (m) => window.__poofPost(JSON.stringify(m));
   const size = (w, h, persist) => post({ cmd: "device_size", w, h, persist });
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);

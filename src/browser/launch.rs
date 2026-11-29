@@ -75,20 +75,6 @@ impl Browser {
         self.p.resume = resume;
     }
 
-    /// Chooses the spaces that get a card on this launch (the current space first).
-    pub(super) fn build_resume_cards(&mut self) {
-        let current = self.p.current_space.clone();
-        let mut ids: Vec<String> = self
-            .p
-            .spaces
-            .iter()
-            .filter(|s| self.resume_tabs(&s.id).len() >= RESUME_MIN)
-            .map(|s| s.id.clone())
-            .collect();
-        ids.sort_by_key(|id| *id != current);
-        self.resume_cards = ids;
-    }
-
     /// The remembered tabs of a space that still exist, oldest first.
     fn resume_tabs(&self, space: &str) -> Vec<usize> {
         self.p
@@ -102,52 +88,30 @@ impl Browser {
             .unwrap_or_default()
     }
 
-    /// Card data for the sidebar: only spaces with something still asleep to wake.
-    pub(super) fn resume_cards_json(&self) -> Vec<Value> {
-        self.resume_cards
-            .iter()
-            .filter_map(|space| {
-                let sp = self.p.spaces.iter().find(|s| &s.id == space)?;
-                let idx = self.resume_tabs(space);
-                if idx.len() < RESUME_MIN || idx.iter().all(|&i| self.tabs[i].webview.is_some()) {
-                    return None;
-                }
-                // Most recent first, so the label starts with what was being used last.
-                let names: Vec<String> = idx
-                    .iter()
-                    .rev()
-                    .take(3)
-                    .map(|&i| {
-                        let t = &self.tabs[i];
-                        let title = t.display_title().trim();
-                        let name = if title.is_empty() {
-                            t.url
-                                .split("://")
-                                .nth(1)
-                                .unwrap_or(&t.url)
-                                .split('/')
-                                .next()
-                                .unwrap_or("")
-                        } else {
-                            title
-                        };
-                        clip(name, 22)
-                    })
-                    .collect();
-                Some(json!({
-                    "space": sp.id, "name": sp.name, "color": sp.color,
-                    "label": format!("Continue: {} ({} tabs)", names.join(", "), idx.len()),
-                }))
-            })
-            .collect()
-    }
-
-    pub(super) fn dismiss_resume(&mut self, id: Option<&str>) {
-        match id {
-            Some(id) => self.resume_cards.retain(|s| s != id),
-            None => self.resume_cards.clear(),
+    /// On launch, offers the space in use (the current one first) that has tabs left asleep:
+    /// one toast whose button wakes just those tabs. Only positions from `resume_tabs` are
+    /// used to look up tabs, and `get` keeps a stale position from panicking.
+    pub(super) fn offer_resume(&self) {
+        let current = self.p.current_space.as_str();
+        let mut spaces: Vec<_> = self.p.spaces.iter().collect();
+        spaces.sort_by_key(|s| s.id != current);
+        for sp in spaces {
+            let idx = self.resume_tabs(&sp.id);
+            let asleep = idx
+                .iter()
+                .filter(|&&i| self.tabs.get(i).is_some_and(|t| t.webview.is_none()))
+                .count();
+            if idx.len() < RESUME_MIN || asleep == 0 {
+                continue;
+            }
+            let msg = format!("{asleep} tabs in {} are asleep", sp.name);
+            let m = serde_json::to_string(&msg).unwrap_or_default();
+            let id = serde_json::to_string(&sp.id).unwrap_or_default();
+            let _ = self.sidebar.evaluate_script(&format!(
+                "window.__resumeToast&&window.__resumeToast({m},{id})"
+            ));
+            return;
         }
-        self.push_state();
     }
 
     /// Opens the space and wakes only the tabs it was last used with; other sleeping tabs
@@ -156,7 +120,6 @@ impl Browser {
         if !self.p.spaces.iter().any(|s| s.id == id) {
             return Ok(());
         }
-        self.resume_cards.retain(|s| s != id);
         let idx = self.resume_tabs(id);
         if idx.is_empty() {
             return Ok(());

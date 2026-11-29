@@ -46,7 +46,7 @@
   }
   function post(o) {
     try {
-      window.ipc.postMessage(JSON.stringify(o));
+      window.__poofPost(JSON.stringify(o));
     } catch (e) {}
   }
   function wantsJs() {

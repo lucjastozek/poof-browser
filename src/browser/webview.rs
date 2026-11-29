@@ -35,6 +35,8 @@ impl Browser {
             // receive the wheel events first and can handle them themselves.
             .with_hotkeys_zoom(true)
             .with_url(&url)
+            // First, so every page script can post through `__poofPost` (see ipc-guard.js).
+            .with_initialization_script_for_main_only(include_str!("js/ipc-guard.js"), false)
             .with_initialization_script_for_main_only(INIT_JS, false)
             .with_initialization_script_for_main_only(boost_js, false)
             .with_initialization_script_for_main_only(MEDIA_JS, false)

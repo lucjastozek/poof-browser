@@ -79,7 +79,7 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: background 0.15s;
+  transition: background var(--t-base);
 }
 .icons {
   display: grid;

@@ -23,7 +23,7 @@
         const on = alive();
         if (on === sent) return;
         sent = on;
-        window.ipc.postMessage(JSON.stringify({ t: "live", on }));
+        window.__poofPost(JSON.stringify({ t: "live", on }));
       } catch (_) {}
     };
     const watchStream = (stream) => {

@@ -133,7 +133,7 @@ body.collapsed:not(.peek) #side #toast {
   gap: 6px;
   padding-right: 4px;
   border-radius: var(--r-lg);
-  transition: background 0.12s;
+  transition: background var(--t-fast);
 }
 #favs.empty {
   display: none;
@@ -218,7 +218,7 @@ body.collapsed:not(.peek) #side #toast {
   align-items: center;
   justify-content: center;
   flex: none;
-  transition: background 0.2s;
+  transition: background var(--t-base);
 }
 .hdr b {
   font: 600 12px var(--f-display);
@@ -277,6 +277,7 @@ body.collapsed:not(.peek) #side #toast {
 }
 .row:active:not(.on) {
   background: var(--pressed);
+  transform: scale(0.985);
 }
 .row.on {
   background: var(--raised);

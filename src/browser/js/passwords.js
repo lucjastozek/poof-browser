@@ -7,7 +7,7 @@
 
   function post(message) {
     try {
-      window.ipc.postMessage(JSON.stringify(message));
+      window.__poofPost(JSON.stringify(message));
     } catch (e) {}
   }
 

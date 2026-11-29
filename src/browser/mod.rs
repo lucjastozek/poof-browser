@@ -273,7 +273,6 @@ pub struct Browser {
     /// The sidebar has reported ready once during this run (schedule and cards apply once).
     launched: bool,
     /// Spaces that show a "Continue" card.
-    resume_cards: Vec<String>,
     /// Links handed over before the sidebar was ready; opened as soon as it is.
     startup_urls: Vec<String>,
 }
@@ -390,7 +389,6 @@ impl Browser {
             lingering: Vec::new(),
             sidebar_ready: false,
             launched: false,
-            resume_cards: Vec::new(),
             startup_urls: Vec::new(),
         };
         b.apply_theme();

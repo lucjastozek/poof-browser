@@ -12,7 +12,7 @@
   }
   function post(o) {
     try {
-      window.ipc.postMessage(JSON.stringify(o));
+      window.__poofPost(JSON.stringify(o));
     } catch (e) {}
   }
   // Fullscreen in a cross-origin iframe is isolated from the top document.

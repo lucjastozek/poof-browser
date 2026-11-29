@@ -5,7 +5,7 @@
     return;
   }
   if (!ui) {
-    const post = (m) => window.ipc.postMessage(JSON.stringify(m));
+    const post = (m) => window.__poofPost(JSON.stringify(m));
     const handle = document.createElement("div");
     handle.style.cssText =
       "position:fixed;z-index:10;touch-action:none;user-select:none;display:none;background:var(--chrome)";

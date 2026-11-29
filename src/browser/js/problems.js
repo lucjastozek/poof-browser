@@ -17,7 +17,7 @@
     if (n === sent) return;
     sent = n;
     try {
-      window.ipc.postMessage(JSON.stringify({ t: "problems", c: n }));
+      window.__poofPost(JSON.stringify({ t: "problems", c: n }));
     } catch (e) {}
   }
   function bump() {

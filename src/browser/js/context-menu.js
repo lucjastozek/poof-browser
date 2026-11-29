@@ -77,7 +77,7 @@
   const menus = [];
   const post = (id, extra) => {
     try {
-      window.ipc.postMessage(
+      window.__poofPost(
         JSON.stringify({ t: "ctx_pick", n: NONCE, id, ...extra }),
       );
     } catch (e) {}

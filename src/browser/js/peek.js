@@ -16,7 +16,7 @@
       e.preventDefault();
       e.stopPropagation();
       try {
-        window.ipc.postMessage(JSON.stringify({ t: "peek", u: a.href }));
+        window.__poofPost(JSON.stringify({ t: "peek", u: a.href }));
       } catch (x) {}
     },
     true,

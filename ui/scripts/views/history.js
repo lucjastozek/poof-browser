@@ -16,7 +16,7 @@
   css.textContent = `
     #history-panel{position:fixed;z-index:50;left:calc(var(--sidebar-width,280px) + 8px);top:40px;right:8px;bottom:8px;
       display:flex;flex-direction:column;overflow:hidden;border-radius:8px;background:var(--stage);
-      border:1px solid var(--line);color:var(--ink);font-family:var(--f-text);animation:fade .18s ease}
+      border:1px solid var(--line);color:var(--ink);font-family:var(--f-text);animation:fade var(--t-base) var(--ease)}
     body.compact #history-panel{left:64px}
     body.collapsed #history-panel{left:8px}
     #history-panel[hidden]{display:none}

@@ -161,7 +161,6 @@ impl Browser {
                     && !(self.p.used_pinned || self.tabs.iter().any(|t| t.kind == Kind::Pinned)),
             },
             "schedules": self.p.schedules,
-            "resume": self.resume_cards_json(),
             "devtools_open": self.devtools_open,
             "devtools_position": self.p.devtools_position,
             "devtools_size": self.p.devtools_size,

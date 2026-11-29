@@ -36,7 +36,7 @@
   }
 }
 body.collapsed.peek #side > :not(#toast) {
-  animation: peek-in 0.16s var(--ease-out);
+  animation: peek-in var(--t-base) var(--ease-out);
 }
 
 /* tabs shown in split view */

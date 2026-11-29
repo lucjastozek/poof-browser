@@ -70,13 +70,9 @@ pub(super) enum Cmd {
     SetSchedules {
         rules: Vec<SpaceSchedule>,
     },
-    /// "Continue" card: open that space and wake only the tabs it was last used with.
+    /// "Continue" toast: open that space and wake only the tabs it was last used with.
     ResumeSpace {
         id: String,
-    },
-    /// Hide one "Continue" card, or all of them.
-    ResumeDismiss {
-        id: Option<String>,
     },
     SidebarCollapsed {
         collapsed: bool,
