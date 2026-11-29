@@ -21,20 +21,11 @@ function setSidebarCollapsed(collapsed, animateIn) {
     });
   }
 }
-function slideOutSidebar(velocity) {
-  const side = $("side");
-  spring({
-    ...CRITICAL,
-    from: 0,
-    to: -(side.offsetWidth + 14),
-    vel: -Math.abs(velocity || 0) * 1000,
-    eps: 0.5,
-    onUpdate: (x) => (side.style.transform = `translateX(${x}px)`),
-    onDone: () => {
-      side.style.transform = "";
-      setSidebarCollapsed(true);
-    },
-  });
+/* Collapsing is immediate: the page is a native window that always draws above the sidebar,
+   so it cannot slide away with CSS without leaving an empty band. It snaps to its collapsed
+   place as the sidebar goes. */
+function slideOutSidebar() {
+  setSidebarCollapsed(true);
 }
 const collapseBtn = ib("sidebar-left-close", "Collapse sidebar", () => {
   if (document.body.classList.contains("collapsed"))
