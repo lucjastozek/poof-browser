@@ -25,8 +25,8 @@ pub use downloads::{
 pub use history::{load_history, save_history, HistoryEntry};
 pub use link_rules::host_of;
 pub use link_rules::{
-    clean_pattern, first_match, first_rule, resolve_space, target_exists, LinkRule, RuleMatch,
-    RuleTarget, LINK_RULES_MAX,
+    clean_pattern, first_rule, resolve_space, target_exists, LinkRule, RuleMatch, RuleTarget,
+    LINK_RULES_MAX,
 };
 pub use live::{
     LiveFolder, LiveItem, LiveSource, LIVE_INTERVAL_MAX, LIVE_INTERVAL_MIN, LIVE_ITEMS_MAX,

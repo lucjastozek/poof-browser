@@ -12,7 +12,7 @@ impl Browser {
     /// never larger than what is left after the handle gutters.
     pub(super) fn device_frame(&self, area: [f64; 4]) -> Option<[f64; 4]> {
         let [w, h] = self.device?;
-        let [x, y, aw, ah] = area;
+        let [x, y, aw, _] = area;
         let (max_w, max_h) = device_limits(area);
         let (fw, fh) = (w.min(max_w).max(1.0), h.min(max_h).max(1.0));
         Some([(x + (aw - fw) / 2.0).round(), y + DEVICE_BAR_H, fw, fh])

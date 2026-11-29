@@ -103,7 +103,8 @@ pub fn clean_pattern(input: &str, kind: RuleMatch) -> Option<String> {
     valid.then(|| host.to_string())
 }
 
-/// The first rule whose target still exists and that covers `url`.
+/// The first rule whose target still exists and that covers `url`. Only the tests use it.
+#[cfg(test)]
 pub fn first_match<'a>(
     rules: &'a [LinkRule],
     url: &str,

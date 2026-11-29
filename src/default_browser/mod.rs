@@ -9,6 +9,7 @@
 // The text builders are pure and tested everywhere, but only one platform uses each of them.
 #![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 
+#[cfg(any(target_os = "linux", test))]
 mod desktop_entry;
 mod registry_text;
 
@@ -38,6 +39,7 @@ pub struct Status {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
     /// poof is now the default browser.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Done,
     /// The user has to confirm the change in the system settings, which are now open.
     #[cfg_attr(not(windows), allow(dead_code))]

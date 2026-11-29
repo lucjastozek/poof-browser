@@ -119,7 +119,6 @@ use devtools_icons::*;
 use display::*;
 use download_hooks::*;
 use downloads::Lingering;
-use editor::*;
 use geometry::*;
 use messages::*;
 use persistence::*;

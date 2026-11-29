@@ -1,7 +1,5 @@
 //! One DevTools protocol call, shared by capture, site overrides and clearing site data.
 
-use super::*;
-
 /// One DevTools protocol call; `then` gets the reply, or `None` when the call failed.
 #[cfg(windows)]
 pub(super) fn cdp(
