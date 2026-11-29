@@ -45,6 +45,11 @@ fn safe_relative(path: &str) -> Option<String> {
 /// Reads a DevTools source address. Query strings and fragments (Vite's `?t=123`) are dropped.
 pub(super) fn source_path(address: &str) -> Option<SourcePath> {
     let address = address.split(['?', '#']).next()?;
+    // `Url::parse` resolves `..` before `safe_relative` sees the path, so a parent segment has
+    // to be refused in the address as written (also when percent-encoded).
+    if address.split('/').any(|seg| percent_decode(seg) == "..") {
+        return None;
+    }
     if let Some(rest) = address
         .strip_prefix("webpack-internal:///")
         .or_else(|| address.strip_prefix("webpack://"))
