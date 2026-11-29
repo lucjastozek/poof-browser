@@ -58,3 +58,9 @@ opt-level = "s"
 lto = "fat"
 codegen-units = 1
 strip = true
+
+# wry 0.53.5 with one change (vendor/wry/src/webview2/mod.rs): a page message whose address
+# is not a valid URI is dropped instead of panicking inside WebView2 and aborting the browser.
+# Remove this patch when wry is upgraded to a release that has the same fix.
+[patch.crates-io]
+wry = { path = "vendor/wry" }
