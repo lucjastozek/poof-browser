@@ -50,6 +50,7 @@ use wry::{
 use wry::WebViewExtWindows;
 
 mod arc_import;
+mod backup;
 mod boosts;
 mod capture;
 mod cdp;
@@ -162,6 +163,8 @@ pub struct Browser {
     undo_rec: Option<undo::UndoRec>,
     /// Sidebar files that were missing at the last check (see `files.rs`).
     file_check: files::FileCheck,
+    /// A backup file that was read and previewed, waiting for the person's choices.
+    pending_backup: backup::PendingBackup,
     /// Files dropped on the sidebar, waiting for the sidebar to say where they landed.
     pending_drop: Vec<PathBuf>,
     devtools_open: bool,
@@ -323,6 +326,7 @@ impl Browser {
             undo_stack: Vec::new(),
             undo_rec: None,
             file_check: Default::default(),
+            pending_backup: None,
             pending_drop: Vec::new(),
             devtools_open: false,
             devtools: None,

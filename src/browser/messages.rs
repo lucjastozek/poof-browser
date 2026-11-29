@@ -425,6 +425,16 @@ pub(super) enum Cmd {
     DragDownload {
         id: String,
     },
+    /// Writes the chosen categories ("spaces", "favorites", "boosts", "links", "shortcuts",
+    /// "schedules") to a .poof file in Downloads.
+    ExportBackup {
+        categories: Vec<String>,
+    },
+    /// Reads the text of a backup file and reports what is in it (nothing changes yet).
+    PreviewBackup {
+        data: String,
+    },
+    ApplyBackup(backup::ApplyChoices),
     /// Sidebar files: open (in a tab when the browser can show it, else the default app).
     OpenFile {
         id: String,

@@ -59,6 +59,11 @@ fn minutes_of(hhmm: &str) -> Option<u16> {
 }
 
 impl SpaceSchedule {
+    /// Both times are real "HH:MM" values.
+    pub fn is_valid(&self) -> bool {
+        minutes_of(&self.start).is_some() && minutes_of(&self.end).is_some()
+    }
+
     /// True when `minute` (minutes since local midnight) falls inside the range.
     pub fn covers(&self, minute: u16) -> bool {
         match (minutes_of(&self.start), minutes_of(&self.end)) {
