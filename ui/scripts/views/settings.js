@@ -507,15 +507,16 @@ function privacyPanel() {
 
 /* ---- import from other browsers ---- */
 let importBusy = false;
-let importUi = null; // the button and status line of the panel that is open
+let importUis = []; // the buttons and status lines of the import panel that is open
 
 /* The native side reports when it is done (also if the panel was closed meanwhile). */
 window.__importFinished = ({ ok, message }) => {
   importBusy = false;
-  if (importUi && importUi.status.isConnected) {
-    importUi.run.disabled = false;
-    importUi.status.textContent = message;
-    importUi.status.classList.toggle("error", !ok);
+  for (const ui of importUis) {
+    if (!ui.status.isConnected) continue;
+    ui.run.disabled = false;
+    ui.status.textContent = message;
+    ui.status.classList.toggle("error", !ok);
   }
   if (window.__toast) window.__toast(message);
 };
@@ -533,7 +534,21 @@ function importPanel() {
     send({ cmd: "import_arc", ...choice });
   });
   run.disabled = importBusy;
-  importUi = { run, status };
+  const chromeStatus = el("div", "note", "");
+  chromeStatus.setAttribute("role", "status");
+  const chromeRun = btn("primary", "Import from Chrome", () => {
+    if (importBusy) return;
+    importBusy = true;
+    chromeRun.disabled = true;
+    chromeStatus.classList.remove("error");
+    chromeStatus.textContent = "Importing…";
+    send({ cmd: "import_chrome" });
+  });
+  chromeRun.disabled = importBusy;
+  importUis = [
+    { run, status },
+    { run: chromeRun, status: chromeStatus },
+  ];
   return [
     ...backupSection(),
     field(
@@ -556,6 +571,15 @@ function importPanel() {
         (on) => (choice.passwords = on),
       ),
       actions(run, status),
+    ),
+    field(
+      "Chrome",
+      el(
+        "p",
+        "note intro",
+        "Quit Chrome first. Chrome 127 and newer encrypt saved passwords in a way poof cannot open yet, so most of them are skipped and reported in the result.",
+      ),
+      actions(chromeRun, chromeStatus),
     ),
   ];
 }

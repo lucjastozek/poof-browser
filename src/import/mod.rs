@@ -4,8 +4,11 @@
 
 mod arc_location;
 mod arc_sidebar;
+mod chrome;
 mod chromium_logins;
 mod dpapi;
+
+pub use chrome::import_chrome;
 
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, BTreeSet};

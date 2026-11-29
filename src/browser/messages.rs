@@ -520,6 +520,8 @@ pub(super) enum Cmd {
         spaces: bool,
         passwords: bool,
     },
+    /// Settings > Import: bring saved passwords over from Chrome.
+    ImportChrome,
     TabDrag {
         active: bool,
     },
@@ -764,6 +766,14 @@ mod tests {
     fn devtools_commands_accept_both_spellings() {
         assert!(serde_json::from_str::<Cmd>(r#"{"cmd":"devtools_toggle"}"#).is_ok());
         assert!(serde_json::from_str::<Cmd>(r#"{"cmd":"dev_tools_toggle"}"#).is_ok());
+    }
+
+    #[test]
+    fn import_chrome_command_parses() {
+        assert!(matches!(
+            serde_json::from_str::<Cmd>(r#"{"cmd":"import_chrome"}"#),
+            Ok(Cmd::ImportChrome)
+        ));
     }
 
     #[test]
