@@ -33,6 +33,7 @@ struct Asset {
 const HTML: &str = "text/html; charset=utf-8";
 const JS: &str = "text/javascript; charset=utf-8";
 const CSS: &str = "text/css; charset=utf-8";
+const BIN: &str = "application/octet-stream";
 
 macro_rules! asset {
     ($path:literal, $mime:expr, $file:literal) => {
@@ -73,6 +74,29 @@ const ASSETS: &[Asset] = &[
     asset!("/js/annotate.js", JS, "pdf/js/annotate.js"),
     asset!("/js/annotate-export.js", JS, "pdf/js/annotate-export.js"),
     asset!("/js/forms.js", JS, "pdf/js/forms.js"),
+    asset!("/js/redact.js", JS, "pdf/js/redact.js"),
+    asset!("/js/ocr.js", JS, "pdf/js/ocr.js"),
+    // Text recognition (Tesseract, English), loaded only when OCR is used.
+    asset!(
+        "/vendor/ocr/tesseract.min.js",
+        JS,
+        "pdf/vendor/ocr/tesseract.min.js"
+    ),
+    asset!(
+        "/vendor/ocr/worker.min.js",
+        JS,
+        "pdf/vendor/ocr/worker.min.js"
+    ),
+    asset!(
+        "/vendor/ocr/tesseract-core-simd-lstm.wasm.js",
+        JS,
+        "pdf/vendor/ocr/tesseract-core-simd-lstm.wasm.js"
+    ),
+    asset!(
+        "/vendor/ocr/eng.traineddata.gz",
+        BIN,
+        "pdf/vendor/ocr/eng.traineddata.gz"
+    ),
     asset!("/js/sign.js", JS, "pdf/js/sign.js"),
     asset!("/js/tools-ui.js", JS, "pdf/js/tools-ui.js"),
     asset!("/js/pagegrid.js", JS, "pdf/js/pagegrid.js"),

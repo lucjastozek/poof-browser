@@ -25,9 +25,19 @@ function hexColor(hex) {
 }
 
 /* Returns the edited file's bytes. Items are in displayed coordinates (top-left origin). */
-async function exportAnnotated(bytes, name, password) {
-  const { lib } = await openLib(bytes, name, password);
-  if (typeof applyForms === "function") applyForms(lib);
+async function exportAnnotated(bytes, name, password, redactOpts) {
+  const { lib: opened } = await openLib(bytes, name, password);
+  if (typeof applyForms === "function") applyForms(opened);
+  // Marked areas are removed for real: see redact.js. The rest of the export draws on the result.
+  Redact.last = null;
+  const marks = Ann.items.filter((i) => i.type === "redact");
+  const lib = marks.length
+    ? await redactDocument(
+        opened,
+        marks,
+        redactOpts || { dpi: 200, ocr: false, scrub: true },
+      )
+    : opened;
   const fonts = new Map();
   const fontFor = async (family = "sans", bold = false, italic = false) => {
     const key = family + bold + italic;
@@ -190,7 +200,10 @@ async function exportAnnotated(bytes, name, password) {
       "Some characters can’t be written with the standard font and were replaced by “?”.",
       6000,
     );
-  return saveLib(lib);
+  const saved = await saveLib(lib);
+  if (Redact.last)
+    Redact.last.check = await verifyRedaction(saved, Redact.last);
+  return saved;
 }
 
 /* Toolbar “Save”: write the edits into the file, download it and keep working on the result. */
@@ -199,11 +212,23 @@ async function saveEdited() {
   if (!Ann.items.length && !Forms.dirty)
     return toast("Nothing to save yet. Add text, shapes or a signature first.");
   const doc = V.doc;
-  const out = await withBusy("Saving…", () =>
-    exportAnnotated(doc.bytes, doc.name, doc.password),
+  const redacting = Ann.items.some((i) => i.type === "redact");
+  let redactOpts;
+  if (redacting) {
+    redactOpts = await askRedactOptions();
+    if (!redactOpts) return;
+  }
+  const out = await withBusy(redacting ? "Redacting…" : "Saving…", () =>
+    exportAnnotated(doc.bytes, doc.name, doc.password, redactOpts),
   );
   if (!out) return;
-  const name = baseName(doc.name) + "-edited.pdf";
+  if (
+    Redact.last &&
+    !(await showRedactionReport(Redact.last, Redact.last.check))
+  )
+    return;
+  const name =
+    baseName(doc.name) + (redacting ? "-redacted.pdf" : "-edited.pdf");
   saveBytes(out, name);
   setAnnotating(false);
   await openDocument(out, name, doc.source);

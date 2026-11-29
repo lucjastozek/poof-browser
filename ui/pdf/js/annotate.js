@@ -105,6 +105,7 @@ const HINTS = {
   ellipse: "Drag to draw an ellipse.",
   line: "Drag to draw a line (Shift snaps the angle).",
   arrow: "Drag to draw an arrow.",
+  redact: "Drag over what to remove for good. Nothing changes until you save.",
 };
 
 const Ann = {
@@ -348,6 +349,34 @@ function shapeFor(item) {
         }),
       );
       break;
+    case "redact": {
+      g.append(
+        svgEl("rect", {
+          x: item.x,
+          y: item.y,
+          width: item.w,
+          height: item.h,
+          fill: "rgba(217,45,58,0.2)",
+          stroke: "#d92d3a",
+          "stroke-width": 1.5,
+          "stroke-dasharray": "5 3",
+          "data-id": item.id,
+        }),
+      );
+      if (item.h >= 9 && item.w >= 40) {
+        const t = svgEl("text", {
+          x: item.x + 4,
+          y: item.y + Math.min(item.h - 3, 12),
+          fill: "#d92d3a",
+          "font-size": Math.min(10, item.h - 3),
+          "font-weight": 700,
+          "pointer-events": "none",
+        });
+        t.textContent = "REDACT";
+        g.append(t);
+      }
+      break;
+    }
     case "highlight":
       g.append(
         svgEl("rect", {
@@ -1211,6 +1240,12 @@ function buildAnnBar() {
         "Replace or remove images in the page",
       ),
     ),
+    el("span", "sep"),
+    group(
+      "Redact",
+      toolBtn("redact", "eye-close", "Redact", "Mark areas to remove for good"),
+      actionBtn("search", "Find", "Find text to redact", openRedactFind),
+    ),
     el("span", "grow"),
     tip(iconBtn("back-2", "Undo", undo, "tl"), "Undo (Ctrl+Z)"),
     tip(iconBtn("forward-2", "Redo", redo, "tl"), "Redo (Ctrl+Y)"),
@@ -1315,6 +1350,7 @@ function propKind() {
       edittext: "",
       editimage: "image",
       highlight: "color",
+      redact: "",
       draw: "stroke",
       rect: "stroke",
       ellipse: "stroke",

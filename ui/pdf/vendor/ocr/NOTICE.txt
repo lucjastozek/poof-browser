@@ -1,0 +1,3 @@
+
+Tesseract.js (Apache-2.0), tesseract.js-core (Apache-2.0, includes Tesseract OCR and Leptonica) and the English traineddata (Apache-2.0, tessdata_best).
+Source: https://github.com/naptha/tesseract.js
