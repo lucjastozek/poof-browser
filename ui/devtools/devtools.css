@@ -2,11 +2,57 @@
    Colours come from styles/foundation/theme.css. */
 :root {
   --dt-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
-  --dt-row: 20px;
-  --dt-indent: 14px;
+  --dt-row: 16px;
+  --dt-indent: 12px;
+  --dt-arrow: 16px;
 }
 * {
   box-sizing: border-box;
+}
+/* `hidden` must always hide: component rules such as `.dt-row { display: flex }` would otherwise
+   win and leave empty lines (the closing-tag rows of nodes with no closing tag). */
+[hidden] {
+  display: none !important;
+}
+/* The native bars are hidden: js/dt-scrollbars.js draws the same thin accent bars the browser
+   draws in pages, one per scrolling area. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.dt-sb {
+  position: fixed;
+  z-index: 40;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--space) 65%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    width 0.12s,
+    height 0.12s;
+}
+.dt-sb.on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dt-sb-y {
+  width: 6px;
+}
+.dt-sb-x {
+  height: 6px;
+}
+.dt-sb-y:hover,
+.dt-sb-y.drag {
+  width: 10px;
+}
+.dt-sb-x:hover,
+.dt-sb-x.drag {
+  height: 10px;
 }
 html,
 body {

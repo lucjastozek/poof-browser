@@ -59,8 +59,29 @@ const Styles = (() => {
     inner[0] - outer[0],
   ];
 
-  function boxLayer(name, sizes, inner) {
+  /** The highlight colour key of each box layer, so hovering one shows only that part on the page. */
+  const PART_COLOR = {
+    content: "contentColor",
+    padding: "paddingColor",
+    border: "borderColor",
+    margin: "marginColor",
+  };
+
+  /** Hovering a layer highlights that part of the element in the page; the innermost one wins. */
+  function highlightOnHover(layer, node, name) {
+    layer.addEventListener("mouseover", (event) => {
+      event.stopPropagation();
+      const key = PART_COLOR[name];
+      Elements.highlightPart(node, {
+        showInfo: true,
+        [key]: Elements.HIGHLIGHT[key],
+      });
+    });
+  }
+
+  function boxLayer(node, name, sizes, inner) {
     const layer = h("div", "dt-box dt-box-" + name);
+    highlightOnHover(layer, node, name);
     layer.append(h("div", "dt-box-name", name));
     const [top, right, bottom, left] = sizes;
     for (const [side, value] of [
@@ -90,20 +111,27 @@ const Styles = (() => {
       "dt-box dt-box-content",
       round(model.width) + " × " + round(model.height),
     );
+    highlightOnHover(content, node, "content");
     const padding = boxLayer(
+      node,
       "padding",
       edges(model.content, model.padding),
       content,
     );
     const border = boxLayer(
+      node,
       "border",
       edges(model.padding, model.border),
       padding,
     );
-    into.append(boxLayer("margin", edges(model.border, model.margin), border));
+    into.append(
+      boxLayer(node, "margin", edges(model.border, model.margin), border),
+    );
+    into.addEventListener("mouseleave", () => Elements.clearHighlight());
   }
 
   function refresh() {
+    if (mode === "layout") Elements.clearHighlight();
     body.textContent = "";
     filterBox.hidden = mode !== "computed";
     if (!current || current.type !== 1) {
@@ -151,9 +179,10 @@ const Styles = (() => {
     filterBox.addEventListener("input", perFrame(refresh));
     body = h("div", "dt-side-body");
     root.append(bar, filterBox, body);
+    // A write of ours already refreshes when it finishes; this one would only show the old answer.
     cdp.on(
       "CSS.styleSheetChanged",
-      perFrame(() => mode === "styles" && refresh()),
+      perFrame(() => mode === "styles" && !StyleRules.busy() && refresh()),
     );
     setMode("styles");
   }

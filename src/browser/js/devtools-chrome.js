@@ -5,7 +5,9 @@
     return;
   }
   if (!ui) {
-    const post = (msg) => window.__poofPost(JSON.stringify(msg));
+    // The sidebar is trusted UI and talks to native code directly: `__poofPost` is only
+    // installed in page WebViews (ipc-guard.js), so calling it here threw and nothing happened.
+    const post = (msg) => window.ipc.postMessage(JSON.stringify(msg));
     ui = window.__poofDevtoolsUi = { cfg };
 
     // Styled with the sidebar's own design tokens so it always matches the rest of the browser.
@@ -102,7 +104,7 @@
     const x = icon("close", 14);
     if (x) close.appendChild(x);
     else close.textContent = "×";
-    close.addEventListener("click", () => post({ cmd: "dev_tools_toggle" }));
+    close.addEventListener("click", () => post({ cmd: "devtools_toggle" }));
     const lead = icon("code", 14);
     if (lead) header.append(lead);
     header.append(title, close);

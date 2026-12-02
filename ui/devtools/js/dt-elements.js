@@ -11,6 +11,9 @@ const Elements = (() => {
   const ATTR_CLIP = 300;
   const TEXT_CLIP = 200;
   const INLINE_TEXT_MAX = 80;
+  /** Prettier's defaults: a start tag wider than this breaks, one attribute per line. */
+  const PRINT_WIDTH = 80;
+  const INDENT_COLS = 2;
   const HIGHLIGHT = {
     contentColor: { r: 111, g: 168, b: 220, a: 0.66 },
     paddingColor: { r: 147, g: 196, b: 125, a: 0.55 },
@@ -27,9 +30,24 @@ const Elements = (() => {
 
   const visible = (node) => !(node.type === 3 && !node.value.trim());
   const shownKids = (node) => DomModel.childList(node).filter(visible);
+  const tagName = (node) => node.local || node.name.toLowerCase();
+  const attrValue = (value) => clip(value, ATTR_CLIP);
+  const depthOf = (node) => (views.has(node) ? views.get(node).depth : 0);
+
+  /** Prettier breaks a start tag that would be wider than PRINT_WIDTH columns. */
+  function tagIsBroken(node) {
+    if (node.type !== 1) return false;
+    let width = depthOf(node) * INDENT_COLS + 1 + tagName(node).length + 1;
+    for (const [name, value] of node.attrs) {
+      width +=
+        1 + name.length + (value === "" ? 0 : 3 + attrValue(value).length);
+    }
+    return width > PRINT_WIDTH;
+  }
 
   /** The one short text child an element is drawn with inline, like `<p>text</p>`. */
   function inlineText(node) {
+    if (tagIsBroken(node)) return null;
     const kids = node.kids && shownKids(node);
     const only =
       kids && kids.length === 1 && DomModel.childList(node).length === 1
@@ -42,42 +60,37 @@ const Elements = (() => {
 
   const expandable = (node) => DomModel.hasChildren(node) && !inlineText(node);
 
-  function attrSpans(node) {
-    const spans = [];
-    for (const [name, value] of node.attrs) {
-      const attr = h("span", "dt-attr");
-      attr.dataset.name = name;
-      attr.append(h("span", "dt-an", " " + name));
-      if (value !== "") {
-        attr.append(document.createTextNode("="), h("span", "dt-q", '"'));
-        attr.append(
-          h("span", "dt-av", clip(value, ATTR_CLIP)),
-          h("span", "dt-q", '"'),
-        );
-      }
-      spans.push(attr);
+  /** One attribute, `lead` in front of it (a space on a line of its own, nothing when broken). */
+  function attrSpan(name, value, lead) {
+    const attr = h("span", "dt-attr");
+    attr.dataset.name = name;
+    attr.append(h("span", "dt-an", lead + name));
+    if (value !== "") {
+      attr.append(document.createTextNode("="), h("span", "dt-q", '"'));
+      attr.append(h("span", "dt-av", attrValue(value)), h("span", "dt-q", '"'));
     }
-    return spans;
+    return attr;
   }
 
+  const isVoid = (node) => VOID_TAGS.has(tagName(node));
+
   function tagText(node, closing) {
-    const name = node.local || node.name.toLowerCase();
     const open = h("span", "dt-tag");
     open.append(
       document.createTextNode(closing ? "</" : "<"),
-      h("span", "dt-tn", name),
+      h("span", "dt-tn", tagName(node)),
     );
-    if (!closing) open.append(...attrSpans(node));
-    open.append(document.createTextNode(">"));
+    if (!closing)
+      for (const [name, value] of node.attrs)
+        open.append(attrSpan(name, value, " "));
+    open.append(
+      document.createTextNode(!closing && isVoid(node) ? " />" : ">"),
+    );
     return open;
   }
 
-  function fillRow(node) {
-    const { row } = views.get(node);
-    row.textContent = "";
-    const arrow = h("span", "dt-arrow" + (expandable(node) ? "" : " none"));
-    arrow.append(icon("chevron", 10));
-    row.append(arrow);
+  /** A start tag that fits on one line: `<p class="x">text</p>`, or collapsed with `…`. */
+  function drawLine(node, row) {
     const text = inlineText(node);
     switch (node.type) {
       case 1:
@@ -117,7 +130,47 @@ const Elements = (() => {
           h("span", "dt-dim", node.pseudo ? "::" + node.pseudo : node.name),
         );
     }
-    row.classList.toggle("sel", node === selected);
+  }
+
+  /** A broken start tag: `<tag` on the row, one attribute per line, then `>` on its own line. */
+  function drawBroken(node, row, attrs) {
+    const open = h("span", "dt-tag");
+    open.append(
+      document.createTextNode("<"),
+      h("span", "dt-tn", tagName(node)),
+    );
+    row.append(open);
+    attrs.hidden = false;
+    for (const [name, value] of node.attrs) {
+      const line = h("div", "dt-attr-line");
+      line.append(attrSpan(name, value, ""));
+      attrs.append(line);
+    }
+    const tail = h("div", "dt-tail");
+    tail.append(document.createTextNode(isVoid(node) ? "/>" : ">"));
+    if (DomModel.hasChildren(node) && !node.open)
+      tail.append(h("span", "dt-dim", "…"), tagText(node, true));
+    attrs.append(tail);
+  }
+
+  function markSel(node, on) {
+    const view = views.get(node);
+    if (!view) return;
+    view.row.classList.toggle("sel", on);
+    view.attrs.classList.toggle("sel", on);
+  }
+
+  function fillRow(node) {
+    const { row, attrs } = views.get(node);
+    row.textContent = "";
+    attrs.textContent = "";
+    attrs.hidden = true;
+    const arrow = h("span", "dt-arrow" + (expandable(node) ? "" : " none"));
+    arrow.append(icon("chevron", 12));
+    row.append(arrow);
+    if (tagIsBroken(node)) drawBroken(node, row, attrs);
+    else drawLine(node, row);
+    markSel(node, node === selected);
   }
 
   function build(node, depth) {
@@ -126,12 +179,16 @@ const Elements = (() => {
     row.style.setProperty("--dt-depth", depth);
     row.dataset.nodeId = node.id;
     row.setAttribute("role", "treeitem");
+    const attrs = h("div", "dt-attrs");
+    attrs.hidden = true;
+    attrs.dataset.nodeId = node.id;
+    attrs.style.setProperty("--dt-depth", depth);
     const kids = h("div", "dt-kids");
     const close = h("div", "dt-row dt-close");
     close.style.setProperty("--dt-depth", depth);
     close.hidden = true;
-    wrap.append(row, kids, close);
-    views.set(node, { wrap, row, kids, close, depth });
+    wrap.append(row, attrs, kids, close);
+    views.set(node, { wrap, row, attrs, kids, close, depth });
     fillRow(node);
     if (openBackends.has(node.backendId) && node.type !== 3) node.open = true;
     if (node.open) renderKids(node);
@@ -176,12 +233,12 @@ const Elements = (() => {
   function select(node, options) {
     const previous = selected;
     selected = node;
-    if (previous && views.has(previous)) row(previous).classList.remove("sel");
+    if (previous) markSel(previous, false);
     if (!node) return Styles.show(null);
     if (options && options.reveal) expandTo(node);
     const view = views.get(node);
     if (!view) return undefined;
-    view.row.classList.add("sel");
+    markSel(node, true);
     if (options && options.reveal)
       view.row.scrollIntoView({ block: "nearest" });
     Styles.show(node);
@@ -223,9 +280,26 @@ const Elements = (() => {
     else cdp.send("Overlay.hideHighlight", {}).catch(() => {});
   }
 
+  /** Shows only part of a node on the page (the Layout pane's margin, border, padding or content). */
+  function highlightPart(node, config) {
+    highlighted = 0;
+    cdp
+      .send("Overlay.highlightNode", {
+        highlightConfig: config,
+        nodeId: node.id,
+      })
+      .catch(() => {});
+  }
+
+  function clearHighlight() {
+    highlighted = 0;
+    cdp.send("Overlay.hideHighlight", {}).catch(() => {});
+  }
+
+  /** The tree node a row, or a broken start tag's lines, belong to. */
   function nodeOfRow(target) {
-    const rowEl = target.closest && target.closest(".dt-row[data-node-id]");
-    return rowEl ? DomModel.get(Number(rowEl.dataset.nodeId)) : null;
+    const el = target.closest && target.closest("[data-node-id]");
+    return el ? DomModel.get(Number(el.dataset.nodeId)) : null;
   }
 
   function onKey(event) {
@@ -319,6 +393,8 @@ const Elements = (() => {
     selected: () => selected,
     render: (node) => views.has(node) && fillRow(node),
     HIGHLIGHT,
+    highlightPart,
+    clearHighlight,
     shownKids,
   };
 })();

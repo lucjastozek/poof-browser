@@ -20,7 +20,7 @@
 }
 .dt-tree-view {
   overflow: auto;
-  padding: 2px 0;
+  padding: 0;
   font: 12px / var(--dt-row) var(--dt-mono);
   outline: none;
 }
@@ -36,24 +36,51 @@
   white-space: pre;
   cursor: default;
 }
-.dt-row:hover {
+.dt-row:hover,
+.dt-attrs:hover {
   background: var(--hover);
 }
-.dt-row.sel {
+.dt-row.sel,
+.dt-attrs.sel {
   background: color-mix(in srgb, var(--space) 20%, transparent);
 }
-.dt-tree-view:focus-within .dt-row.sel {
+.dt-tree-view:focus-within .dt-row.sel,
+.dt-tree-view:focus-within .dt-attrs.sel {
   background: color-mix(in srgb, var(--space) 34%, transparent);
 }
+/* A start tag too wide for one line: its attributes, one per line, indented one level deeper. */
+.dt-attrs {
+  white-space: pre;
+  cursor: default;
+}
+/* `>` lines up with the `<` of the tag (the row starts with the arrow column), attributes one level in. */
+.dt-tail {
+  padding-inline-start: calc(
+    6px + var(--dt-depth, 0) * var(--dt-indent) + var(--dt-arrow)
+  );
+}
+.dt-attr-line {
+  padding-inline-start: calc(
+    6px + var(--dt-depth, 0) * var(--dt-indent) + var(--dt-arrow) +
+      var(--dt-indent)
+  );
+}
+/* The whole column beside the tag is the target: full row height, the hover shows where it is. */
 .dt-arrow {
   display: inline-grid;
   place-items: center;
-  width: 12px;
-  height: 12px;
-  margin-inline-end: 2px;
+  align-self: stretch;
+  width: var(--dt-arrow);
+  margin-inline-end: 0;
+  border-radius: 3px;
   color: var(--ink-3);
   transition: transform 0.08s;
   flex: none;
+  cursor: pointer;
+}
+.dt-arrow:hover {
+  background: var(--hover);
+  color: var(--ink);
 }
 .dt-arrow.none {
   visibility: hidden;
@@ -211,6 +238,11 @@
   border: 1px dashed var(--line-2);
   text-align: center;
   color: var(--ink-2);
+  cursor: default;
+}
+.dt-box:hover {
+  outline: 1px solid var(--space);
+  outline-offset: -1px;
 }
 .dt-box-margin {
   background: color-mix(in srgb, var(--syn-attr) 14%, transparent);

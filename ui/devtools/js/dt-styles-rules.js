@@ -4,6 +4,8 @@
 
 const StyleRules = (() => {
   const sheets = new Map();
+  /** Writes in flight. While one is, the page's answer is still old, so nothing else is written. */
+  let writes = 0;
 
   cdp.on("CSS.styleSheetAdded", ({ header }) =>
     sheets.set(header.styleSheetId, header),
@@ -22,34 +24,50 @@ const StyleRules = (() => {
     return prop.disabled ? "/* " + text + " */" : text;
   };
 
-  /** Writes a rule's declarations back to the page. */
-  function save(node, style, props, refresh) {
+  /**
+   * A rule can be written back only where the page tells us where its text is: a stylesheet and
+   * a range in it. The element's own `style` attribute is the one other place (`inline`).
+   */
+  const writable = (style, inline) =>
+    inline || !!(style.styleSheetId && style.range);
+
+  /** Writes a rule's declarations back to the page, then shows what the page now holds. */
+  function save(target, props) {
+    const { node, style, refresh } = target;
+    if (writes) {
+      Console.add({
+        level: "warning",
+        text: "Wait for the last style change to finish.",
+      });
+      return refresh();
+    }
     const text = props.map(propText).join("\n");
-    const done = () => refresh();
+    const done = () => {
+      writes -= 1;
+      refresh();
+    };
     const failed = (error) => {
+      writes -= 1;
       Console.add({
         level: "warning",
         text: "Cannot change the style: " + errorText(error),
       });
       refresh();
     };
-    if (style.styleSheetId && style.range) {
-      cdp
-        .send("CSS.setStyleTexts", {
-          edits: [
-            { styleSheetId: style.styleSheetId, range: style.range, text },
-          ],
-        })
-        .then(done, failed);
-    } else {
-      cdp
-        .send("DOM.setAttributeValue", {
-          nodeId: node.id,
-          name: "style",
-          value: text,
-        })
-        .then(done, failed);
-    }
+    const call =
+      style.styleSheetId && style.range
+        ? cdp.send("CSS.setStyleTexts", {
+            edits: [
+              { styleSheetId: style.styleSheetId, range: style.range, text },
+            ],
+          })
+        : cdp.send("DOM.setAttributeValue", {
+            nodeId: node.id,
+            name: "style",
+            value: text,
+          });
+    writes += 1;
+    call.then(done, failed);
   }
 
   function sourceLabel(rule) {
@@ -85,7 +103,7 @@ const StyleRules = (() => {
     input.addEventListener("blur", () => finish(false));
   }
 
-  function propertyRow(node, style, props, prop, overridden, refresh) {
+  function propertyRow(target, props, prop, overridden) {
     const row = h(
       "div",
       "dt-prop" + (overridden ? " over" : "") + (prop.disabled ? " off" : ""),
@@ -93,10 +111,11 @@ const StyleRules = (() => {
     const check = h("input", "dt-prop-check");
     check.type = "checkbox";
     check.checked = !prop.disabled;
+    check.disabled = !target.writable;
     check.setAttribute("aria-label", "Enable " + prop.name);
     check.addEventListener("change", () => {
       prop.disabled = !check.checked;
-      save(node, style, props, refresh);
+      save(target, props);
     });
     const name = h("span", "dt-pn", prop.name);
     const value = h(
@@ -104,7 +123,7 @@ const StyleRules = (() => {
       "dt-pv",
       prop.value + (prop.important ? " !important" : ""),
     );
-    if (style.cssText !== undefined || style.range || !style.styleSheetId) {
+    if (target.writable) {
       value.addEventListener("click", () =>
         inlineEdit(
           value,
@@ -112,7 +131,7 @@ const StyleRules = (() => {
           (text) => {
             prop.important = /\s*!important\s*$/.test(text);
             prop.value = text.replace(/\s*!important\s*$/, "");
-            save(node, style, props, refresh);
+            save(target, props);
           },
         ),
       );
@@ -127,13 +146,41 @@ const StyleRules = (() => {
     return row;
   }
 
-  function block(node, title, source, style, seen, refresh, dim) {
+  function addButton(target, props) {
+    const add = h("button", "dt-prop-add", "+");
+    add.type = "button";
+    add.title = "Add a property";
+    add.setAttribute("aria-label", "Add a property");
+    add.addEventListener("click", () =>
+      inlineEdit(add, "", (text) => {
+        const at = text.indexOf(":");
+        if (at < 1) return target.refresh();
+        props.push({
+          name: text.slice(0, at).trim(),
+          value: text
+            .slice(at + 1)
+            .replace(/;\s*$/, "")
+            .trim(),
+        });
+        return save(target, props);
+      }),
+    );
+    return add;
+  }
+
+  function block(node, title, source, style, seen, refresh, dim, inline) {
     const props = (style.cssProperties || []).filter((p) => !p.implicit);
     const box = h("div", "dt-rule" + (dim ? " ua" : ""));
     const head = h("div", "dt-rule-head");
     head.append(h("span", "dt-sel", title), h("span", "dt-rule-src", source));
     box.append(head);
-    const editable = !dim;
+    const target = {
+      node,
+      style,
+      refresh,
+      inline,
+      writable: !dim && writable(style, inline),
+    };
     for (const prop of props) {
       const used = seen.get(prop.name);
       const overridden =
@@ -141,32 +188,12 @@ const StyleRules = (() => {
       if (!prop.disabled && (!used || (prop.important && !used.important)))
         seen.set(prop.name, prop);
       box.append(
-        editable
-          ? propertyRow(node, style, props, prop, overridden, refresh)
-          : staticRow(prop, overridden),
+        dim
+          ? staticRow(prop, overridden)
+          : propertyRow(target, props, prop, overridden),
       );
     }
-    if (editable) {
-      const add = h("button", "dt-prop-add", "+");
-      add.type = "button";
-      add.title = "Add a property";
-      add.setAttribute("aria-label", "Add a property");
-      add.addEventListener("click", () =>
-        inlineEdit(add, "", (text) => {
-          const at = text.indexOf(":");
-          if (at < 1) return refresh();
-          props.push({
-            name: text.slice(0, at).trim(),
-            value: text
-              .slice(at + 1)
-              .replace(/;\s*$/, "")
-              .trim(),
-          });
-          return save(node, style, props, refresh);
-        }),
-      );
-      box.append(add);
-    }
+    if (target.writable) box.append(addButton(target, props));
     return box;
   }
 
@@ -193,6 +220,7 @@ const StyleRules = (() => {
           seen,
           refresh,
           false,
+          true,
         ),
       );
     }
@@ -208,6 +236,7 @@ const StyleRules = (() => {
           seen,
           refresh,
           dim,
+          false,
         ),
       );
     }
@@ -223,6 +252,7 @@ const StyleRules = (() => {
             entry.rule.style,
             seen,
             refresh,
+            false,
             false,
           ),
         );
@@ -246,6 +276,7 @@ const StyleRules = (() => {
             new Map(),
             refresh,
             true,
+            false,
           ),
         );
       }
@@ -255,5 +286,5 @@ const StyleRules = (() => {
       into.append(h("div", "dt-empty", "No styles apply"));
   }
 
-  return { render };
+  return { render, busy: () => writes > 0 };
 })();
