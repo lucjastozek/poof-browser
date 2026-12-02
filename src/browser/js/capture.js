@@ -119,6 +119,10 @@
   const close = () => {
     removeEventListener("keydown", onKey, true);
     removeEventListener("scroll", onScrollResize, true);
+    removeEventListener("mousemove", pick, true);
+    removeEventListener("click", onClick, true);
+    removeEventListener("mousedown", swallow, true);
+    removeEventListener("mouseup", swallow, true);
     host.remove();
     delete window.__poofCapture;
   };
@@ -270,11 +274,7 @@
   addEventListener("mousemove", pick, true);
   addEventListener(
     "click",
-    (e) => {
-      if (mode !== "element" || e.composedPath().includes(host)) return;
-      swallow(e);
-      if (target) send(target.getBoundingClientRect());
-    },
+    onClick,
     true,
   );
   addEventListener("mousedown", swallow, true);
@@ -291,4 +291,10 @@
   window.__poofCapture = { close };
   document.documentElement.append(host);
   setMode("__MODE__");
+
+  function onClick(e) {
+    if (mode !== "element" || e.composedPath().includes(host)) return;
+    swallow(e);
+    if (target) send(target.getBoundingClientRect());
+  }
 })();

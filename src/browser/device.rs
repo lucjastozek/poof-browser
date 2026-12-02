@@ -8,13 +8,12 @@
 use super::*;
 
 impl Browser {
-    /// [x, y, w, h] of the emulated page inside `area`: centred, below the toolbar strip, and
-    /// never larger than what is left after the handle gutters.
+    /// [x, y, w, h] of the emulated page inside `area`, uniformly scaled down when needed.
     pub(super) fn device_frame(&self, area: [f64; 4]) -> Option<[f64; 4]> {
-        let [w, h] = self.device?;
+        let [w, h] = bounded_device_size(self.device?);
         let [x, y, aw, _] = area;
         let (max_w, max_h) = device_limits(area);
-        let (fw, fh) = (w.min(max_w).max(1.0), h.min(max_h).max(1.0));
+        let [fw, fh] = fit_device_size([w, h], max_w, max_h);
         Some([(x + (aw - fw) / 2.0).round(), y + DEVICE_BAR_H, fw, fh])
     }
 
@@ -58,7 +57,9 @@ impl Browser {
             .find(|t| t.id == tab)
             .and_then(|t| self.p.device_sizes.get(&t.host));
         let saved = site.or(self.p.device_last.as_ref());
-        saved.map_or(DEVICE_DEFAULT, |s| [s[0] as f64, s[1] as f64])
+        saved.map_or(DEVICE_DEFAULT, |s| {
+            bounded_device_size([s[0] as f64, s[1] as f64])
+        })
     }
 
     /// Sets the emulated size from the drag handles or a preset. `persist` is true when the
@@ -67,12 +68,7 @@ impl Browser {
         if self.device.is_none() || !w.is_finite() || !h.is_finite() {
             return;
         }
-        let (max_w, max_h) = self
-            .layout()
-            .device
-            .map_or((DEVICE_MAX, DEVICE_MAX), |d| device_limits(d.area));
-        let fit = |v: f64, max: f64| v.round().min(max.min(DEVICE_MAX)).max(DEVICE_MIN.min(max));
-        let size = [fit(w, max_w), fit(h, max_h)];
+        let size = bounded_device_size([w, h]);
         self.device = Some(size);
         if persist {
             self.remember_device_size(size);
@@ -114,7 +110,7 @@ impl Browser {
             .and_then(|id| self.tabs.iter().find(|t| &t.id == id))
             .and_then(|t| self.p.device_sizes.get(&t.host));
         if let Some(s) = saved {
-            self.device = Some([s[0] as f64, s[1] as f64]);
+            self.device = Some(bounded_device_size([s[0] as f64, s[1] as f64]));
         }
     }
 
@@ -229,4 +225,39 @@ fn device_limits(area: [f64; 4]) -> (f64, f64) {
         (area[2] - 2.0 * DEVICE_GUTTER).max(1.0),
         (area[3] - DEVICE_BAR_H - DEVICE_GUTTER).max(1.0),
     )
+}
+
+/// Keeps the chosen viewport dimensions while fitting its displayed frame to the available area.
+fn fit_device_size([w, h]: [f64; 2], max_w: f64, max_h: f64) -> [f64; 2] {
+    let scale = (max_w / w).min(max_h / h).min(1.0);
+    [w * scale, h * scale]
+}
+
+/// Persisted dimensions and toolbar inputs stay within the supported device-size range.
+fn bounded_device_size([w, h]: [f64; 2]) -> [f64; 2] {
+    [
+        w.clamp(DEVICE_MIN, DEVICE_MAX),
+        h.clamp(DEVICE_MIN, DEVICE_MAX),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_device_frame_fits_proportionally() {
+        let [w, h] = fit_device_size([1920.0, 1080.0], 960.0, 500.0);
+
+        assert!(w <= 960.0 && h <= 500.0);
+        assert!((w / h - 1920.0 / 1080.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn device_frame_keeps_size_when_it_already_fits() {
+        assert_eq!(
+            fit_device_size([390.0, 844.0], 600.0, 1000.0),
+            [390.0, 844.0]
+        );
+    }
 }

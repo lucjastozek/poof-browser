@@ -11,7 +11,7 @@
     ["Laptop", 1280, 800],
     ["Desktop", 1920, 1080],
   ];
-  const post = (m) => window.__poofPost(JSON.stringify(m));
+  const post = (m) => window.ipc.postMessage(JSON.stringify(m));
   const size = (w, h, persist) => post({ cmd: "device_size", w, h, persist });
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -54,7 +54,11 @@
       post({ cmd: "device_layout", kind: "widths" }),
     );
     const fit = chip("Fit", "Fill the available space", () =>
-      size(1e5, 1e5, true),
+      size(
+        ui.cfg.area[2] - 2 * ui.cfg.gutter,
+        ui.cfg.area[3] - ui.cfg.bar - ui.cfg.gutter,
+        true,
+      ),
     );
     const close = chip("✕", "Exit device mode (Ctrl+Shift+M)", () =>
       post({ cmd: "device_toggle" }),
@@ -87,13 +91,15 @@
       h.append(mk("i"));
       h.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
+        const [w, h2] = ui.cfg.size;
         const [, , fw, fh] = ui.cfg.frame;
         drag = {
           id: e.pointerId,
           x: e.clientX,
           y: e.clientY,
-          w: fw,
-          h: fh,
+          w,
+          h: h2,
+          scale: Math.min(fw / w, fh / h2),
           kind,
         };
         h.setPointerCapture(e.pointerId);
@@ -103,8 +109,12 @@
       h.addEventListener("pointermove", (e) => {
         if (!drag || drag.id !== e.pointerId) return;
         last = [
-          kind === "bottom" ? drag.w : drag.w + 2 * (e.clientX - drag.x),
-          kind === "right" ? drag.h : drag.h + (e.clientY - drag.y),
+          kind === "bottom"
+            ? drag.w
+            : drag.w + (2 * (e.clientX - drag.x)) / drag.scale,
+          kind === "right"
+            ? drag.h
+            : drag.h + (e.clientY - drag.y) / drag.scale,
         ];
         if (!raf)
           raf = requestAnimationFrame(() => {
