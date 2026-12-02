@@ -13,33 +13,30 @@ function h(tag, cls, text) {
   return element;
 }
 
-const ICONS = {
-  chevron: "M9 6l6 6-6 6",
-  close: "M6 6l12 12M18 6L6 18",
-  pick: "M5 4l14 6-6 2-2 6zM13 13l6 6",
-  clear: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
-  ban: "M12 4a8 8 0 100 16 8 8 0 000-16zM6.5 6.5l11 11",
-  search: "M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z",
-  plus: "M12 5v14M5 12h14",
-  copy: "M8 8h11v11H8zM5 15V5h10",
-};
+const ICON_NS = "http://www.w3.org/2000/svg";
+const iconTemplates = new Map();
 
 function icon(name, size) {
   const px = size || 14;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const svg = document.createElementNS(ICON_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", px);
   svg.setAttribute("height", px);
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "2");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("fill", "currentColor");
   svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", ICONS[name] || "");
-  svg.append(path);
+
+  let template = iconTemplates.get(name);
+  if (!template && MINGCUTE_ICONS[name]) {
+    const parsed = new DOMParser().parseFromString(
+      `<svg xmlns="${ICON_NS}">${MINGCUTE_ICONS[name]}</svg>`,
+      "image/svg+xml",
+    );
+    template = document.importNode(parsed.documentElement, true);
+    iconTemplates.set(name, template);
+  }
+  if (template)
+    for (const child of template.childNodes) svg.append(child.cloneNode(true));
+  else console.warn("icon not embedded:", name);
   return svg;
 }
 

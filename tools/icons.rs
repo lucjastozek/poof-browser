@@ -72,6 +72,15 @@ pub fn generate() {
     collect(&root.join("ui/pdf/js"), &mut sources);
     let pdf = format!("const ICONS = {};\n", json(&referenced(&sources, &all)));
     write(&out, "pdf-icons.js", &pdf);
+
+    // The DevTools panel is a separate page from the sidebar and embeds only its own icons.
+    let mut sources = Vec::new();
+    collect(&root.join("ui/devtools/js"), &mut sources);
+    let devtools = format!(
+        "const MINGCUTE_ICONS = {};\n",
+        json(&referenced(&sources, &all))
+    );
+    write(&out, "devtools-icons.js", &devtools);
 }
 
 /// Reads one style folder. Only the markup inside `<svg>` is kept; the UI supplies the wrapper.
@@ -111,7 +120,15 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) {
 /// Icons whose names appear as string literals in `files`. A name passed straight to an icon
 /// helper must exist, so a typo fails the build instead of leaving a blank button.
 fn referenced(files: &[PathBuf], all: &Icons) -> Icons {
-    const CALLS: &[&str] = &["ic(\"", "ib(\"", "iconBtn(\"", "actionBtn(\"", "icon: \""];
+    const CALLS: &[&str] = &[
+        "ic(\"",
+        "ib(\"",
+        "iconBtn(\"",
+        "iconButton(\"",
+        "icon(\"",
+        "actionBtn(\"",
+        "icon: \"",
+    ];
     let mut names = BTreeSet::new();
     for file in files {
         let text = fs::read_to_string(file).unwrap();

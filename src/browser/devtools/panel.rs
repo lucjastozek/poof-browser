@@ -13,6 +13,7 @@ const STYLES: &[&str] = &[
 
 /// Order matters: `dt-app.js` starts everything, so it comes last.
 const SCRIPTS: &[&str] = &[
+    include_str!(concat!(env!("OUT_DIR"), "/devtools-icons.js")),
     include_str!("../../../ui/devtools/js/dt-core.js"),
     include_str!("../../../ui/devtools/js/dt-values.js"),
     include_str!("../../../ui/devtools/js/dt-console.js"),

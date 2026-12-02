@@ -123,7 +123,7 @@ function valueTree(object, label) {
   const root = h("div", "dt-tree");
   const head = h("div", "dt-tree-head");
   const arrow = h("span", "dt-arrow");
-  arrow.append(icon("chevron", 10));
+  arrow.append(icon("right", 10));
   head.append(arrow, row);
   const kids = h("div", "dt-tree-kids");
   kids.hidden = true;

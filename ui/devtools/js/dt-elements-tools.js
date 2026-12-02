@@ -319,7 +319,7 @@ const ElementsTools = (() => {
   function build(toolbar, crumbsContainer) {
     crumbsEl = crumbsContainer;
     pickButton = iconButton(
-      "pick",
+      "cursor-3",
       "Pick an element on the page (Ctrl+Shift+C)",
       () => setPicking(!picking),
     );

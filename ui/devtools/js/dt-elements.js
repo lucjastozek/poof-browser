@@ -166,7 +166,7 @@ const Elements = (() => {
     attrs.textContent = "";
     attrs.hidden = true;
     const arrow = h("span", "dt-arrow" + (expandable(node) ? "" : " none"));
-    arrow.append(icon("chevron", 12));
+    arrow.append(icon("right", 12));
     row.append(arrow);
     if (tagIsBroken(node)) drawBroken(node, row, attrs);
     else drawLine(node, row);

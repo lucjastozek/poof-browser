@@ -299,7 +299,7 @@ const Console = (() => {
 
   function build(root) {
     const bar = h("div", "dt-toolbar");
-    bar.append(iconButton("ban", "Clear console (Ctrl+L)", clear));
+    bar.append(iconButton("delete-2", "Clear console (Ctrl+L)", clear));
     const search = h("input", "dt-filter");
     search.type = "search";
     search.placeholder = "Filter";
