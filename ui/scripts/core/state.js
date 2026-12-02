@@ -3,7 +3,6 @@ let S = null,
   prevIdx = -1,
   ov = null,
   EXTS = [],
-  lastKey = "",
   pending = null,
   drag = null,
   renaming = null, // the tab-name field being edited: the list is held until it closes

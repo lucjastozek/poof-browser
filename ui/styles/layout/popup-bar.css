@@ -29,6 +29,10 @@
   font-size: 12px;
   outline: 0;
 }
+.bar-go:focus-visible {
+  border-color: color-mix(in srgb, var(--space) 65%, var(--ink));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
+}
 .bar-go[hidden] {
   display: none;
 }

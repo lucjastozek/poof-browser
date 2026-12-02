@@ -160,7 +160,6 @@ impl Browser {
                 }
                 t.folder_id = folder_id.clone();
                 let pos = if folder_id.is_some() {
-                    // Insert before the index-th remaining tab of the folder, or after the last.
                     let peers: Vec<usize> = self
                         .tabs
                         .iter()

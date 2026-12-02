@@ -3,6 +3,7 @@
 use super::*;
 
 impl Browser {
+    /// Starts the install of each bundled extension that has not been installed before.
     pub(super) fn preinstall(&mut self) {
         for id in store::PREINSTALL {
             let id = id.to_string();
@@ -23,6 +24,8 @@ impl Browser {
         }
     }
 
+    /// Installs a Web Store extension on a thread and reports the result as
+    /// `UserEvent::ExtResult`.
     pub(super) fn spawn_install(&self, id: String) {
         let root = self.root.clone();
         let proxy = self.proxy.clone();

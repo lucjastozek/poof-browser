@@ -50,6 +50,11 @@ const ASSETS: &[Asset] = &[
     asset!("/index.html", HTML, "pdf/index.html"),
     asset!("/theme.css", CSS, "styles/foundation/theme.css"),
     asset!("/pdf.css", CSS, "pdf/pdf.css"),
+    asset!("/pdf-viewer.css", CSS, "pdf/pdf-viewer.css"),
+    asset!("/pdf-overlays.css", CSS, "pdf/pdf-overlays.css"),
+    asset!("/pdf-print.css", CSS, "pdf/pdf-print.css"),
+    asset!("/pdf-forms.css", CSS, "pdf/pdf-forms.css"),
+    asset!("/pdf-redact.css", CSS, "pdf/pdf-redact.css"),
     asset!("/tools.css", CSS, "pdf/tools.css"),
     asset!("/vendor/pdf.min.js", JS, "pdf/vendor/pdf.min.js"),
     asset!(
@@ -68,13 +73,21 @@ const ASSETS: &[Asset] = &[
     asset!("/js/zip.js", JS, "pdf/js/zip.js"),
     asset!("/js/geom.js", JS, "pdf/js/geom.js"),
     asset!("/js/viewer.js", JS, "pdf/js/viewer.js"),
+    asset!("/js/viewer-render.js", JS, "pdf/js/viewer-render.js"),
     asset!("/js/viewer-panels.js", JS, "pdf/js/viewer-panels.js"),
     asset!("/js/viewer-memory.js", JS, "pdf/js/viewer-memory.js"),
     asset!("/js/viewer-search.js", JS, "pdf/js/viewer-search.js"),
     asset!("/js/annotate.js", JS, "pdf/js/annotate.js"),
+    asset!("/js/annotate-draw.js", JS, "pdf/js/annotate-draw.js"),
+    asset!("/js/annotate-pointer.js", JS, "pdf/js/annotate-pointer.js"),
+    asset!("/js/annotate-text.js", JS, "pdf/js/annotate-text.js"),
+    asset!("/js/annotate-images.js", JS, "pdf/js/annotate-images.js"),
+    asset!("/js/annotate-bar.js", JS, "pdf/js/annotate-bar.js"),
     asset!("/js/annotate-export.js", JS, "pdf/js/annotate-export.js"),
     asset!("/js/forms.js", JS, "pdf/js/forms.js"),
+    asset!("/js/forms-bar.js", JS, "pdf/js/forms-bar.js"),
     asset!("/js/redact.js", JS, "pdf/js/redact.js"),
+    asset!("/js/redact-find.js", JS, "pdf/js/redact-find.js"),
     asset!("/js/ocr.js", JS, "pdf/js/ocr.js"),
     // Text recognition (Tesseract, English), loaded only when OCR is used.
     asset!(
@@ -105,6 +118,7 @@ const ASSETS: &[Asset] = &[
     asset!("/js/tools-edit.js", JS, "pdf/js/tools-edit.js"),
     asset!("/js/tools-optimize.js", JS, "pdf/js/tools-optimize.js"),
     asset!("/js/app.js", JS, "pdf/js/app.js"),
+    asset!("/js/app-bar.js", JS, "pdf/js/app-bar.js"),
 ];
 
 /// The viewer's start page: drop zone and tool grid.

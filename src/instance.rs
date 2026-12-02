@@ -13,17 +13,17 @@ use std::{
     net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     path::Path,
     sync::OnceLock,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tao::event_loop::EventLoopProxy;
 
 const LOCK_FILE: &str = "instance.json";
 /// How long a launch waits for the running browser before deciding it is gone.
 const FORWARD_TIMEOUT: Duration = Duration::from_millis(800);
-/// How long the running browser waits for a client to finish its message.
+/// How long, in total, the running browser waits for a client to finish its message.
 const READ_TIMEOUT: Duration = Duration::from_secs(1);
 /// A message is two short lines; anything longer is not ours.
-const MAX_MESSAGE_BYTES: u64 = 8192;
+const MAX_MESSAGE_BYTES: usize = 8192;
 
 /// This process's token once it owns the lock, so only its own lock file is removed on exit.
 static OWN_TOKEN: OnceLock<String> = OnceLock::new();
@@ -138,20 +138,41 @@ impl Listener {
 
 /// Reads one message; if it carries the right token, acknowledges it and wakes the browser.
 fn serve(mut stream: TcpStream, token: &str, proxy: &EventLoopProxy<UserEvent>) {
-    let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(READ_TIMEOUT));
-    let mut lines = BufReader::new((&stream).take(MAX_MESSAGE_BYTES));
-    let (mut sent_token, mut url) = (String::new(), String::new());
-    if lines.read_line(&mut sent_token).is_err() || lines.read_line(&mut url).is_err() {
+    let Some((sent_token, url)) = read_message(&stream, Instant::now() + READ_TIMEOUT) else {
+        return;
+    };
+    if !same_secret(&sent_token, token) {
         return;
     }
-    if !same_secret(sent_token.trim_end(), token) {
-        return;
-    }
-    let url = url.trim();
-    let url = (!url.is_empty()).then(|| url.to_string());
+    let url = (!url.is_empty()).then_some(url);
     let _ = stream.write_all(b"ok\n");
     let _ = proxy.send_event(UserEvent::External { url });
+}
+
+/// Reads the two lines of a message (token, address), giving up at `deadline` however slowly the
+/// client sends. A per-read timeout would let a client that drips one byte at a time keep the
+/// single listener thread busy, and real launches could no longer reach the browser.
+fn read_message(stream: &TcpStream, deadline: Instant) -> Option<(String, String)> {
+    let mut bytes = Vec::new();
+    let mut chunk = [0u8; 512];
+    let mut reader = stream;
+    while bytes.iter().filter(|&&b| b == b'\n').count() < 2 {
+        let left = deadline.checked_duration_since(Instant::now())?;
+        if left.is_zero() || bytes.len() >= MAX_MESSAGE_BYTES {
+            return None;
+        }
+        stream.set_read_timeout(Some(left)).ok()?;
+        match reader.read(&mut chunk).ok()? {
+            0 => return None,
+            n => bytes.extend_from_slice(chunk.get(..n)?),
+        }
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    let mut lines = text.splitn(3, '\n');
+    let token = lines.next()?.trim_end().to_string();
+    let url = lines.next()?.trim().to_string();
+    Some((token, url))
 }
 
 /// Compares without stopping at the first difference.
@@ -229,6 +250,47 @@ mod tests {
         assert!(address.ends_with(".html"));
         let _ = fs::remove_file(&file);
         assert_eq!(target_from_arg(&file.to_string_lossy()), None);
+    }
+
+    #[test]
+    fn a_client_that_drips_bytes_is_cut_off_at_the_deadline() {
+        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        let dripper = std::thread::spawn(move || {
+            let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            for _ in 0..40 {
+                if stream.write_all(b"x").is_err() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        });
+        let (stream, _) = socket.accept().unwrap();
+        let started = Instant::now();
+        let message = read_message(&stream, started + Duration::from_millis(300));
+        assert!(message.is_none());
+        assert!(started.elapsed() < Duration::from_millis(900));
+        drop(stream);
+        dripper.join().unwrap();
+    }
+
+    #[test]
+    fn a_complete_message_is_read_in_full() {
+        let socket = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        let client = std::thread::spawn(move || {
+            let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+            stream
+                .write_all(b"secret\r\nhttps://example.com/a\n")
+                .unwrap();
+        });
+        let (stream, _) = socket.accept().unwrap();
+        let message = read_message(&stream, Instant::now() + Duration::from_secs(2));
+        client.join().unwrap();
+        assert_eq!(
+            message,
+            Some(("secret".to_string(), "https://example.com/a".to_string()))
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@
 use super::*;
 
 impl Browser {
+    /// Logs a visit to history. Tracking redirects are skipped.
     pub(super) fn record_visit(&mut self, tab: &str, profile_id: String, url: String) {
         self.logged_urls.insert(tab.to_string(), url.clone());
         // DuckDuckGo's click-tracking redirect is not a page the user visited.
@@ -59,6 +60,7 @@ impl Browser {
         }
     }
 
+    /// Sends the history list, filtered by the current search text, to the sidebar.
     pub(super) fn push_history(&self) {
         let pid = self.cur_space().profile_id.clone();
         let q = self.history_query.to_lowercase();

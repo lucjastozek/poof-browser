@@ -45,8 +45,10 @@ Learn these terms; the code and UI use them everywhere.
 - **Tab switcher**: Ctrl+Tab cycles tabs with a visible switcher, committing on key release.
 - **Sleeping tabs**: background tabs idle too long release their WebView (and renderer process);
   they stay in the sidebar and reload when selected.
-- **DevTools**: docked panel next to the page (F12), with a resize handle and a header, themed to
-  match the sidebar.
+- **DevTools**: docked panel next to the page (F12) with Elements (DOM tree, Styles, Computed,
+  box model, pick element, search, editing) and Console (messages, filters, run code, completion).
+  It is our own page (`ui/devtools/`, started from `browser/devtools/`) driven through the page's
+  DevTools protocol; the header and resize handle are drawn by the sidebar.
 - **Also**: extensions (unpacked, plus Chrome Web Store install), history view, new-tab page with
   suggestions, auto Picture-in-Picture when leaving a tab with a playing video, HTML fullscreen,
   light/dark theme with per-space accent colour.
@@ -61,7 +63,7 @@ These are requirements, not nice-to-haves.
 - **Idle means idle.** No permanent timers, no polling, no `setInterval` in pages or the sidebar.
   The main loop sleeps until the next real deadline (`ControlFlow::WaitUntil`). Page scripts react
   to events (history API hooks, `visibilitychange`) rather than poll. A poll is allowed only while
-  it is visibly needed (for example DevTools device mode) and must stop with it.
+  it is visibly needed (for example while media plays) and must stop with it.
 - **Hidden tabs are cheap.** Hidden tabs get the WebView2 LOW memory target unless they play
   audio or show PIP. Long-idle background tabs are released entirely (`browser/maintenance.rs`).
   Don't add work that wakes hidden pages.
@@ -70,7 +72,7 @@ These are requirements, not nice-to-haves.
   state on every event; mark dirty and let the timer flush.
 - **Bound everything** that grows: history (`HISTORY_MAX`), favicons (`FAVICON_MAX`), icon lists,
   strings from pages (`clip`). Drop per-tab bookkeeping when its WebView goes away.
-- **Cache data once, free what you can.** Large static data (icon pack, DevTools icons) is
+- **Cache data once, free what you can.** Large static data (the icon pack) is
   loaded lazily and released when no longer needed. Don't keep big strings alive "just in case".
 - **Don't clone big structures** in hot paths, and don't send the full state to the sidebar for a
   small change if a patch will do.
@@ -158,9 +160,12 @@ These are requirements, not nice-to-haves.
 ### Rust patterns used here
 
 - **Messages are typed.** Sidebar to browser: `Cmd` (`#[serde(tag = "cmd")]`). Page to browser:
-  `PageMsg` (`#[serde(tag = "t")]`). Both in `browser/messages.rs`. To add a command: add the
-  variant, handle it in `commands.rs` / `page_messages.rs`, send it from the UI with
-  `send({cmd: "..."})`. Keep the JSON shape flat and backward compatible.
+  `PageMsg` (`#[serde(tag = "t")]`). `Cmd` is in `browser/messages.rs`, `PageMsg` in
+  `browser/messages/page_msg.rs`. To add a command: add the variant, handle it in the group
+  that fits in `commands/` (`tabs.rs`, `data.rs`, `settings.rs`) or in `commands.rs` for window
+  and page chrome (a command in no group trips a `debug_assert!`), or for a page message in
+  `page_messages.rs`; send it from the UI with `send({cmd: "..."})`. Keep the JSON shape flat
+  and backward compatible.
 - **Untrusted input is sanitised at the edge** (`browser/sanitize.rs`,
   `ui/scripts/views/svg-sanitizer.js`): URLs, colours, names, SVG icons, anything from a page or
   from disk. Pages must never be able to run commands as the sidebar; the empty tab id is
@@ -186,8 +191,9 @@ These are requirements, not nice-to-haves.
   known debt: split them when you touch them, don't add to them.
 - Icons are MingCute, from the `@mingcute/svg` npm package (`npm install` once). Use the official
   name (`ic("alarm-1")`, `ic("star-fill")` for filled); `tools/icons.rs` embeds it at build time.
-  Write names as complete string literals: a name assembled at runtime is not embedded. DevTools
-  icons are mapped in `src/browser/js/devtools-chrome.js`. Don't hand-draw icons.
+  Write names as complete string literals: a name assembled at runtime is not embedded. Don't
+  hand-draw icons (the DevTools panel has a few small inline ones in `ui/devtools/js/dt-core.js`,
+  because it is not part of the sidebar).
 
 ## 7. Verifying changes
 
@@ -212,14 +218,23 @@ These are requirements, not nice-to-haves.
   `ContainsFullScreenElementChanged`.
 - **PIP** also needs a user gesture; it only pops out videos the user started themselves
   (`pip/track.js`), so autoplaying previews and ads are never popped out.
-- **DevTools** must stay docked; undocked it opens a separate window the browser never shows.
+- **DevTools** is a WebView inside the window and cannot be undocked. Everything it shows comes
+  from the inspected page, so the panel only ever uses `textContent` (never `innerHTML`; a test
+  checks), loads nothing but its own page, and may call only the protocol methods listed in
+  `browser/devtools/protocol.rs`. There is no remote debugging port: do not add one, any program
+  on the machine could then drive every tab.
+- **A page can send anything on `window.ipc`.** Treat every `PageMsg` as untrusted. What native
+  code itself observes (key presses, fullscreen state from WebView2) must not travel as a
+  `PageMsg`, which a page could forge: use a `UserEvent` (see `UserEvent::Shortcut`). A page's
+  report of its own address is believed only on the origin the WebView really shows
+  (`reported_url_is_genuine`); the sidebar, history, logins and per-site settings go by it.
 - A profile whose last WebView is gone loses its WebView2 environment, so its extensions must be
   loaded again (`ext_done`).
 - Anti-bot and auth iframes (Cloudflare Turnstile, Google sign-in) get no injected scripts at all.
 - `poof-icon.svg` is embedded by `app_icon.rs` and must exist at the project root.
 - **One user-data folder, one set of browser args.** wry builds a new WebView2 environment for every
   WebView, and WebView2 refuses two environments with different args on the same folder. Every
-  WebView built on `ui_ctx` (sidebar, popup bar, DevTools frontend) must pass `WEBVIEW2_UI_ARGS`,
+  WebView built on `ui_ctx` (sidebar, popup bar, DevTools panel) must pass `WEBVIEW2_UI_ARGS`,
   otherwise it silently fails to load (the DevTools panel opened empty because of this).
 - **Importing from Arc** (`src/import/`, `browser/arc_import.rs`): files are read on a thread and
   returned as plain data; the main thread creates profiles, spaces and logins and never replaces

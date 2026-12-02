@@ -30,15 +30,23 @@ pub enum UserEvent {
         tab: String,
         title: String,
     },
-    /// A page-specific DevTools frontend URL resolved from the profile's CDP endpoint.
-    DevToolsReady {
+    /// A keyboard shortcut pressed in a WebView, seen by native code (an empty `tab` is the
+    /// sidebar). Never sent for a page's own messages, which could otherwise forge it.
+    Shortcut {
         tab: String,
-        url: String,
+        command: String,
     },
-    DevToolsFailed {
-        tab: String,
-        message: String,
+    /// A message from the DevTools panel page (`browser/devtools/`).
+    DevToolsPanel {
+        body: String,
     },
+    /// The answer to a DevTools protocol call the panel made.
+    DevToolsReply {
+        id: u64,
+        reply: String,
+    },
+    /// Protocol events are waiting in the queue for the panel.
+    DevToolsEvents,
     OpenTab {
         url: String,
     },

@@ -1,3 +1,5 @@
+//! Unit tests for state defaults, migration and link rules.
+
 use super::link_rules::{
     clean_pattern, first_match, resolve_space, LinkRule, RuleMatch, RuleTarget,
 };

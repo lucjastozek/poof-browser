@@ -25,10 +25,7 @@ window.__setState = (s) => {
     pending = s;
     return;
   }
-  // The native side already drops identical states, so no JSON.stringify of the whole
-  // snapshot (favicons included) is needed here. `lastKey` is kept only because the
-  // drag code resets it.
-  lastKey = "";
+  // The native side already drops identical states, so nothing is compared here.
   S = s;
   if (Number.isFinite(s.sidebar_width) && !resizingSidebar) {
     sidebarWidth = Math.max(180, Math.min(480, s.sidebar_width));

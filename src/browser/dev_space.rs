@@ -129,6 +129,8 @@ impl Browser {
         self.push_state();
     }
 
+    /// Saves the project folder, live-reload switch and preferred editor. A folder that does
+    /// not exist is refused with a toast.
     pub(super) fn set_dev_project(&mut self, folder: String, reload: bool, editor: String) {
         let folder = folder.trim();
         if !folder.is_empty() && !Path::new(folder).is_dir() {

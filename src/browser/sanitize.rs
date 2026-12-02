@@ -27,6 +27,27 @@ pub fn normalize(input: &str, engine: &str) -> String {
     search::search_url(engine, s)
 }
 
+/// Whether two addresses are on the same origin (scheme, host and port). Local files count as
+/// one origin; addresses with no origin (`about:`, `data:`) only match themselves, fragment aside.
+pub(super) fn same_origin(a: &str, b: &str) -> bool {
+    let (Ok(a), Ok(b)) = (url::Url::parse(a), url::Url::parse(b)) else {
+        return false;
+    };
+    if a.scheme() == "file" && b.scheme() == "file" {
+        return true;
+    }
+    let (origin_a, origin_b) = (a.origin(), b.origin());
+    if origin_a.is_tuple() {
+        return origin_a == origin_b;
+    }
+    let bare = |url: &url::Url| {
+        let mut url = url.clone();
+        url.set_fragment(None);
+        url
+    };
+    bare(&a) == bare(&b)
+}
+
 pub(super) fn ok_url(s: &str, max: usize, allow_data: bool) -> bool {
     s.len() <= max
         && (s.starts_with("http://")
@@ -82,17 +103,22 @@ pub(super) fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-pub(super) fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(1)
-        .max(1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_same_origin_may_describe_a_page() {
+        assert!(same_origin("https://a.com/x", "https://a.com/y?z#f"));
+        assert!(same_origin("file:///C:/a.html", "file:///C:/b/c.html#x"));
+        assert!(same_origin("about:blank", "about:blank#x"));
+        assert!(!same_origin("https://evil.com/", "https://bank.com/login"));
+        assert!(!same_origin("https://a.com/", "http://a.com/"));
+        assert!(!same_origin("https://a.com/", "https://a.com:8443/"));
+        assert!(!same_origin("https://a.com/", "https://sub.a.com/"));
+        assert!(!same_origin("https://a.com/", "about:blank"));
+        assert!(!same_origin("https://a.com/", "not a url"));
+    }
 
     #[test]
     fn external_addresses_are_links_or_local_files_only() {

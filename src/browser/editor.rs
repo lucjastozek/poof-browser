@@ -13,6 +13,7 @@ pub(super) enum SourcePath {
     Absolute(PathBuf),
 }
 
+/// Decodes `%XX` escapes in a URL path; invalid escapes are kept as they are.
 fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -80,18 +81,20 @@ pub(super) fn source_path(address: &str) -> Option<SourcePath> {
     }
 }
 
-/// The existing file a source address stands for, or `None`.
+/// The existing file in the project folder a source address stands for, or `None`. A page can
+/// make DevTools show any address (`file:` or `/@fs/` included), so a file outside the project
+/// folder is refused, symlinks followed.
 pub(super) fn editor_file(project: &str, address: &str) -> Option<PathBuf> {
+    if project.is_empty() {
+        return None;
+    }
+    let root = Path::new(project).canonicalize().ok()?;
     let file = match source_path(address)? {
-        SourcePath::Project(rel) => {
-            if project.is_empty() {
-                return None;
-            }
-            Path::new(project).join(rel)
-        }
+        SourcePath::Project(rel) => root.join(rel),
         SourcePath::Absolute(path) => path,
     };
-    file.is_file().then_some(file)
+    let resolved = file.canonicalize().ok()?;
+    (resolved.is_file() && resolved.starts_with(&root)).then_some(file)
 }
 
 /// `vscode://file/<path>:<line>:<column>` (or `cursor://`).
@@ -110,6 +113,8 @@ pub(super) fn editor_link(editor: &str, file: &Path, line: u32, column: u32) -> 
 }
 
 impl Browser {
+    /// Opens a file reported by DevTools in the user's editor. Without a project folder, it
+    /// points the user to Settings instead.
     pub(super) fn open_in_editor(&mut self, target: EditorTarget) {
         let Some(file) = editor_file(&self.p.project_folder, &target.u) else {
             if self.p.project_folder.is_empty() {
@@ -142,6 +147,24 @@ mod tests {
             source_path("webpack://app/./src/App%20x.js"),
             Some(SourcePath::Project("src/App x.js".into()))
         );
+    }
+
+    #[test]
+    fn only_files_inside_the_project_folder_open() {
+        let base = std::env::temp_dir().join(format!("poof-editor-{}", crate::state::new_id()));
+        let project = base.join("app");
+        fs::create_dir_all(project.join("src")).unwrap();
+        fs::write(project.join("src/main.js"), "x").unwrap();
+        fs::write(base.join("secret.txt"), "x").unwrap();
+        let root = project.to_string_lossy().to_string();
+        let inside = url::Url::from_file_path(project.join("src/main.js")).unwrap();
+        let outside = url::Url::from_file_path(base.join("secret.txt")).unwrap();
+        assert!(editor_file(&root, "webpack://app/./src/main.js").is_some());
+        assert!(editor_file(&root, inside.as_str()).is_some());
+        assert!(editor_file(&root, outside.as_str()).is_none());
+        assert!(editor_file(&root, &format!("http://localhost/@fs{}", outside.path())).is_none());
+        assert!(editor_file("", inside.as_str()).is_none());
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

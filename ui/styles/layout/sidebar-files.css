@@ -1,0 +1,72 @@
+/* Sidebar: files and folders from the computer, pinned in the list. */
+
+/* Files and folders from the computer, pinned in the sidebar. */
+.row.file {
+  --acts-w: 56px;
+}
+.fbadge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 5px;
+  font: 700 8.5px/1 var(--f-ui, inherit);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--ink-3);
+}
+.fb-pdf {
+  background: var(--badge-pdf);
+}
+.fb-img {
+  background: var(--badge-image);
+}
+.fb-doc {
+  background: var(--badge-document);
+}
+.fb-sheet {
+  background: var(--badge-spreadsheet);
+}
+.fb-slide {
+  background: var(--badge-presentation);
+}
+.fb-zip {
+  background: var(--badge-archive);
+}
+.fb-code {
+  background: var(--badge-code);
+}
+.fb-audio {
+  background: var(--badge-audio);
+}
+.fb-video {
+  background: var(--badge-video);
+}
+.fb-dir {
+  background: transparent;
+  color: var(--ink-2);
+}
+.row.file.missing .ttl {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.row.file.missing .fbadge {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+/* Files being dragged in from outside light up what they would land on. */
+.file-hot {
+  background: color-mix(in srgb, var(--space) 16%, transparent) !important;
+  box-shadow: inset 0 0 0 2px var(--space);
+  border-radius: var(--r-lg);
+}
+.sp.file-hot {
+  border-radius: 50%;
+}
+body.filedrag #pinned:empty {
+  min-height: 40px;
+}

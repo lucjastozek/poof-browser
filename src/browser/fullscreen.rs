@@ -50,6 +50,8 @@ impl Browser {
         }
     }
 
+    /// Asks the page to leave HTML fullscreen; the window itself follows through WebView2's
+    /// fullscreen event.
     pub(super) fn leave_fullscreen(&mut self) {
         if self.fullscreen {
             if let Some(wv) = self.visible_webview() {

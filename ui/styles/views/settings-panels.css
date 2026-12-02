@@ -1,0 +1,191 @@
+/* Settings: the schedule and shortcut editors, and the small per-panel fixes. */
+
+/* ---------- space schedule ---------- */
+.sched-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+}
+.sched-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 0;
+}
+.sched-row .engine-select {
+  flex: 1 1 150px;
+  width: auto;
+  min-width: 0;
+}
+.sched-row .ib {
+  margin-left: auto;
+}
+.sched-time {
+  width: 112px;
+  flex: none;
+}
+.sched-word {
+  color: var(--s-hint);
+  font-size: 12px;
+}
+
+/* ---------- shortcut editor ---------- */
+.sc {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.sc-group + .sc-group {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.sc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.sc-top .note {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--s-hint);
+}
+.sc-group h3 {
+  margin: 0;
+  padding: 0 0 6px;
+  color: var(--ink);
+  font: 600 14px/1.3 var(--f-display);
+  letter-spacing: -0.01em;
+}
+.sc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 210px) 28px;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 40px;
+  padding: 3px 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.sc-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.sc-key:hover {
+  background: var(--hover);
+  border-color: var(--line-2);
+}
+.sc-key:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.sc-key.recording {
+  background: var(--surface);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
+}
+.sc-chord {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+.sc-chord kbd {
+  padding: 1px 6px;
+  background: var(--raised);
+  box-shadow: 0 1px 0 var(--line);
+}
+.sc-none {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.sc-edit {
+  flex: none;
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity var(--t-base);
+}
+.sc-key:hover .sc-edit,
+.sc-key:focus-visible .sc-edit {
+  opacity: 1;
+}
+.sc-prompt {
+  color: var(--ink);
+  font-size: 12px;
+  animation: fade var(--t-base) var(--ease);
+}
+.sc-reset {
+  display: flex;
+  justify-content: center;
+}
+@container panel (max-width: 460px) {
+  .sc-row {
+    grid-template-columns: minmax(0, 1fr) 28px;
+  }
+  .sc-label {
+    grid-column: 1 / -1;
+  }
+  .sc-key {
+    grid-row: 2;
+  }
+  .sc-reset {
+    grid-row: 2;
+  }
+}
+
+/* ---------- Air Traffic Control and Boosts (rows are in their own files) ---------- */
+.sgroup > .link-list,
+.sgroup > .boost-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.sgroup > .link-fallback {
+  padding: 0;
+}
+.link-fallback > .srow {
+  padding: 9px 0;
+}
+
+/* ---------- show first-run sections with nothing in them, not an empty box ---------- */
+.settings-panel .fl:not(:has(.sgroup > *)) {
+  display: none;
+}
+
+/* "Click again" confirmation on a ghost button keeps the filled danger look. */
+.settings-modal .btn.danger.sure {
+  color: var(--accent-ink);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+/* A drop-down in a row never grows with its longest option (a long space name). */
+.srow-c .engine-select {
+  width: 220px;
+  max-width: 100%;
+}

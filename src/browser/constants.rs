@@ -8,6 +8,9 @@ pub(super) const SIDEBAR_COMPACT_W: f64 = 56.0;
 /// Page margin and top bar height at 100% interface scale; use `Browser::inset` / `topbar_h`.
 pub(super) const INSET: f64 = 8.0;
 pub(super) const TOPBAR_H: f64 = 40.0;
+/// Empty-list tips show while the lifetime tab count is in this range: not on a brand-new
+/// install, and never for long-time users who already know the lists.
+pub(super) const TIP_TABS_OPENED: std::ops::Range<u32> = 3..50;
 pub(super) const PANEL_MIN: f64 = 240.0;
 pub(super) const PANEL_MAX: f64 = 800.0;
 pub(super) const PANEL_DEFAULT: f64 = 420.0;
@@ -37,11 +40,6 @@ pub(super) const STATE_MIN_INTERVAL: Duration = Duration::from_millis(150);
 pub(super) const HISTORY_MAX: usize = 5000;
 /// History rows sent to the history view at once.
 pub(super) const HISTORY_SHOWN: usize = 500;
-/// Most icons / largest single icon accepted from the sidebar for the DevTools frontend.
-pub(super) const DEVTOOLS_ICONS_MAX: usize = 120;
-pub(super) const DEVTOOLS_ICON_BYTES: usize = 12_000;
-/// Rendered size (px) of every icon in the DevTools frontend; tune to match the sidebar icons.
-pub(super) const DEVTOOLS_ICON_PX: f64 = 14.0;
 /// Downloads kept in the list; the oldest finished ones are dropped first.
 pub(super) const DOWNLOADS_MAX: usize = 200;
 /// WebView2 reports received bytes many times a second; progress is passed on at most this often.
@@ -73,7 +71,7 @@ pub(super) const PEEK_X: f64 = INSET;
 // There must be exactly one --disable-features switch (the last one wins), and these
 // arguments replace wry's defaults, so the sidebar uses the same list.
 #[cfg(windows)]
-pub(super) const WEBVIEW2_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,AudioServiceOutOfProcess --disable-blink-features=AutomationControlled --remote-debugging-address=127.0.0.1 --remote-debugging-port=0 --remote-allow-origins=devtools://devtools";
-/// The sidebar's own WebView2 environment: same process-saving switches, no debugging port.
+pub(super) const WEBVIEW2_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,AudioServiceOutOfProcess --disable-blink-features=AutomationControlled";
+/// The sidebar's own WebView2 environment: same process-saving switches as the page WebViews.
 #[cfg(windows)]
 pub(super) const WEBVIEW2_UI_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,AudioServiceOutOfProcess --in-process-gpu";

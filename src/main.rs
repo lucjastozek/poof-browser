@@ -1,3 +1,5 @@
+//! Entry point: builds the window and runs the event loop. Behaviour lives in `browser/`.
+
 #![cfg_attr(all(not(debug_assertions), windows), windows_subsystem = "windows")]
 
 mod app_icon;

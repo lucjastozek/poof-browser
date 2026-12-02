@@ -25,6 +25,10 @@ pub(super) fn watch_close(webview: &WebView, proxy: &EventLoopProxy<UserEvent>, 
     }
 }
 
+/// Off Windows nothing reports `window.close()` yet, so a popup closes through its own bar.
+#[cfg(not(windows))]
+pub(super) fn watch_close(_: &WebView, _: &EventLoopProxy<UserEvent>, _: WindowId) {}
+
 /// Whether a new-window request should open as a poof popup. Pages opened by a tab also use
 /// one for sign-in and blank windows; a popup only opens further popups the page sized itself.
 #[cfg(windows)]

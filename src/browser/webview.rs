@@ -69,8 +69,8 @@ impl Browser {
             .with_new_window_req_handler(move |url, features| {
                 let is_popup = features.size.is_some() || features.position.is_some();
                 match new_window_decision(url, is_popup, &p3) {
-                    // Popups and sign-in windows open as a poof window, created by
-                    // `popup::watch_popups`; the default popup stays only where that can't run.
+                    // `popup::watch_popups` creates the poof window; the default popup stays only
+                    // where that cannot run.
                     NewWindowResponse::Allow if cfg!(windows) => NewWindowResponse::Deny,
                     other => other,
                 }
@@ -83,8 +83,6 @@ impl Browser {
             use wry::WebViewBuilderExtWindows;
             builder
                 .with_browser_extensions_enabled(true)
-                // Enables a random loopback CDP port for this isolated profile; the port is
-                // read from DevToolsActivePort.
                 .with_additional_browser_args(WEBVIEW2_BROWSER_ARGS)
         };
 

@@ -69,6 +69,8 @@ impl Browser {
         self.call_sidebar("__importFinished", &json!({ "ok": ok, "message": message }));
     }
 
+    /// Creates the profiles, spaces, tabs and logins read from Arc. Nothing that already exists
+    /// is replaced; returns the summary shown to the user.
     fn apply_arc_import(&mut self, data: ArcImport) -> String {
         let mut stats = Stats::default();
         let mut notes = data.notes.clone();
@@ -153,6 +155,8 @@ impl Browser {
         id
     }
 
+    /// Adds one Arc space (with its pinned tabs, favorites and folders) to the profile it was
+    /// mapped to.
     fn import_space(&mut self, space: &import::ArcSpace, profile_id: &str, stats: &mut Stats) {
         let name = clip(space.name.trim(), 40);
         let name = if name.is_empty() {
@@ -273,6 +277,7 @@ impl Browser {
     }
 }
 
+/// One plain sentence for the toast: what was imported, plus any notes about what was skipped.
 fn summary(stats: &Stats, notes: &[String]) -> String {
     let plural =
         |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });

@@ -163,7 +163,7 @@ body.collapsed .toolbar-sidebar {
 }
 .window-control.close:hover,
 .window-control.close:active {
-  background: #c42b1c;
+  background: var(--window-close);
   color: #fff;
 }
 .min-glyph {

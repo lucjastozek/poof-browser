@@ -22,7 +22,6 @@ pub struct Tab {
 /// Where everything goes for the current window / DevTools state.
 pub(super) struct Layout {
     pub(super) page: Rect,
-    pub(super) page_visible: bool,
     pub(super) tools: Option<Rect>,
     /// [x, y, w, h] of the strip with the DevTools title and close button.
     pub(super) header: Option<[f64; 4]>,

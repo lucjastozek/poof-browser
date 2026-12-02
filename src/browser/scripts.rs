@@ -72,23 +72,9 @@ pub(super) fn scrollbar_script(accent: &str, visible: bool) -> String {
 }
 
 /// Draws the DevTools resize handle and header strip. They live in the sidebar WebView, whose IPC
-/// is known to work, so neither depends on the DevTools frontend. Called with a config object,
-/// or null to hide both. The first call also sends the browser's own icon set to the native side,
-/// which forwards it to the DevTools frontend (see `DEVTOOLS_SYNC_JS`).
+/// is known to work, so neither depends on the panel page. Called with a config object, or null to
+/// hide both.
 pub(super) const DEVTOOLS_CHROME_JS: &str = include_str!("js/devtools-chrome.js");
-
-/// Evaluated in the DevTools frontend by the native side every few milliseconds while DevTools is
-/// open. The frontend has no IPC, so the result comes back through the evaluate callback.
-///
-/// The frontend must be docked: undocked, device mode opens in a separate toolbox window that
-/// this WebView never shows, and the inspector cannot sit next to the emulated screen. Docked:
-///  * panel mode: the main split is hidden, so the inspector fills its panel-sized WebView
-///  * device mode: the main split is shown next to the inspector and reports where the emulated
-///    screen is, so native code can put the real page WebView exactly there
-///
-/// Nothing is touched before the frontend has presented its UI: importing its modules earlier
-/// would evaluate them out of order and break the frontend.
-pub(super) const DEVTOOLS_SYNC_JS: &str = include_str!("js/devtools-sync.js");
 
 /// Toolbar and drag handles around the page in device mode (runs in the sidebar).
 pub(super) const DEVICE_CHROME_JS: &str = include_str!("js/device-chrome.js");

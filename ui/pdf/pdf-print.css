@@ -1,0 +1,158 @@
+/* PDF viewer: print only the rendered pages. */
+
+/* ---- print: only the rendered pages ---- */
+#printArea {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 0;
+  }
+  #app,
+  #layer,
+  #drop {
+    display: none !important;
+  }
+  body {
+    overflow: visible;
+    background: #fff;
+  }
+  #printArea {
+    display: block;
+  }
+  #printArea img {
+    display: block;
+    width: 100%;
+    page-break-after: always;
+    break-after: page;
+  }
+}
+
+.ann .hover {
+  fill: color-mix(in srgb, var(--space) 14%, transparent);
+  stroke: var(--space);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+#scroll[data-tool="edittext"].annotating svg.ann {
+  cursor: text;
+}
+
+#scroll[data-tool="editimage"].annotating svg.ann {
+  cursor: pointer;
+}
+
+#annbar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: grid;
+  gap: 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+}
+.ann-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.ann-row .sep {
+  margin: 0 4px;
+  height: 22px;
+}
+.ann-row .grow {
+  flex: 1 1 16px;
+  min-width: 8px;
+}
+.props-row {
+  min-height: 42px;
+  padding: 6px 12px;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.grp-label {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0 6px 0 2px;
+}
+.pgrp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pgrp .grp-label {
+  padding: 0;
+}
+.tl {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  flex: none;
+}
+.tl:hover:not(:disabled) {
+  background: var(--hover);
+}
+.tl:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.tl.on {
+  background: color-mix(in srgb, var(--space) 28%, transparent);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--space) 55%, transparent);
+}
+[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ann-hint {
+  font-size: 12px;
+}
+.font-pick {
+  max-width: 150px;
+}
+.ib.sty {
+  width: 28px;
+  padding: 0;
+}
+.ib.sty.on {
+  background: color-mix(in srgb, var(--space) 28%, transparent);
+}

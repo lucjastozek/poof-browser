@@ -1,0 +1,197 @@
+/* PDF viewer: fillable forms and the extract-pages panel. */
+
+/* ---------- fillable forms ---------- */
+.forms {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.fw {
+  position: absolute;
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+.fw > input:not([type="checkbox"]):not([type="radio"]),
+.fw > textarea,
+.fw > select {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 3px;
+  border: 1px solid color-mix(in srgb, #3b6fd4 45%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, #4d8dff 13%, #fff);
+  color: #14213d;
+  font-family: Arimo, Helvetica, Arial, sans-serif;
+  outline: none;
+  transition:
+    box-shadow 0.12s,
+    background 0.12s;
+}
+.fw > textarea {
+  padding: 2px 3px;
+  resize: none;
+  line-height: 1.2;
+}
+.fw > input:disabled,
+.fw > textarea:disabled,
+.fw > select:disabled {
+  background: color-mix(in srgb, #888 12%, #fff);
+}
+.fw > input[type="checkbox"],
+.fw > input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1.5px solid #3b6fd4;
+  background: color-mix(in srgb, #4d8dff 13%, #fff);
+  cursor: pointer;
+  outline: none;
+}
+.fw > input[type="checkbox"] {
+  border-radius: 2px;
+}
+.fw > input[type="radio"] {
+  border-radius: 50%;
+}
+.fw > input[type="checkbox"]:checked {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12.5l5 5L20 6.5' fill='none' stroke='%2314213d' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      center / 82% no-repeat,
+    color-mix(in srgb, #4d8dff 13%, #fff);
+}
+.fw > input[type="radio"]:checked {
+  background:
+    radial-gradient(circle, #14213d 0 38%, transparent 42%),
+    color-mix(in srgb, #4d8dff 13%, #fff);
+}
+.fw > :focus-visible,
+.fw > :focus {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--space, #1c7ed6);
+  background-color: #fff;
+}
+/* Required and still empty: a red edge and a star in the corner. */
+.fw.req.empty > input,
+.fw.req.empty > textarea,
+.fw.req.empty > select {
+  border-color: #d92d3a;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #d92d3a 55%, transparent);
+}
+.fw.req.empty::after {
+  content: "*";
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  z-index: 1;
+  color: #d92d3a;
+  font:
+    700 15px/1 Arimo,
+    Arial,
+    sans-serif;
+  pointer-events: none;
+}
+#scroll.dark-pages .fw > input:not([type="checkbox"]):not([type="radio"]),
+#scroll.dark-pages .fw > textarea,
+#scroll.dark-pages .fw > select {
+  background: color-mix(in srgb, #4d8dff 22%, #1b2233);
+  color: #e8eefc;
+  border-color: color-mix(in srgb, #8fb4ff 55%, transparent);
+}
+#scroll.annotating .forms,
+#scroll.annotating .fw {
+  pointer-events: none;
+}
+.formbar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  white-space: nowrap;
+  animation: rise-in 0.2s var(--ease);
+}
+.formbar[hidden] {
+  display: none;
+}
+.fb-sum {
+  color: var(--ink-2);
+}
+.fb-req {
+  color: var(--ink-3);
+}
+.fb-req.warn {
+  color: #d92d3a;
+  font-weight: 600;
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+/* Side panel: extract pages */
+.side-foot {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+.side-foot[hidden] {
+  display: none;
+}
+.side-foot .field {
+  min-width: 0;
+  flex: 1;
+}
+.thumb.picked .thumb-img {
+  box-shadow: 0 0 0 3px var(--space, #1c7ed6);
+}
+.thumb.picked .thumb-n {
+  background: var(--space, #1c7ed6);
+  color: #fff;
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.toast.has-action {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.toast-action {
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--accent-ink) 20%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast-action:hover {
+  background: color-mix(in srgb, var(--accent-ink) 32%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .formbar {
+    animation: none;
+  }
+}

@@ -46,32 +46,6 @@ pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, _scale: f64) -> R
     Ok(())
 }
 
-/// In device mode the page WebView overlaps the DevTools WebView and must stay on top.
-#[cfg(windows)]
-pub(super) fn raise_webview(wv: &WebView) {
-    use windows::Win32::{
-        Foundation::HWND,
-        UI::WindowsAndMessaging::{
-            SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
-        },
-    };
-
-    let mut hwnd = HWND::default();
-    unsafe {
-        if wv.controller().ParentWindow(&mut hwnd).is_ok() && !hwnd.0.is_null() {
-            let _ = SetWindowPos(
-                hwnd,
-                Some(HWND_TOP),
-                0,
-                0,
-                0,
-                0,
-                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOSIZE,
-            );
-        }
-    }
-}
-
 #[cfg(windows)]
 pub(super) fn apply_webview_radius(
     wv: &WebView,

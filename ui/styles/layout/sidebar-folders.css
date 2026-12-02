@@ -30,7 +30,6 @@
 .folder-head:hover,
 .folder-head:focus-visible {
   background: var(--hover);
-  outline: none;
 }
 .folder-head:focus-visible {
   box-shadow: inset 0 0 0 1.5px var(--focus);
@@ -193,7 +192,6 @@
 .live-item:focus-visible {
   background: var(--hover);
   color: var(--ink);
-  outline: none;
 }
 .live-item:focus-visible {
   box-shadow: inset 0 0 0 1px var(--space);

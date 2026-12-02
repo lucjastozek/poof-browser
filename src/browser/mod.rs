@@ -27,14 +27,11 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     cell::{Cell, RefCell},
-    collections::{hash_map::DefaultHasher, BTreeMap, HashMap, HashSet},
+    collections::{hash_map::DefaultHasher, HashMap, HashSet},
     fs,
     hash::{Hash, Hasher},
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc,
-    },
+    sync::Arc,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tao::{
@@ -63,7 +60,6 @@ mod dev_space;
 mod dev_watch;
 mod device;
 mod devtools;
-mod devtools_icons;
 mod display;
 mod download_hooks;
 mod downloads;
@@ -83,7 +79,9 @@ mod live_folders;
 mod maintenance;
 mod messages;
 mod mini;
+mod page_background;
 mod page_messages;
+mod page_shortcuts;
 mod passwords;
 mod pdf_viewer;
 mod persistence;
@@ -102,6 +100,7 @@ mod site_overrides;
 mod spaces;
 mod split;
 mod switcher;
+mod tab_close;
 mod tab_options;
 mod tabs;
 mod types;
@@ -115,7 +114,6 @@ use cdp::*;
 use constants::*;
 use dev_watch::DevWatcher;
 use devtools::*;
-use devtools_icons::*;
 use display::*;
 use download_hooks::*;
 use downloads::Lingering;
@@ -170,26 +168,13 @@ pub struct Browser {
     devtools_open: bool,
     devtools: Option<WebView>,
     devtools_tab: Option<String>,
-    /// The browser's icon set (DevTools icon name -> SVG data URI), sanitized.
-    devtools_icons: BTreeMap<String, String>,
-    /// Bumped whenever `devtools_icons` changes; 0 = no icons received yet.
-    devtools_icons_version: u64,
-    /// The current DevTools frontend has applied the current icon version.
-    devtools_icons_applied: bool,
-    /// Unmatched DevTools icon names already logged.
-    devtools_icon_misses: HashSet<String>,
-    /// DevTools device mode is on: the frontend covers the whole content area and the page
-    /// WebView is placed over the emulated screen.
-    responsive_mode: bool,
+    /// The panel's connection to the inspected page's DevTools protocol.
+    devtools_session: Option<DevToolsSession>,
+    /// Protocol events waiting for the panel; shared with the page's event handlers.
+    devtools_events: Arc<DevToolsQueue>,
     /// Device mode: the emulated page size in CSS pixels (`device.rs`); `None` = off.
     device: Option<[f64; 2]>,
     device_chrome_shown: Cell<bool>,
-    responsive_bounds: Option<[f64; 4]>,
-    /// The poll thread only ticks while this is set (and is parked otherwise).
-    devtools_polling: Arc<AtomicBool>,
-    poll_thread: std::thread::Thread,
-    /// Start time (ms) of the poll in flight, 0 when idle.
-    poll_busy: Arc<AtomicU64>,
     chrome_shown: Cell<bool>,
     /// Hash of the last state pushed to the sidebar; identical states are not re-sent.
     last_state_hash: Cell<u64>,
@@ -293,10 +278,6 @@ impl Browser {
 
         let tabs = p.saved.iter().map(Tab::from_saved).collect();
 
-        // Only ticks while DevTools is open (see `relayout`); parked (zero wakeups) otherwise.
-        let devtools_polling = Arc::new(AtomicBool::new(false));
-        let poll_thread = spawn_devtools_poll(proxy.clone(), Arc::clone(&devtools_polling));
-
         let history = load_history(&root.join("history.json"));
         let downloads = load_downloads(&root.join("downloads.json"));
         let initial_active = if p.restore_tabs {
@@ -332,22 +313,17 @@ impl Browser {
             devtools_open: false,
             devtools: None,
             devtools_tab: None,
-            devtools_icons: default_devtools_icons(),
-            devtools_icons_version: 1,
-            devtools_icons_applied: false,
-            devtools_icon_misses: HashSet::new(),
-            responsive_mode: false,
+            devtools_session: None,
+            devtools_events: Arc::default(),
             device: None,
             device_chrome_shown: Cell::new(false),
-            responsive_bounds: None,
-            devtools_polling,
-            poll_thread,
-            poll_busy: Arc::new(AtomicU64::new(0)),
             chrome_shown: Cell::new(false),
             last_state_hash: Cell::new(0),
             sugg_cache: RefCell::new(None),
             save_dirty: false,
-            last_save: Instant::now() - SAVE_MIN_INTERVAL,
+            last_save: Instant::now()
+                .checked_sub(SAVE_MIN_INTERVAL)
+                .unwrap_or_else(Instant::now),
             crashes: HashMap::new(),
             history,
             history_dirty: false,
@@ -375,7 +351,11 @@ impl Browser {
             sleep_hold: HashSet::new(),
             sleep_snaps: HashMap::new(),
             low_mem: HashSet::new(),
-            last_push: Cell::new(Instant::now() - STATE_MIN_INTERVAL),
+            last_push: Cell::new(
+                Instant::now()
+                    .checked_sub(STATE_MIN_INTERVAL)
+                    .unwrap_or_else(Instant::now),
+            ),
             switching_space: Cell::new(false),
             state_dirty: Cell::new(false),
             pending_update: None,

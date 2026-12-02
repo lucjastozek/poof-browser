@@ -66,7 +66,7 @@ fn write_verified(update: &Update, partial: &Path) -> Result<()> {
         .get(&update.url)
         .call()
         .map_err(|e| anyhow!("installer download failed: {e}"))?;
-    let mut reader = response.into_reader().take(update.size + 1);
+    let mut reader = response.into_reader().take(update.size.saturating_add(1));
     let mut file = File::create(partial)?;
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
@@ -108,7 +108,7 @@ fn installer_matches(path: &Path, update: &Update) -> bool {
     let Ok(file) = File::open(path) else {
         return false;
     };
-    let mut reader = file.take(update.size + 1);
+    let mut reader = file.take(update.size.saturating_add(1));
     let mut hasher = Sha256::new();
     let mut buffer = [0u8; 64 * 1024];
     let mut total = 0u64;

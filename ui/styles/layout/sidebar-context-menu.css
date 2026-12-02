@@ -39,7 +39,6 @@
 .folder-context-item:hover,
 .folder-context-item:focus-visible {
   background: var(--pressed);
-  outline: none;
 }
 .folder-context-item.danger {
   color: var(--danger);

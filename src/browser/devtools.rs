@@ -1,108 +1,23 @@
-//! The DevTools panel: attaching to the page, the frontend URL and the layout state it reports.
+//! The Developer Tools panel: opening and closing it, and what it needs from the browser.
+//!
+//! The panel is our own page (`ui/devtools/`). It talks to the inspected page through the page's
+//! DevTools protocol: calls go out through `bridge`, events come back through `protocol::DevToolsQueue`.
+//! The header strip and resize handle around it are drawn by the sidebar (`sync_devtools_chrome`).
 
 use super::*;
 
+mod bridge;
+mod panel;
+mod protocol;
+
+pub(super) use bridge::Session as DevToolsSession;
 #[cfg(windows)]
-pub(super) fn devtools_target_id(webview: &WebView) -> Result<String> {
-    use std::sync::Mutex;
-    use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
-    use windows::core::w;
-
-    let core = unsafe { webview.controller().CoreWebView2()? };
-    let result = Arc::new(Mutex::new(None));
-    let result_slot = Arc::clone(&result);
-    CallDevToolsProtocolMethodCompletedHandler::wait_for_async_operation(
-        Box::new(move |handler| unsafe {
-            core.CallDevToolsProtocolMethod(w!("Target.getTargetInfo"), w!("{}"), &handler)?;
-            Ok(())
-        }),
-        Box::new(move |status, value| {
-            status?;
-            if let Ok(mut slot) = result_slot.lock() {
-                *slot = Some(value);
-            }
-            Ok(())
-        }),
-    )?;
-    let raw = result
-        .lock()
-        .map_err(|_| anyhow::anyhow!("DevTools target result lock poisoned"))?
-        .take()
-        .ok_or_else(|| anyhow::anyhow!("WebView2 returned no DevTools target"))?;
-    let parsed: Value = serde_json::from_str(&raw)?;
-    parsed["targetInfo"]["targetId"]
-        .as_str()
-        .map(str::to_owned)
-        .ok_or_else(|| anyhow::anyhow!("WebView2 returned an invalid DevTools target ID"))
-}
-
-#[cfg(windows)]
-pub(super) fn devtools_frontend_url(port: u16, target_id: &str) -> Result<String> {
-    if port == 0
-        || target_id.is_empty()
-        || !target_id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
-        anyhow::bail!("invalid WebView2 DevTools endpoint");
-    }
-
-    // WebView2 ships the real frontend behind its privileged devtools:// scheme.
-    Ok(format!(
-        "devtools://devtools/bundled/inspector.html?can_dock=true&ws=127.0.0.1:{port}/devtools/page/{target_id}"
-    ))
-}
-
-#[cfg(windows)]
-pub(super) fn resolve_devtools_frontend(profile_dir: &Path, target_id: &str) -> Result<String> {
-    let port_file = [
-        profile_dir.join("EBWebView").join("DevToolsActivePort"),
-        profile_dir.join("DevToolsActivePort"),
-    ];
-    for _ in 0..100 {
-        for path in &port_file {
-            let Ok(contents) = fs::read_to_string(path) else {
-                continue;
-            };
-            let Some(port) = contents
-                .lines()
-                .next()
-                .and_then(|line| line.trim().parse::<u16>().ok())
-            else {
-                continue;
-            };
-            if let Ok(url) = devtools_frontend_url(port, target_id) {
-                return Ok(url);
-            }
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    anyhow::bail!("WebView2 DevTools endpoint did not become ready for the active tab")
-}
-
-/// Spawns the DevTools poll thread. It sleeps (parked, zero wakeups) until `active` is set, then
-/// asks the main loop for a poll every 40 ms. Returns the handle used to wake it.
-pub(super) fn spawn_devtools_poll(
-    proxy: EventLoopProxy<UserEvent>,
-    active: Arc<AtomicBool>,
-) -> std::thread::Thread {
-    let handle = std::thread::spawn(move || loop {
-        while !active.load(Ordering::Relaxed) {
-            std::thread::park();
-        }
-        std::thread::sleep(Duration::from_millis(40));
-        let ev = UserEvent::Page {
-            tab: String::new(),
-            body: r#"{"t":"devtools_tick"}"#.to_string(),
-        };
-        if proxy.send_event(ev).is_err() {
-            break;
-        }
-    });
-    handle.thread().clone()
-}
+use panel::panel_html;
+use panel::{PanelMessage, PANEL_MESSAGE_MAX};
+pub(super) use protocol::DevToolsQueue;
 
 impl Browser {
+    /// F12: opens or closes the docked panel. It is refused while a split view is open.
     pub(super) fn toggle_devtools(&mut self) -> Result<()> {
         if !self.devtools_open && self.split.is_some() {
             self.toast("Close split view to use Developer Tools.");
@@ -113,8 +28,6 @@ impl Browser {
             return Ok(());
         }
         self.devtools_open = true;
-        self.responsive_mode = false;
-        self.responsive_bounds = None;
         self.relayout();
         if let Err(error) = self.attach_devtools() {
             self.close_devtools();
@@ -123,13 +36,13 @@ impl Browser {
         Ok(())
     }
 
-    /// Closes the panel and drops the frontend WebView (freeing its memory); dropping its
-    /// connection to the page also removes any device-mode emulation from the page.
+    /// Closes the panel and drops its WebView (freeing its memory) and its protocol connection,
+    /// which also switches off what the panel turned on in the page.
     pub(super) fn close_devtools(&mut self) {
         self.devtools_open = false;
         self.devtools_tab = None;
-        self.responsive_mode = false;
-        self.responsive_bounds = None;
+        self.devtools_session = None;
+        self.devtools_events.clear();
         if let Some(devtools) = self.devtools.take() {
             let _ = devtools.set_visible(false);
             drop(devtools);
@@ -140,6 +53,7 @@ impl Browser {
         }
     }
 
+    /// Connects the panel to the visible tab, or just relayouts if it already shows that tab.
     pub(super) fn attach_devtools(&mut self) -> Result<()> {
         let Some(tab_id) = self.visible.clone() else {
             self.close_devtools();
@@ -152,38 +66,48 @@ impl Browser {
         }
         #[cfg(windows)]
         {
-            let Some(tab) = self.tabs.iter().find(|tab| tab.id == tab_id) else {
-                self.close_devtools();
-                return Ok(());
-            };
-            let profile_id = tab.profile_id.clone();
-            let target = tab.webview.as_ref().map(devtools_target_id);
-            let target_id = match target {
+            let started = self
+                .tabs
+                .iter()
+                .find(|tab| tab.id == tab_id)
+                .and_then(|tab| tab.webview.as_ref())
+                .map(|wv| {
+                    DevToolsSession::start(
+                        wv,
+                        Arc::clone(&self.devtools_events),
+                        self.proxy.clone(),
+                    )
+                });
+            let session = match started {
                 None => {
                     self.close_devtools();
                     return Ok(());
                 }
                 Some(Err(error)) => {
                     self.close_devtools();
-                    self.toast(&format!(
-                        "Could not identify the active DevTools target: {error}"
-                    ));
+                    self.toast(&format!("Developer Tools could not attach: {error}"));
                     return Ok(());
                 }
-                Some(Ok(target_id)) => target_id,
+                Some(Ok(session)) => session,
             };
-            let profile_dir = self.root.join("profiles").join(&profile_id);
-            let proxy = self.proxy.clone();
-            std::thread::spawn(move || {
-                let event = match resolve_devtools_frontend(&profile_dir, &target_id) {
-                    Ok(url) => UserEvent::DevToolsReady { tab: tab_id, url },
-                    Err(error) => UserEvent::DevToolsFailed {
-                        tab: tab_id,
-                        message: format!("Developer Tools could not attach: {error}"),
-                    },
-                };
-                let _ = proxy.send_event(event);
-            });
+            self.devtools_events.clear();
+            // The old connection (another tab) switches itself off as it is replaced.
+            self.devtools_session = Some(session);
+            if self.devtools.is_some() {
+                self.devtools_run("window.__devtools&&window.__devtools.reset()");
+            } else if let Err(error) = self.open_devtools_view(&tab_id) {
+                self.close_devtools();
+                self.toast(&format!("Could not open Developer Tools: {error}"));
+                return Ok(());
+            }
+            self.devtools_tab = Some(tab_id);
+            self.push_devtools_config();
+            self.relayout();
+            if !self.overlay && !self.fullscreen {
+                if let Some(devtools) = self.devtools.as_ref() {
+                    let _ = devtools.focus();
+                }
+            }
         }
         #[cfg(not(windows))]
         {
@@ -193,172 +117,107 @@ impl Browser {
         Ok(())
     }
 
-    pub(super) fn open_devtools_view(&mut self, tab: &str, url: &str) -> Result<()> {
-        // A fresh (or reloaded) frontend has none of our styles or icons yet.
-        self.devtools_icons_applied = false;
-        if let Some(devtools) = self.devtools.as_ref() {
-            devtools.load_url(url)?;
-            return Ok(());
-        }
+    /// Creates the panel's WebView with its page.
+    #[cfg(windows)]
+    fn open_devtools_view(&mut self, tab: &str) -> Result<()> {
         let layout = self.layout();
-        let proxy = self.proxy.clone();
-        // No init script and no IPC: everything is driven from the native side
-        // (see `DEVTOOLS_SYNC_JS`).
+        let message_proxy = self.proxy.clone();
+        let link_proxy = self.proxy.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut self.ui_ctx)
             .with_bounds(layout.tools.unwrap_or(layout.page))
             .with_visible(false)
             .with_devtools(false)
-            .with_url(url)
-            // Any navigation away from the frontend is refused so web content can never load
-            // into this WebView.
+            .with_html(panel_html())
+            .with_ipc_handler(move |req| {
+                let _ = message_proxy.send_event(UserEvent::DevToolsPanel {
+                    body: req.into_body(),
+                });
+            })
+            // Only the panel's own page may load here, so page content can never take over a
+            // WebView that can run code in the inspected page.
             .with_navigation_handler(|target| {
-                target.starts_with("devtools://devtools/") || target == "about:blank"
+                target.starts_with("about:blank") || target.starts_with("data:text/html")
             })
             .with_new_window_req_handler(move |url, _features| {
-                let _ = proxy.send_event(UserEvent::OpenTab { url });
+                let _ = link_proxy.send_event(UserEvent::OpenTab { url });
                 NewWindowResponse::Deny
             });
         // This WebView shares the sidebar's user-data folder (`ui_ctx`). WebView2 refuses to
         // create a second environment for one folder with different browser arguments, so it
-        // must use exactly the sidebar's list or the frontend never loads (empty panel).
-        #[cfg(windows)]
+        // must use exactly the sidebar's list or the page never loads (empty panel).
         let builder = {
             use wry::WebViewBuilderExtWindows;
             builder.with_additional_browser_args(WEBVIEW2_UI_ARGS)
         };
         let devtools = builder.build_as_child(&self.window)?;
-        #[cfg(windows)]
         register_browser_shortcuts(&devtools, self.proxy.clone(), tab.to_string());
-        #[cfg(not(windows))]
-        let _ = tab;
         self.devtools = Some(devtools);
         Ok(())
     }
 
-    pub(super) fn show_devtools(&mut self, tab: &str, url: &str) {
-        if !self.devtools_open || self.visible.as_deref() != Some(tab) {
-            return;
-        }
-        if self.devtools_tab.as_deref() == Some(tab) && self.devtools.is_some() {
-            self.relayout();
-            return;
-        }
-        match self.open_devtools_view(tab, url) {
-            Ok(()) => {
-                self.devtools_tab = Some(tab.to_string());
-                self.relayout();
-                if !self.overlay && !self.fullscreen {
-                    if let Some(devtools) = self.devtools.as_ref() {
-                        let _ = devtools.focus();
-                    }
-                }
-            }
-            Err(error) => {
-                self.close_devtools();
-                self.toast(&format!("Could not open Developer Tools: {error}"));
-            }
+    /// Runs a script in the panel's page, if it is open.
+    fn devtools_run(&self, script: &str) {
+        if let Some(devtools) = self.devtools.as_ref() {
+            let _ = devtools.evaluate_script(script);
         }
     }
 
-    pub(super) fn devtools_sync_call(&self) -> String {
-        let [_, _, width, height] = self.responsive_tools_box();
+    /// Tells the panel the theme and the current space's accent colour, so it matches the sidebar.
+    pub(super) fn push_devtools_config(&self) {
+        if self.devtools.is_none() {
+            return;
+        }
         let dark = match self.p.theme.as_str() {
             "dark" => true,
             "light" => false,
             _ => self.window.theme() == Theme::Dark,
         };
-        // The frontend rebuilds the ui/styles/foundation/theme.css token formulas from these values. The (large)
-        // icon set is only included until the frontend reports that it has applied it.
-        let mut cfg = json!({
-            "position": self.p.devtools_position,
-            "size": self.devtools_size(),
-            "width": width.round(),
-            "height": height.round(),
-            "dark": dark,
-            "accent": self.cur_space().color,
-            "icons_key": self.devtools_icons_version,
-            "icon_px": DEVTOOLS_ICON_PX,
-        });
-        if self.devtools_icons_version != 0 && !self.devtools_icons_applied {
-            cfg["icons"] = json!(self.devtools_icons);
-        }
-        call_script(DEVTOOLS_SYNC_JS, cfg)
+        let config = json!({ "dark": dark, "accent": self.cur_space().color });
+        self.devtools_run(&format!(
+            "window.__devtools&&window.__devtools.config({config})"
+        ));
     }
 
-    /// Asks the frontend for its state and enforces the layout.
-    pub(super) fn poll_devtools(&self) {
-        if !self.devtools_open || self.fullscreen || self.overlay {
+    /// A message from the panel's page.
+    pub(super) fn on_devtools_panel(&mut self, body: &str) {
+        if body.len() > PANEL_MESSAGE_MAX || self.devtools.is_none() {
             return;
         }
-        if self.devtools_tab.is_none() || self.devtools_tab != self.visible {
-            return;
-        }
-        let Some(devtools) = self.devtools.as_ref() else {
-            return;
-        };
-
-        // One poll in flight at a time (with a timeout in case a callback never arrives).
-        let now = now_ms();
-        let started = self.poll_busy.load(Ordering::Acquire);
-        if started != 0 && now.saturating_sub(started) < 1500 {
-            return;
-        }
-        self.poll_busy.store(now, Ordering::Release);
-
-        let busy = Arc::clone(&self.poll_busy);
-        let proxy = self.proxy.clone();
-        let queued =
-            devtools.evaluate_script_with_callback(&self.devtools_sync_call(), move |result| {
-                busy.store(0, Ordering::Release);
-                let payload = if result.trim().is_empty() {
-                    "null"
-                } else {
-                    result.as_str()
-                };
-                let body = format!(r#"{{"t":"devtools_state","s":{payload}}}"#);
-                let _ = proxy.send_event(UserEvent::Page {
-                    tab: String::new(),
-                    body,
-                });
-            });
-        if queued.is_err() {
-            self.poll_busy.store(0, Ordering::Release);
-        }
-    }
-
-    pub(super) fn apply_devtools_report(&mut self, mut report: DevToolsReport) {
-        if let Some(target) = report.open.take() {
-            self.open_in_editor(target);
-        }
-        if !self.devtools_open
-            || self.fullscreen
-            || self.devtools_tab.is_none()
-            || self.devtools_tab != self.visible
-        {
-            return;
-        }
-        if report.ready && report.icons_key == self.devtools_icons_version {
-            self.devtools_icons_applied = true;
-        }
-        for name in report.icon_misses.iter().take(60) {
-            if self.devtools_icon_misses.insert(clip(name, 60)) {
-                log::info!("DevTools icon without a browser equivalent: {name}");
+        match serde_json::from_str::<PanelMessage>(body) {
+            Ok(PanelMessage::Ready) => self.push_devtools_config(),
+            Ok(PanelMessage::Open { u, l, c }) => self.open_in_editor(EditorTarget { u, l, c }),
+            Ok(PanelMessage::Cdp { id, method, params }) => {
+                self.devtools_call(id, &method, &params)
             }
+            Err(error) => log::warn!("unreadable DevTools panel message: {error}"),
         }
-        let responsive = report.ready && report.responsive;
-        // The emulated-screen bounds belong to the previous layout until the frontend has been
-        // resized to the WebView size native code asked for.
-        let [_, _, w, h] = self.responsive_tools_box();
-        let in_sync = (report.iw - w).abs() <= 4.0 && (report.ih - h).abs() <= 4.0;
-        let bounds = if responsive && in_sync {
-            report.bounds.filter(|b| b[2] >= 1.0 && b[3] >= 1.0)
+    }
+
+    fn devtools_call(&mut self, id: u64, method: &str, params: &Value) {
+        let refused = if !protocol::is_allowed(method) {
+            Some("That protocol call is not allowed")
+        } else if self.devtools_session.is_none() {
+            Some("DevTools is not attached to a page")
         } else {
             None
         };
-        if responsive != self.responsive_mode || bounds != self.responsive_bounds {
-            self.responsive_mode = responsive;
-            self.responsive_bounds = bounds;
-            self.relayout();
+        if let Some(why) = refused {
+            self.devtools_reply(id, &protocol::error_reply(why));
+        } else if let Some(session) = self.devtools_session.as_ref() {
+            session.call(id, method, params, &self.proxy);
+        }
+    }
+
+    /// Hands a protocol answer to the panel.
+    pub(super) fn devtools_reply(&self, id: u64, reply: &str) {
+        self.devtools_run(&protocol::reply_script(id, reply));
+    }
+
+    /// Hands everything the page reported since the last time to the panel in one message.
+    pub(super) fn devtools_flush_events(&self) {
+        let batch = self.devtools_events.take();
+        if !batch.is_empty() && self.devtools_session.is_some() {
+            self.devtools_run(&protocol::events_script(&batch));
         }
     }
 
@@ -382,17 +241,5 @@ impl Browser {
         let _ = self
             .sidebar
             .evaluate_script(&call_script(DEVTOOLS_CHROME_JS, arg));
-    }
-
-    /// Merges the sidebar's own icons over the bundled defaults for the DevTools frontend.
-    pub(super) fn set_devtools_icons(&mut self, icons: HashMap<String, String>) {
-        // The sidebar's own icons win over the bundled Mingcute defaults.
-        let mut merged = default_devtools_icons();
-        merged.extend(clean_icons(icons));
-        if merged != self.devtools_icons {
-            self.devtools_icons = merged;
-            self.devtools_icons_version += 1;
-            self.devtools_icons_applied = false;
-        }
     }
 }

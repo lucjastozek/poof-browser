@@ -3,6 +3,8 @@
 use super::*;
 
 impl Browser {
+    /// Handles every event posted to the event loop: UI commands, page messages, background
+    /// results.
     pub fn on_user_event(&mut self, ev: UserEvent) {
         match ev {
             UserEvent::CloseWindow => {}
@@ -15,13 +17,10 @@ impl Browser {
                 self.popups.remove(&window);
             }
             UserEvent::PopupTitle { window, title } => self.set_popup_title(window, &title),
-            UserEvent::DevToolsReady { tab, url } => self.show_devtools(&tab, &url),
-            UserEvent::DevToolsFailed { tab, message } => {
-                if self.devtools_open && self.visible.as_deref() == Some(tab.as_str()) {
-                    self.close_devtools();
-                    self.toast(&message);
-                }
-            }
+            UserEvent::Shortcut { tab, command } => self.on_shortcut(&tab, &command),
+            UserEvent::DevToolsPanel { body } => self.on_devtools_panel(&body),
+            UserEvent::DevToolsReply { id, reply } => self.devtools_reply(id, &reply),
+            UserEvent::DevToolsEvents => self.devtools_flush_events(),
             UserEvent::TabCrashed { tab, browser } => {
                 self.recover_tab(&tab, browser);
                 self.push_state();
@@ -123,6 +122,8 @@ impl Browser {
         }
     }
 
+    /// Parses one sidebar message into a `Cmd` and runs it. A bad message is logged and
+    /// ignored.
     pub(super) fn handle_ui(&mut self, raw: &str) {
         match serde_json::from_str::<Cmd>(raw) {
             Ok(cmd) => {

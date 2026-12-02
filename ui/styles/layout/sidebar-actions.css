@@ -1,0 +1,128 @@
+/* Sidebar rows: hover actions, rename field and touch screens. */
+
+/* Row actions overlay the title's tail instead of pushing it, so hovering never shifts text. */
+.acts {
+  position: absolute;
+  right: 4px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+.row:hover .acts,
+.row:focus-within .acts {
+  opacity: 1;
+  pointer-events: auto;
+}
+.row-rename {
+  min-width: 0;
+  flex: 1;
+  height: 25px;
+  padding: 2px 6px;
+  border: 1px solid var(--space);
+  border-radius: var(--r-sm);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 28%, transparent);
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+/* While a name is being typed the row's hover actions would cover the field. */
+.row:has(.row-rename) .acts {
+  opacity: 0;
+  pointer-events: none;
+}
+.awake-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--space);
+}
+.row:hover .ttl,
+.row:focus-within .ttl {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - var(--acts-w) - 6px),
+    transparent calc(100% - var(--acts-w) + 8px)
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 calc(100% - var(--acts-w) - 6px),
+    transparent calc(100% - var(--acts-w) + 8px)
+  );
+}
+.acts .ib {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+.acts .ib:hover {
+  background: var(--pressed);
+}
+.acts .ib svg {
+  width: 14px;
+  height: 14px;
+}
+.newtab {
+  color: var(--ink-2);
+}
+.newtab .ico {
+  background: transparent;
+}
+.newtab:hover {
+  color: var(--ink);
+}
+
+/* Touch screens have no hover: keep the hover-only controls reachable, and make handles easier to hit. */
+@media (hover: none) {
+  .row .acts {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .row .ttl {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - var(--acts-w) - 6px),
+      transparent calc(100% - var(--acts-w) + 8px)
+    );
+    mask-image: linear-gradient(
+      90deg,
+      #000 calc(100% - var(--acts-w) - 6px),
+      transparent calc(100% - var(--acts-w) + 8px)
+    );
+  }
+  .hdr .pen {
+    opacity: 1;
+  }
+  .folder-head .folder-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (pointer: coarse) {
+  #side-resize {
+    width: 18px;
+    right: -9px;
+  }
+  .acts .ib,
+  .folder-actions .ib {
+    width: 32px;
+    height: 32px;
+  }
+  .row {
+    height: 40px;
+    --acts-w: 100px;
+  }
+  /* Rows scroll vertically; dragging starts after a long press (see drag-reorder.js). */
+  .row,
+  .folder-head,
+  .sp {
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

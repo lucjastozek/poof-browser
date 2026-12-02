@@ -1,0 +1,238 @@
+/* DevTools panel: shell, tabs, toolbars and the parts every tab shares.
+   Colours come from styles/foundation/theme.css. */
+:root {
+  --dt-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --dt-row: 20px;
+  --dt-indent: 14px;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--chrome);
+  color: var(--ink);
+  font: 12px/1.4 var(--f-text);
+  overflow: hidden;
+}
+#dt-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.dt-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px 0;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.dt-tab {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dt-tab:hover {
+  background: var(--hover);
+}
+.dt-tab.on {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--space);
+}
+.dt-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.dt-pane[hidden] {
+  display: none;
+}
+.dt-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  flex-wrap: wrap;
+}
+.dt-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dt-icon-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dt-icon-btn.on {
+  background: color-mix(in srgb, var(--space) 22%, transparent);
+  color: var(--space);
+}
+.dt-filter {
+  flex: 1 1 120px;
+  min-width: 90px;
+  max-width: 320px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+.dt-filter:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+.dt-filter[hidden] {
+  display: none;
+}
+.dt-dim {
+  color: var(--ink-3);
+}
+.dt-err {
+  color: var(--syn-err);
+}
+.dt-empty {
+  padding: 12px;
+  color: var(--ink-3);
+}
+.dt-banner {
+  padding: 6px 10px;
+  background: var(--syn-warn-bg);
+  color: var(--syn-warn);
+  flex: none;
+}
+.dt-link,
+.dt-src {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--space);
+  cursor: pointer;
+  text-decoration: none;
+  font: inherit;
+}
+.dt-link:hover,
+.dt-src:hover {
+  text-decoration: underline;
+}
+.dt-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.dt-btn {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.dt-btn:hover {
+  background: var(--hover);
+}
+.dt-btn.primary {
+  border-color: transparent;
+  background: var(--space);
+  color: var(--accent-ink);
+}
+.dt-menu {
+  position: fixed;
+  z-index: 20;
+  min-width: 190px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+.dt-menu-item {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.dt-menu-item:hover:not(:disabled),
+.dt-menu-item:focus-visible {
+  background: var(--hover);
+}
+.dt-menu-item:disabled {
+  color: var(--ink-3);
+  cursor: default;
+}
+.dt-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+.dt-modal-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 92vw);
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.dt-modal-title {
+  font-weight: 600;
+}
+.dt-modal-field {
+  width: 100%;
+  min-height: 28px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: 12px/1.4 var(--dt-mono);
+}
+textarea.dt-modal-field {
+  min-height: 180px;
+  resize: vertical;
+}
+.dt-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dt-inline {
+  padding: 0 2px;
+  border: 1px solid var(--space);
+  border-radius: 3px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}

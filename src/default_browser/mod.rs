@@ -11,6 +11,7 @@
 
 #[cfg(any(target_os = "linux", test))]
 mod desktop_entry;
+#[cfg(any(windows, test))]
 mod registry_text;
 
 #[cfg(target_os = "linux")]

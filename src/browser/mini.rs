@@ -334,8 +334,7 @@ impl Browser {
         #[cfg(windows)]
         let page_builder = {
             use wry::WebViewBuilderExtWindows;
-            // Same options as the tabs of this profile: WebView2 refuses (or silently fails to
-            // show) a second WebView on one data folder with different environment options.
+            // Same environment options as in `build_mini`.
             page_builder
                 .with_browser_extensions_enabled(true)
                 .with_additional_browser_args(WEBVIEW2_BROWSER_ARGS)

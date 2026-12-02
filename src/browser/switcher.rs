@@ -29,6 +29,9 @@ impl Browser {
     pub(super) fn switcher_step(&mut self, dir: i32) -> Result<()> {
         if let Some(sw) = self.switcher.as_mut() {
             let n = sw.ids.len() as i32;
+            if n == 0 {
+                return Ok(());
+            }
             sw.index = (sw.index as i32 + dir).rem_euclid(n) as usize;
             let i = sw.index;
             let _ = self.sidebar.evaluate_script(&format!(

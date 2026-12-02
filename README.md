@@ -83,6 +83,8 @@ Both are off until turned on in settings.
 ## Developer tools
 
 - **F12** or **Ctrl+Shift+I** opens DevTools docked beside the page. It can be docked left, right, top or bottom, and its width is saved.
+- **Elements**: the live DOM tree (edit attributes and text, delete, edit as HTML, force `:hover` and friends), pick an element on the page (**Ctrl+Shift+C**), search by text, selector or XPath, and for the selected element its Styles (switch rules off, edit and add properties), Computed values and box model.
+- **Console**: messages from the page with filters, repeat counts and clickable source links; run code in the page (history with up and down, Tab completion, `$0` is the selected element); objects open into their properties.
 - **Device mode** resizes the page itself, so media queries and `100vw` behave as on a real screen.
 - The one-click developer layouts (in the sidebar's developer space) set up common arrangements.
 
@@ -144,4 +146,3 @@ Installers are checked against the SHA-256 digest published with the release. In
 
 - Windows only.
 - Extensions have no toolbar icons, popups or automatic updates.
-- The DevTools protocol port is on the loopback address and is not authenticated. Other programs running as the same user can connect to it.

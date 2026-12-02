@@ -37,6 +37,17 @@ pub struct Update {
     pub sha256: Option<String>,
 }
 
+/// An installer name that is safe to join to a folder and to put in a command line: plain
+/// letters, digits, dot, dash and underscore only, so no path parts and no shell characters.
+fn is_plain_file_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 120
+        && !name.contains("..")
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+}
+
 /// Returns the release if it is newer than `current` and ships an installer. The download URL
 /// must belong to `repo`, so a malformed or hostile response can't point elsewhere.
 pub fn pick_update(json: &str, repo: &str, current: &Version) -> Result<Option<Update>> {
@@ -52,7 +63,9 @@ pub fn pick_update(json: &str, repo: &str, current: &Version) -> Result<Option<U
     }
     let allowed_prefix = format!("https://github.com/{repo}/releases/download/");
     let asset = release.assets.into_iter().find(|a| {
-        a.name.ends_with(INSTALLER_SUFFIX) && a.browser_download_url.starts_with(&allowed_prefix)
+        a.name.ends_with(INSTALLER_SUFFIX)
+            && is_plain_file_name(&a.name)
+            && a.browser_download_url.starts_with(&allowed_prefix)
     });
     let Some(asset) = asset else {
         bail!("release {version} has no installer asset");
@@ -120,6 +133,26 @@ mod tests {
         )
         .unwrap()
         .is_none());
+    }
+
+    #[test]
+    fn refuses_installer_names_with_path_or_shell_characters() {
+        for name in [
+            "..\\evil-setup.exe",
+            "a&b-setup.exe",
+            "a\\\"b-setup.exe",
+            "x/y-setup.exe",
+        ] {
+            let json = format!(
+                r#"{{"tag_name":"v2.0.0","assets":[{{"name":"{name}","size":10,
+                "browser_download_url":"https://github.com/me/poof/releases/download/v2.0.0/x",
+                "digest":"sha256:ab"}}]}}"#
+            );
+            assert!(
+                pick_update(&json, REPO, &current("1.0.0")).is_err(),
+                "{name}"
+            );
+        }
     }
 
     #[test]

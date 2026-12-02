@@ -34,12 +34,6 @@ impl Browser {
         }
     }
 
-    /// [x, y, w, h] the DevTools frontend occupies in device mode: the content area minus the header.
-    pub(super) fn responsive_tools_box(&self) -> [f64; 4] {
-        let [x, y, w, h] = self.content_box();
-        [x, y + HEADER_H, w, (h - HEADER_H).max(1.0)]
-    }
-
     /// Largest panel size that still leaves a usable page.
     pub(super) fn devtools_limit(&self) -> f64 {
         let [_, _, w, h] = self.content_box();
@@ -58,7 +52,6 @@ impl Browser {
     pub(super) fn layout(&self) -> Layout {
         let mut out = Layout {
             page: self.content_rect(),
-            page_visible: true,
             tools: None,
             header: None,
             handle: None,
@@ -90,24 +83,6 @@ impl Browser {
             return self.with_device(out, self.content_box());
         }
         let [x, y, w, h] = self.content_box();
-
-        if self.responsive_mode {
-            // The frontend draws the device frame, rulers and toolbars over the whole content
-            // area; the real page WebView sits exactly on the emulated screen.
-            let [tx, ty, tw, th] = self.responsive_tools_box();
-            out.header = Some([x, y, w, HEADER_H]);
-            out.tools = Some(rect(tx, ty, tw, th));
-            out.page_visible = false;
-            if let Some([bx, by, bw, bh]) = self.responsive_bounds {
-                let (left, top) = ((tx + bx).max(tx), (ty + by).max(ty));
-                let (right, bottom) = ((tx + bx + bw).min(tx + tw), (ty + by + bh).min(ty + th));
-                if right - left >= 1.0 && bottom - top >= 1.0 {
-                    out.page = rect(left, top, right - left, bottom - top);
-                    out.page_visible = true;
-                }
-            }
-            return out;
-        }
 
         let size = self.devtools_size();
         let gap = self.inset();
@@ -158,7 +133,6 @@ impl Browser {
         let layout = self.layout();
 
         let hide_pages = self.overlay || self.tab_drag;
-        let page_shown = !hide_pages && layout.page_visible;
         if let Some(wv) = self.visible_webview() {
             if let Err(error) = apply_webview_bounds(wv, layout.page, scale) {
                 log::warn!("resizing content WebView failed: {error:#}");
@@ -177,9 +151,6 @@ impl Browser {
                 );
                 unsafe {
                     let _ = wv.controller().NotifyParentWindowPositionChanged();
-                }
-                if page_shown && self.devtools_open && self.responsive_mode {
-                    raise_webview(wv);
                 }
             }
         }
@@ -233,11 +204,6 @@ impl Browser {
             }
         }
 
-        let want_polling = self.devtools_open && !self.overlay && !self.fullscreen;
-        let was_polling = self.devtools_polling.swap(want_polling, Ordering::Relaxed);
-        if want_polling && !was_polling {
-            self.poll_thread.unpark();
-        }
         self.sync_devtools_chrome(&layout);
         self.sync_split_chrome(&layout);
         self.sync_device_chrome(&layout);

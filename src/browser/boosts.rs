@@ -11,6 +11,8 @@ pub(super) fn boost_script(boosts: &[Boost]) -> String {
     BOOST_JS.replace("__BOOSTS__", &boost_json(boosts))
 }
 
+/// The enabled boosts as the JSON the page script reads. Only the domain, CSS and zap list are
+/// sent; the script flag says whether a JS part exists.
 fn boost_json(boosts: &[Boost]) -> String {
     let list: Vec<Value> = boosts
         .iter()
@@ -58,6 +60,8 @@ impl Browser {
         }
     }
 
+    /// Validates and stores a boost for a domain, replacing the old one, then reapplies it to
+    /// open tabs.
     pub(super) fn save_boost(
         &mut self,
         domain: String,

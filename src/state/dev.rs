@@ -2,6 +2,7 @@
 //! plus saved presets of those. Everything here is typed by the user, so it is cleaned on load.
 
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use serde_json::{json, Value};
 
 pub const SITE_OVERRIDES_MAX: usize = 100;
@@ -28,6 +29,7 @@ pub enum Throttle {
 
 impl Throttle {
     /// Parameters of `Network.emulateNetworkConditions` (throughput in bytes per second, -1 = unlimited).
+    #[cfg(windows)]
     pub fn conditions(self) -> Value {
         let (offline, latency, down, up) = match self {
             Throttle::Off => (false, 0, -1, -1),
@@ -95,6 +97,7 @@ impl SiteOverride {
     }
 
     /// Whether the page must be loaded again for the override to show.
+    #[cfg(windows)]
     pub fn affects_load(&self) -> bool {
         !self.user_agent.is_empty() || !self.cookies.is_empty() || !self.storage.is_empty()
     }

@@ -11,6 +11,7 @@ impl Browser {
             _ => None,
         };
         self.window.set_theme(t);
+        self.push_devtools_config();
     }
 
     pub(super) fn toggle_scrollbar(&mut self) {

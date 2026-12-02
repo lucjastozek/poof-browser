@@ -19,6 +19,7 @@ pub(super) struct Lingering {
 pub(super) const DRAG_PREVIEW: &[u8] = include_bytes!("drag-file.png");
 
 impl Browser {
+    /// Applies an event from a WebView2 download to the download list.
     pub(super) fn on_download_event(&mut self, event: DownloadEvent) {
         match event {
             DownloadEvent::Started {
@@ -43,6 +44,7 @@ impl Browser {
         }
     }
 
+    /// Adds a new entry for a download, remembering which tab and profile started it.
     fn download_started(&mut self, id: String, tab: &str, url: String, path: &Path, total: u64) {
         let mut entry = DownloadEntry::new(id, clip(&url, 2048), path, total, now_secs());
         entry.tab = tab.to_string();
@@ -70,6 +72,7 @@ impl Browser {
         self.push_downloads();
     }
 
+    /// Updates an entry's status, final path and byte counts, and notifies the sidebar.
     fn download_state(
         &mut self,
         id: &str,
@@ -166,6 +169,8 @@ impl Browser {
         self.control_live_download(id, DownloadControl::Resume);
     }
 
+    /// Cancels a running download. If nothing is running behind the entry any more, it is just
+    /// marked as cancelled.
     pub(super) fn cancel_download(&mut self, id: &str) {
         if self.control_live_download(id, DownloadControl::Cancel) {
             return;
@@ -238,6 +243,7 @@ impl Browser {
         log::info!("dragging downloads out is not supported on this platform: {path:?}");
     }
 
+    /// Reveals a finished download in the file manager.
     pub(super) fn show_download(&mut self, id: &str) {
         let Some(path) = self
             .downloads

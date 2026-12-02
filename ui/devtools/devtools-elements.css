@@ -1,0 +1,263 @@
+/* DevTools panel: the Elements tab. */
+.dt-pane-elements {
+  container-type: inline-size;
+}
+.dt-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 38%);
+  flex: 1;
+  min-height: 0;
+}
+@container (max-width: 560px) {
+  .dt-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 42%);
+  }
+  .dt-side {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.dt-tree-view {
+  overflow: auto;
+  padding: 2px 0;
+  font: 12px / var(--dt-row) var(--dt-mono);
+  outline: none;
+}
+.dt-node {
+  min-width: max-content;
+}
+.dt-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--dt-row);
+  padding-inline-start: calc(6px + var(--dt-depth, 0) * var(--dt-indent));
+  white-space: pre;
+  cursor: default;
+}
+.dt-row:hover {
+  background: var(--hover);
+}
+.dt-row.sel {
+  background: color-mix(in srgb, var(--space) 20%, transparent);
+}
+.dt-tree-view:focus-within .dt-row.sel {
+  background: color-mix(in srgb, var(--space) 34%, transparent);
+}
+.dt-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 2px;
+  color: var(--ink-3);
+  transition: transform 0.08s;
+  flex: none;
+}
+.dt-arrow.none {
+  visibility: hidden;
+}
+.dt-node > .dt-row[aria-expanded="true"] .dt-arrow,
+.dt-tree.open > .dt-tree-head .dt-arrow {
+  transform: rotate(90deg);
+}
+.dt-tn {
+  color: var(--syn-tag);
+}
+.dt-an {
+  color: var(--syn-attr);
+}
+.dt-av,
+.dt-q {
+  color: var(--syn-str);
+}
+.dt-text {
+  color: var(--ink);
+}
+.dt-comment {
+  color: var(--syn-kw);
+}
+.dt-crumbs {
+  display: flex;
+  gap: 2px;
+  padding: 3px 6px;
+  border-top: 1px solid var(--line);
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: none;
+}
+.dt-crumb {
+  padding: 1px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 11px var(--dt-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dt-crumb:hover,
+.dt-crumb.on {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dt-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-inline-start: 1px solid var(--line);
+}
+.dt-subtabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  flex: none;
+}
+.dt-subtab {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.dt-subtab.on {
+  background: var(--pressed);
+  color: var(--ink);
+}
+.dt-side > .dt-filter {
+  margin: 0 6px 4px;
+  max-width: none;
+  flex: none;
+}
+.dt-side-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font: 11px/1.5 var(--dt-mono);
+}
+.dt-rule {
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.dt-rule.ua {
+  color: var(--ink-3);
+}
+.dt-rule-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dt-sel {
+  overflow-wrap: anywhere;
+}
+.dt-rule-src {
+  flex: none;
+  color: var(--ink-3);
+}
+.dt-inherited {
+  padding: 6px 8px 2px;
+  color: var(--ink-3);
+  font-family: var(--f-text);
+}
+.dt-prop {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding-inline-start: 14px;
+  overflow-wrap: anywhere;
+}
+.dt-prop-check {
+  width: 10px;
+  height: 10px;
+  margin: 0 3px 0 -14px;
+  align-self: center;
+  opacity: 0;
+}
+.dt-rule:hover .dt-prop-check,
+.dt-prop-check:focus-visible {
+  opacity: 1;
+}
+.dt-pn {
+  color: var(--syn-attr);
+}
+.dt-pv {
+  cursor: text;
+}
+.dt-prop.over {
+  text-decoration: line-through;
+  color: var(--ink-3);
+}
+.dt-prop.off {
+  opacity: 0.55;
+}
+.dt-prop-add {
+  margin-inline-start: 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+}
+.dt-rule:hover .dt-prop-add,
+.dt-prop-add:focus-visible {
+  opacity: 1;
+}
+.dt-box {
+  position: relative;
+  padding: 18px 26px;
+  margin: 8px;
+  border: 1px dashed var(--line-2);
+  text-align: center;
+  color: var(--ink-2);
+}
+.dt-box-margin {
+  background: color-mix(in srgb, var(--syn-attr) 14%, transparent);
+}
+.dt-box-border {
+  background: color-mix(in srgb, var(--syn-warn) 16%, transparent);
+  border-style: solid;
+}
+.dt-box-padding {
+  background: color-mix(in srgb, var(--syn-num) 16%, transparent);
+}
+.dt-box-content {
+  padding: 6px;
+  margin: 0;
+  background: color-mix(in srgb, var(--space) 22%, transparent);
+  color: var(--ink);
+}
+.dt-box-name {
+  position: absolute;
+  top: 1px;
+  left: 6px;
+  font-size: 9px;
+  color: var(--ink-3);
+}
+.dt-box-n {
+  position: absolute;
+  font-size: 10px;
+}
+.dt-box-top,
+.dt-box-bottom {
+  left: 50%;
+  translate: -50% 0;
+}
+.dt-box-top {
+  top: 2px;
+}
+.dt-box-bottom {
+  bottom: 2px;
+}
+.dt-box-left,
+.dt-box-right {
+  top: 50%;
+  translate: 0 -50%;
+}
+.dt-box-left {
+  left: 6px;
+}
+.dt-box-right {
+  right: 6px;
+}

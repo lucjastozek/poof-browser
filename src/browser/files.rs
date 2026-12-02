@@ -35,7 +35,7 @@ impl Browser {
     pub(super) fn space_files(&self, space_id: &str) -> Vec<Value> {
         {
             let mut check = self.file_check.borrow_mut();
-            if !check.0.is_some_and(|t| t.elapsed() < CHECK_EVERY) {
+            if check.0.is_none_or(|t| t.elapsed() >= CHECK_EVERY) {
                 check.0 = Some(Instant::now());
                 check.1 = self
                     .p
@@ -188,6 +188,8 @@ impl Browser {
         self.push_state();
     }
 
+    /// Opens a pinned file in its default app or, with `with_app`, in an app the user picks. A
+    /// file that is gone is marked missing.
     pub(super) fn open_file(&mut self, id: &str, with_app: bool) {
         let Some(file) = self.p.files.iter().find(|f| f.id == id).cloned() else {
             return;
@@ -210,6 +212,7 @@ impl Browser {
         }
     }
 
+    /// Shows a pinned file in the file manager.
     pub(super) fn reveal_file(&mut self, id: &str) {
         let Some(path) = self
             .p

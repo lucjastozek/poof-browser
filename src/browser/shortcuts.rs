@@ -12,153 +12,10 @@ use std::sync::{
     Mutex,
 };
 
-/// One bindable action. `label` is empty for hidden aliases that are not user-editable.
-struct Action {
-    id: &'static str,
-    command: &'static str,
-    label: &'static str,
-    group: &'static str,
-    chord: &'static str,
-}
-
-const fn action(
-    id: &'static str,
-    command: &'static str,
-    label: &'static str,
-    group: &'static str,
-    chord: &'static str,
-) -> Action {
-    Action {
-        id,
-        command,
-        label,
-        group,
-        chord,
-    }
-}
-
-const TABS: &str = "Tabs";
-const NAV: &str = "Navigation";
-const VIEWS: &str = "Pages & panels";
-const LAYOUT: &str = "Spaces & layout";
-
-/// Defaults, in the order they are listed in settings. Hidden aliases come last.
-const ACTIONS: &[Action] = &[
-    action("new_tab", "new_tab", "New tab", TABS, "Ctrl+T"),
-    action("close", "close", "Close tab", TABS, "Ctrl+W"),
-    action(
-        "reopen",
-        "reopen",
-        "Reopen closed tab",
-        TABS,
-        "Ctrl+Shift+T",
-    ),
-    action("tab_next", "tab_next", "Next tab", TABS, "Ctrl+Tab"),
-    action(
-        "tab_prev",
-        "tab_prev",
-        "Previous tab",
-        TABS,
-        "Ctrl+Shift+Tab",
-    ),
-    action("tab_1", "tab_1", "Go to tab 1", TABS, "Ctrl+1"),
-    action("tab_2", "tab_2", "Go to tab 2", TABS, "Ctrl+2"),
-    action("tab_3", "tab_3", "Go to tab 3", TABS, "Ctrl+3"),
-    action("tab_4", "tab_4", "Go to tab 4", TABS, "Ctrl+4"),
-    action("tab_5", "tab_5", "Go to tab 5", TABS, "Ctrl+5"),
-    action("tab_6", "tab_6", "Go to tab 6", TABS, "Ctrl+6"),
-    action("tab_7", "tab_7", "Go to tab 7", TABS, "Ctrl+7"),
-    action("tab_8", "tab_8", "Go to tab 8", TABS, "Ctrl+8"),
-    action("tab_last", "tab_last", "Go to last tab", TABS, "Ctrl+9"),
-    action("favorite", "favorite", "Add to favorites", TABS, "Ctrl+D"),
-    action("focus_url", "focus_url", "Address bar", NAV, "Ctrl+L"),
-    action("back", "back", "Back", NAV, "Alt+Left"),
-    action("forward", "forward", "Forward", NAV, "Alt+Right"),
-    action("reload", "reload", "Reload", NAV, "Ctrl+R"),
-    action("print", "print", "Print", NAV, "Ctrl+P"),
-    action(
-        "copy_clean_link",
-        "copy_clean_link",
-        "Copy clean link",
-        NAV,
-        "Ctrl+Shift+C",
-    ),
-    action("capture", "capture", "Capture page", VIEWS, "Ctrl+Shift+S"),
-    action("history", "history", "History", VIEWS, "Ctrl+H"),
-    action("downloads", "downloads", "Downloads", VIEWS, "Ctrl+J"),
-    action(
-        "devtools_toggle",
-        "devtools_toggle",
-        "Developer tools",
-        VIEWS,
-        "F12",
-    ),
-    action("reading_view", "reading_view", "Reading view", VIEWS, "F9"),
-    action(
-        "device_mode",
-        "device_mode",
-        "Device mode",
-        VIEWS,
-        "Ctrl+Shift+M",
-    ),
-    action(
-        "dev_layout_tools",
-        "dev_layout_tools",
-        "Page + DevTools layout",
-        VIEWS,
-        "Ctrl+Shift+D",
-    ),
-    action(
-        "dev_layout_widths",
-        "dev_layout_widths",
-        "Page at two widths",
-        VIEWS,
-        "Ctrl+Shift+U",
-    ),
-    action(
-        "toggle_scrollbar",
-        "toggle_scrollbar",
-        "Toggle scrollbar",
-        VIEWS,
-        "Ctrl+S",
-    ),
-    action(
-        "space_prev",
-        "space_prev",
-        "Previous space",
-        LAYOUT,
-        "Ctrl+Alt+Left",
-    ),
-    action(
-        "space_next",
-        "space_next",
-        "Next space",
-        LAYOUT,
-        "Ctrl+Alt+Right",
-    ),
-    action(
-        "split_toggle",
-        "split_toggle",
-        "Split view",
-        LAYOUT,
-        "Ctrl+Shift+E",
-    ),
-    action(
-        "split_orient",
-        "split_orient",
-        "Split orientation",
-        LAYOUT,
-        "Ctrl+Shift+O",
-    ),
-    // Chrome-compatible extra chords; used only while nothing else owns them.
-    action("reload_alt", "reload", "", "", "Ctrl+Shift+R"),
-    action("devtools_alt", "devtools_toggle", "", "", "Ctrl+Shift+I"),
-];
-
-/// Chords a page or the system needs: clipboard and undo keys, closing a window.
-const RESERVED: &[&str] = &[
-    "Ctrl+C", "Ctrl+V", "Ctrl+X", "Ctrl+A", "Ctrl+Z", "Ctrl+Y", "Alt+F4",
-];
+mod actions;
+#[cfg(test)]
+use actions::{action, LAYOUT, NAV, TABS, VIEWS};
+use actions::{Action, ACTIONS, RESERVED};
 
 type Keymap = HashMap<String, &'static str>;
 
@@ -404,9 +261,9 @@ pub(super) fn register_browser_shortcuts(
                 && key_event_lparam & (1 << 30) == 0
                 && super::undo::undo_window_open()
             {
-                let _ = proxy.send_event(UserEvent::Page {
+                let _ = proxy.send_event(UserEvent::Shortcut {
                     tab: String::new(),
-                    body: json!({ "t": "key", "k": "undo_soft" }).to_string(),
+                    command: "undo_soft".to_string(),
                 });
             }
 
@@ -416,9 +273,9 @@ pub(super) fn register_browser_shortcuts(
                 if key_event_lparam & (1 << 30) != 0 {
                     return Ok(());
                 }
-                let _ = proxy.send_event(UserEvent::Page {
+                let _ = proxy.send_event(UserEvent::Shortcut {
                     tab: tab.clone(),
-                    body: json!({ "t": "key", "k": command }).to_string(),
+                    command: command.to_string(),
                 });
             }
             Ok(())
@@ -434,72 +291,4 @@ pub(super) fn register_browser_shortcuts(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn none() -> HashMap<String, String> {
-        HashMap::new()
-    }
-
-    #[test]
-    fn defaults_map_chords_to_commands() {
-        let map = build_keymap(&none());
-        assert_eq!(map.get("Ctrl+J"), Some(&"downloads"));
-        assert_eq!(map.get("Ctrl+Shift+R"), Some(&"reload"));
-        assert_eq!(map.get("J"), None);
-    }
-
-    #[test]
-    fn chords_are_normalized_and_validated() {
-        assert_eq!(
-            normalize_chord("shift+ctrl+t").as_deref(),
-            Some("Ctrl+Shift+T")
-        );
-        assert_eq!(normalize_chord("F5").as_deref(), Some("F5"));
-        assert_eq!(normalize_chord("T"), None); // plain letters would break typing
-        assert_eq!(normalize_chord("Ctrl+C"), None); // reserved
-        assert_eq!(normalize_chord("Ctrl+Nope"), None);
-        assert_eq!(
-            normalize_chord("Ctrl+Alt+Left").as_deref(),
-            Some("Ctrl+Alt+Left")
-        );
-    }
-
-    #[test]
-    fn assigning_a_taken_chord_moves_it() {
-        let mut overrides = none();
-        let result = assign(&mut overrides, "history", Some("Ctrl+J"));
-        assert!(matches!(result, Assigned::Moved("Downloads")));
-        let map = build_keymap(&overrides);
-        assert_eq!(map.get("Ctrl+J"), Some(&"history"));
-        assert!(!map.values().any(|c| *c == "downloads"));
-    }
-
-    #[test]
-    fn removing_and_restoring_a_shortcut() {
-        let mut overrides = none();
-        assign(&mut overrides, "print", Some(""));
-        assert_eq!(build_keymap(&overrides).get("Ctrl+P"), None);
-        assign(&mut overrides, "print", None);
-        assert!(overrides.is_empty());
-        assert_eq!(build_keymap(&overrides).get("Ctrl+P"), Some(&"print"));
-    }
-
-    #[test]
-    fn a_user_chord_beats_a_hidden_alias() {
-        let mut overrides = none();
-        assign(&mut overrides, "print", Some("Ctrl+Shift+R"));
-        assert_eq!(build_keymap(&overrides).get("Ctrl+Shift+R"), Some(&"print"));
-    }
-
-    #[test]
-    fn ctrl_j_opens_downloads_and_plain_j_does_not() {
-        apply_keymap(&none());
-        assert_eq!(
-            browser_shortcut(0x4A, true, false, false),
-            Some("downloads")
-        );
-        assert_eq!(browser_shortcut(0x4A, false, false, false), None);
-        assert_eq!(browser_shortcut(0x4A, true, false, true), None);
-    }
-}
+mod tests;

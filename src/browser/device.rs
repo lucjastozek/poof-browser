@@ -30,6 +30,8 @@ impl Browser {
         out
     }
 
+    /// Turns device mode on or off. It is refused while a split view is open, because both want
+    /// the page area.
     pub(super) fn toggle_device_mode(&mut self) {
         if self.device.take().is_some() {
             self.relayout();
@@ -38,10 +40,6 @@ impl Browser {
         }
         if self.split.is_some() {
             self.toast("Close split view to use device mode.");
-            return;
-        }
-        if self.responsive_mode {
-            self.toast("Turn off DevTools device mode first.");
             return;
         }
         let Some(tab) = self.visible.clone().filter(|_| !self.overlay) else {
@@ -82,6 +80,8 @@ impl Browser {
         self.relayout();
     }
 
+    /// Stores the last device size, globally and for the current host, so the next device-mode
+    /// session starts there.
     fn remember_device_size(&mut self, size: [f64; 2]) {
         let stored = [size[0] as u32, size[1] as u32];
         self.p.device_last = Some(stored);
@@ -159,6 +159,8 @@ impl Browser {
         }
     }
 
+    /// Device layout with the page next to the tools. It replaces a right-docked DevTools panel
+    /// and a split view, which would compete for the width.
     fn layout_page_and_tools(&mut self) {
         if self.devtools_open && self.p.devtools_position == "right" {
             self.close_devtools();
@@ -176,6 +178,8 @@ impl Browser {
         }
     }
 
+    /// Device layout that shows the same page at two widths side by side. It closes any split
+    /// view first.
     fn layout_two_widths(&mut self) {
         if self.split.is_some() {
             self.close_split();

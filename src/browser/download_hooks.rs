@@ -124,6 +124,7 @@ mod windows_impl {
         Ok(())
     }
 
+    /// Forwards byte-count changes of a download to the event loop.
     fn watch_progress(
         proxy: &EventLoopProxy<UserEvent>,
         id: &str,
@@ -152,6 +153,7 @@ mod windows_impl {
         }
     }
 
+    /// Forwards state changes (completed, interrupted) of a download to the event loop.
     fn watch_state(
         proxy: &EventLoopProxy<UserEvent>,
         id: &str,

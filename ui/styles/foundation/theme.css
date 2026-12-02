@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    poof design tokens: the ONLY file you need to edit to retheme the browser.
 
-   1. The palette below is yours, verbatim.
+   1. The palette below is the brand palette; features pick from it, never add colours of their own.
    2. Semantic tokens (--ink, --stage, --chrome …) map the palette onto light and dark.
       Light uses the regular colors on beige; dark uses the "opp" colors on near-black.
    3. The UI only ever reads semantic tokens, so nothing else needs to change.
@@ -9,7 +9,7 @@
    Mode is set on <html data-theme="light|dark"> by the UI (System / Light / Dark in Settings).
    ═══════════════════════════════════════════════════════════════════════ */
 :root {
-  /* ---- palette (as provided) ---- */
+  /* ---- palette ---- */
   --bgNums: 255, 251, 230;
   --fontNums: 5, 5, 5;
   --bg: rgb(255, 251, 230);
@@ -54,11 +54,49 @@
   --cherry-logo: rgb(131, 34, 50);
   --barbie-logo: rgb(218, 65, 103);
   --peach-logo: rgb(232, 116, 97);
+
+  /* ---- file kinds: the same in light and dark, so a type is recognised at a glance ---- */
+  --kind-pdf: #e56b6b;
+  --kind-image: #42a58a;
+  --kind-video: #9b82db;
+  --kind-audio: #d59a49;
+  --kind-archive: #bd985d;
+  --kind-document: #5799d5;
+  --kind-spreadsheet: #55a77c;
+  --kind-presentation: #d98b57;
+  --kind-code: #9a91d8;
+  --kind-executable: #7e94b1;
+  --kind-font: #c28cba;
+  /* Solid badge fills for pinned files, white text on top. */
+  --badge-pdf: #e5484d;
+  --badge-image: #8e4ec6;
+  --badge-document: #3e63dd;
+  --badge-spreadsheet: #30a46c;
+  --badge-presentation: #f76b15;
+  --badge-archive: #a18072;
+  --badge-code: #0090ff;
+  --badge-audio: #e93d82;
+  --badge-video: #d6409f;
+  /* The Windows close button turns red on hover, whatever the theme. */
+  --window-close: #c42b1c;
+
+  /* ---- DevTools: code colours and message backgrounds ---- */
+  --syn-tag: #a21d8f;
+  --syn-attr: #8a5300;
+  --syn-str: #1a1aa6;
+  --syn-num: #0b6e4f;
+  --syn-kw: #6b6b76;
+  --syn-warn: #7a5a00;
+  --syn-warn-bg: #fff6d6;
+  --syn-err: #b3261e;
+  --syn-err-bg: #fdeceb;
   scrollbar-color: rgba(var(--fontNums), 0.2) var(--bg);
 
   /* ---- type ---- */
-  --f-text: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --f-display: "Inter Display", "Inter", "Segoe UI Variable Display", "Segoe UI",
+  --f-text:
+    "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f-display:
+    "Inter Display", "Inter", "Segoe UI Variable Display", "Segoe UI",
     system-ui, sans-serif;
 
   /* ---- shape & motion ---- */
@@ -108,14 +146,25 @@
   --danger: var(--red);
   --scrim: color-mix(in srgb, var(--font) 22%, transparent);
   --shadow-sm: 0 1px 2px rgba(var(--fontNums), 0.06);
-  --shadow-pop: 0 0 0 1px var(--line), 0 2px 4px rgba(var(--fontNums), 0.05),
+  --shadow-pop:
+    0 0 0 1px var(--line), 0 2px 4px rgba(var(--fontNums), 0.05),
     0 12px 32px -8px rgba(var(--fontNums), 0.22);
   --focus: color-mix(in srgb, var(--space) 70%, var(--ink));
-  --shadow-lg: 0 1px 2px rgba(var(--fontNums), 0.05),
+  --shadow-lg:
+    0 1px 2px rgba(var(--fontNums), 0.05),
     0 18px 48px -12px rgba(var(--fontNums), 0.18);
 }
 
 :root[data-theme="dark"] {
+  --syn-tag: #d98ad0;
+  --syn-attr: #e3b060;
+  --syn-str: #8fb4ff;
+  --syn-num: #7fd1ae;
+  --syn-kw: #9a9aa8;
+  --syn-warn: #e8c36a;
+  --syn-warn-bg: #3a3115;
+  --syn-err: #ff8f87;
+  --syn-err-bg: #3b1f1d;
   color-scheme: dark;
   --ink: var(--beige);
   --ink-2: color-mix(in srgb, var(--beige) 66%, var(--chrome));
@@ -137,10 +186,11 @@
   --danger: var(--oppred);
   --scrim: color-mix(in srgb, var(--black) 55%, transparent);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-pop: 0 0 0 1px var(--line-2), 0 2px 4px rgba(0, 0, 0, 0.3),
+  --shadow-pop:
+    0 0 0 1px var(--line-2), 0 2px 4px rgba(0, 0, 0, 0.3),
     0 14px 36px -8px rgba(0, 0, 0, 0.7);
-  --shadow-lg: 0 1px 2px rgba(0, 0, 0, 0.3),
-    0 18px 48px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg:
+    0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -12px rgba(0, 0, 0, 0.6);
   scrollbar-color: rgba(var(--bgNums), 0.2) var(--black);
 }
 

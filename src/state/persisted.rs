@@ -6,6 +6,7 @@ use super::{
     display::{clamp_ui_scale, default_ui_scale, storable_zoom, ReadingPrefs, SITE_ZOOM_SITES_MAX},
     link_rules::{target_exists, LinkRule, RuleTarget, LINK_RULES_MAX},
     model::*,
+    schedule::{SpaceSchedule, SCHEDULES_MAX},
     storage::write_json_atomically,
 };
 use serde::{Deserialize, Serialize};
@@ -39,39 +40,6 @@ fn default_devtools_size() -> f64 {
 /// Background tabs release their WebView (and its renderer process) after this many idle minutes.
 fn default_tab_sleep_minutes() -> u64 {
     10
-}
-
-/// Most schedule rules a user can keep.
-pub const SCHEDULES_MAX: usize = 20;
-
-/// "At [start] to [end], open [space]". Times are local "HH:MM"; a range may cross midnight.
-#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug)]
-pub struct SpaceSchedule {
-    pub start: String,
-    pub end: String,
-    pub space: String,
-}
-
-fn minutes_of(hhmm: &str) -> Option<u16> {
-    let (h, m) = hhmm.split_once(':')?;
-    let (h, m) = (h.parse::<u16>().ok()?, m.parse::<u16>().ok()?);
-    (h < 24 && m < 60).then_some(h * 60 + m)
-}
-
-impl SpaceSchedule {
-    /// Both times are real "HH:MM" values.
-    pub fn is_valid(&self) -> bool {
-        minutes_of(&self.start).is_some() && minutes_of(&self.end).is_some()
-    }
-
-    /// True when `minute` (minutes since local midnight) falls inside the range.
-    pub fn covers(&self, minute: u16) -> bool {
-        match (minutes_of(&self.start), minutes_of(&self.end)) {
-            (Some(s), Some(e)) if s < e => (s..e).contains(&minute),
-            (Some(s), Some(e)) if s > e => minute >= s || minute < e,
-            _ => false,
-        }
-    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -386,11 +354,8 @@ impl Persisted {
             p.editor = default_editor();
         }
         let spaces: Vec<String> = p.spaces.iter().map(|s| s.id.clone()).collect();
-        p.schedules.retain(|r| {
-            spaces.contains(&r.space)
-                && minutes_of(&r.start).is_some()
-                && minutes_of(&r.end).is_some()
-        });
+        p.schedules
+            .retain(|r| spaces.contains(&r.space) && r.is_valid());
         p.schedules.truncate(SCHEDULES_MAX);
         p.resume.retain(|id, _| spaces.contains(id));
         if !matches!(p.theme.as_str(), "system" | "light" | "dark") {
