@@ -7,14 +7,20 @@
 use super::*;
 
 mod bridge;
+mod css_edit;
+mod css_rules;
 mod panel;
+mod plan;
+mod project;
 mod protocol;
+mod source;
 
 pub(super) use bridge::Session as DevToolsSession;
 #[cfg(windows)]
 use panel::panel_html;
 use panel::{PanelMessage, PANEL_MESSAGE_MAX};
 pub(super) use protocol::DevToolsQueue;
+pub(super) use source::SourceState as DevToolsSource;
 
 impl Browser {
     /// F12: opens or closes the docked panel. It is refused while a split view is open.
@@ -39,6 +45,16 @@ impl Browser {
     /// Closes the panel and drops its WebView (freeing its memory) and its protocol connection,
     /// which also switches off what the panel turned on in the page.
     pub(super) fn close_devtools(&mut self) {
+        // The Design tab's Lens lives in the page only while the panel is open.
+        let page = self
+            .devtools_tab
+            .as_deref()
+            .and_then(|id| self.tabs.iter().find(|tab| tab.id == id))
+            .and_then(|tab| tab.webview.as_ref());
+        if let Some(page) = page {
+            let _ = page.evaluate_script("window.__poofLens&&window.__poofLens.destroy()");
+        }
+        self.devtools_source.forget_plans();
         self.devtools_open = false;
         self.devtools_tab = None;
         self.devtools_session = None;
@@ -51,6 +67,19 @@ impl Browser {
         if let Some(wv) = self.visible_webview() {
             let _ = wv.focus();
         }
+    }
+
+    /// Forwards native Alt-key state to the Design tab without trusting page messages.
+    pub(super) fn on_devtools_aim(&self, tab: &str, active: bool) {
+        if !self.devtools_open || self.devtools_tab.is_none() {
+            return;
+        }
+        if !tab.is_empty() && self.devtools_tab.as_deref() != Some(tab) {
+            return;
+        }
+        self.devtools_run(&format!(
+            "window.__devtools&&window.__devtools.aim({active})"
+        ));
     }
 
     /// Connects the panel to the visible tab, or just relayouts if it already shows that tab.
@@ -189,6 +218,11 @@ impl Browser {
             Ok(PanelMessage::Cdp { id, method, params }) => {
                 self.devtools_call(id, &method, &params)
             }
+            Ok(PanelMessage::Plan { id, rules }) => self.devtools_plan(id, rules),
+            Ok(PanelMessage::Write { id }) => self.devtools_write(id),
+            Ok(PanelMessage::Undo) => self.devtools_undo(),
+            Ok(PanelMessage::Detect { sheets }) => self.devtools_detect(sheets),
+            Ok(PanelMessage::Boost { rules }) => self.devtools_boost(rules),
             Err(error) => log::warn!("unreadable DevTools panel message: {error}"),
         }
     }

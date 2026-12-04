@@ -19,6 +19,11 @@ pub enum UserEvent {
     },
     /// Local dev servers found by the probe thread.
     DevServers(Vec<u16>),
+    /// The project folder found for the localhost page on `port` (`None`: not found).
+    DevProject {
+        port: u16,
+        folder: Option<std::path::PathBuf>,
+    },
     /// Files in the project folder changed (debounced by the watcher thread).
     DevFilesChanged,
     /// The user changed a page's zoom (reported by WebView2, Windows only).
@@ -35,6 +40,11 @@ pub enum UserEvent {
     Shortcut {
         tab: String,
         command: String,
+    },
+    /// A native Alt-key transition in a WebView; pages cannot forge this input.
+    DevToolsAim {
+        tab: String,
+        active: bool,
     },
     /// A message from the DevTools panel page (`browser/devtools/`).
     DevToolsPanel {

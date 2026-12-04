@@ -286,5 +286,49 @@ const StyleRules = (() => {
       into.append(h("div", "dt-empty", "No styles apply"));
   }
 
-  return { render, busy: () => writes > 0 };
+  const mapSources = new Map();
+
+  /** The source files an inline source map names (empty when the map is not inline). */
+  function sheetSources(id) {
+    if (mapSources.has(id)) return mapSources.get(id);
+    let out = [];
+    const url = (sheets.get(id) || {}).sourceMapURL || "";
+    try {
+      let json = "";
+      const marker = ";base64,";
+      if (url.startsWith("data:") && url.includes(marker)) {
+        const bytes = Uint8Array.from(
+          atob(url.slice(url.indexOf(marker) + marker.length)),
+          (c) => c.charCodeAt(0),
+        );
+        json = new TextDecoder().decode(bytes);
+      } else if (url.startsWith("data:") && url.includes(",")) {
+        json = decodeURIComponent(url.slice(url.indexOf(",") + 1));
+      }
+      if (json) {
+        const map = JSON.parse(json);
+        const root = typeof map.sourceRoot === "string" ? map.sourceRoot : "";
+        const list = Array.isArray(map.sources) ? map.sources : [];
+        out = list
+          .filter((x) => typeof x === "string" && x.length <= 400)
+          .slice(0, 30)
+          .map((x) => root + x);
+      }
+    } catch (error) {
+      out = [];
+    }
+    mapSources.set(id, out);
+    return out;
+  }
+
+  return {
+    render,
+    busy: () => writes > 0,
+    sheetSources,
+    /** The address a stylesheet was loaded from ("" for a <style> element). */
+    sheetUrl: (id) => (sheets.get(id) || {}).sourceURL || "",
+    /** The addresses of the page's stylesheets (to tell which project serves the page). */
+    sheetUrls: () =>
+      [...sheets.values()].map((header) => header.sourceURL).filter(Boolean),
+  };
 })();

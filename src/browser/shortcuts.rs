@@ -232,9 +232,11 @@ pub(super) fn register_browser_shortcuts(
             let Some(args) = args else { return Ok(()) };
             let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
             args.KeyEventKind(&mut kind)?;
-            if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
-                && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
-            {
+            let key_down = kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
+                || kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN;
+            let key_up = kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP
+                || kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_UP;
+            if !key_down && !key_up {
                 return Ok(());
             }
 
@@ -243,6 +245,22 @@ pub(super) fn register_browser_shortcuts(
             let mut virtual_key = 0;
             args.VirtualKey(&mut virtual_key)?;
             let is_down = |virtual_key| GetAsyncKeyState(virtual_key) < 0;
+            if matches!(virtual_key, 0x12 | 0xA4 | 0xA5) {
+                if key_down && key_event_lparam & (1 << 30) == 0 {
+                    let _ = proxy.send_event(UserEvent::DevToolsAim {
+                        tab: tab.clone(),
+                        active: true,
+                    });
+                } else if key_up && !is_down(0x12) && !is_down(0xA4) && !is_down(0xA5) {
+                    let _ = proxy.send_event(UserEvent::DevToolsAim {
+                        tab: tab.clone(),
+                        active: false,
+                    });
+                }
+            }
+            if !key_down {
+                return Ok(());
+            }
             let command = browser_shortcut(
                 virtual_key,
                 is_down(0x11), // VK_CONTROL

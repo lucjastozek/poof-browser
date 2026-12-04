@@ -4,6 +4,8 @@
 const DT = (() => {
   const TABS = [
     ["elements", "Elements"],
+    ["design", "Design"],
+    ["network", "Network"],
     ["console", "Console"],
   ];
   const tabButtons = {};
@@ -18,6 +20,8 @@ const DT = (() => {
       button.setAttribute("aria-selected", String(on));
       panes[name].hidden = !on;
     }
+    Design.setVisible(id === "design");
+    Network.setVisible(id === "network");
     if (id === "console") ConsoleInput.focus();
   }
 
@@ -78,13 +82,19 @@ const DT = (() => {
     elements.append(toolbar, split, crumbs);
     panes.elements = elements;
 
+    const design = h("section", "dt-pane dt-pane-design");
+    panes.design = design;
+    const network = h("section", "dt-pane dt-pane-network");
+    panes.network = network;
     const console_ = h("section", "dt-pane dt-pane-console");
     panes.console = console_;
-    root.append(elements, console_);
+    root.append(elements, design, network, console_);
 
     ElementsTools.build(toolbar, crumbs);
     Styles.build(side);
     Elements.init(tree);
+    Design.build(design);
+    Network.build(network);
     Console.init(console_);
     ConsoleInput.init(console_);
     showTab(current);
@@ -94,10 +104,20 @@ const DT = (() => {
   function reset() {
     Console.clear();
     banner("");
+    Design.reset();
     start();
   }
 
-  window.__devtools = { config, banner, reset };
+  window.__devtools = {
+    config,
+    banner,
+    reset,
+    plan: Design.onPlan,
+    written: Design.onWritten,
+    boosted: Design.onBoosted,
+    project: Design.onProject,
+    aim: Lens.setAiming,
+  };
   build();
   post({ t: "ready" });
   start();

@@ -218,6 +218,7 @@ const Console = (() => {
   }
 
   function onApiCall(event) {
+    if (Lens.isMessage(event)) return undefined;
     const args = event.args || [];
     if (event.type === "clear") return clear();
     if (event.type === "endGroup") {

@@ -234,7 +234,10 @@ const Elements = (() => {
     const previous = selected;
     selected = node;
     if (previous) markSel(previous, false);
-    if (!node) return Styles.show(null);
+    if (!node) {
+      Design.show(null);
+      return Styles.show(null);
+    }
     if (options && options.reveal) expandTo(node);
     const view = views.get(node);
     if (!view) return undefined;
@@ -242,6 +245,7 @@ const Elements = (() => {
     if (options && options.reveal)
       view.row.scrollIntoView({ block: "nearest" });
     Styles.show(node);
+    Design.show(node);
     ElementsTools.crumbs(node);
     cdp.send("DOM.setInspectedNode", { nodeId: node.id }).catch(() => {});
     return undefined;

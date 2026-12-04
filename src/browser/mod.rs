@@ -172,6 +172,8 @@ pub struct Browser {
     devtools_session: Option<DevToolsSession>,
     /// Protocol events waiting for the panel; shared with the page's event handlers.
     devtools_events: Arc<DevToolsQueue>,
+    /// Design to code: previewed changes waiting to be written, and what can be undone.
+    devtools_source: DevToolsSource,
     /// Device mode: the emulated page size in CSS pixels (`device.rs`); `None` = off.
     device: Option<[f64; 2]>,
     device_chrome_shown: Cell<bool>,
@@ -315,6 +317,7 @@ impl Browser {
             devtools_tab: None,
             devtools_session: None,
             devtools_events: Arc::default(),
+            devtools_source: DevToolsSource::default(),
             device: None,
             device_chrome_shown: Cell::new(false),
             chrome_shown: Cell::new(false),

@@ -11,9 +11,12 @@ const ElementsTools = (() => {
     ":visited",
   ];
   const forced = new Map();
+  const pickButtons = new Set();
   let crumbsEl;
   let pickButton;
   let picking = false;
+  let aiming = false;
+  let inspectMode = false;
   let menuEl = null;
   const search = { id: "", total: 0, at: 0, label: null };
 
@@ -86,16 +89,44 @@ const ElementsTools = (() => {
 
   /* ----- picking an element on the page ----- */
 
-  function setPicking(on) {
-    picking = on;
-    pickButton.classList.toggle("on", on);
-    pickButton.setAttribute("aria-pressed", String(on));
+  function syncInspectMode() {
+    const on = picking || aiming;
+    if (inspectMode === on) return;
+    inspectMode = on;
     cdp
       .send("Overlay.setInspectMode", {
         mode: on ? "searchForNode" : "none",
         highlightConfig: Elements.HIGHLIGHT,
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (inspectMode === on) inspectMode = null;
+        Console.add({
+          level: "warning",
+          text: "Overlay.setInspectMode: " + errorText(error),
+        });
+      });
+  }
+
+  function setPicking(on) {
+    picking = on;
+    for (const button of pickButtons) {
+      button.classList.toggle("on", on);
+      button.setAttribute("aria-pressed", String(on));
+    }
+    syncInspectMode();
+  }
+
+  function setAiming(on) {
+    aiming = on;
+    syncInspectMode();
+  }
+
+  function createPickerButton(label) {
+    const button = iconButton("cursor-3", label, () => setPicking(!picking));
+    button.setAttribute("aria-pressed", String(picking));
+    button.classList.toggle("on", picking);
+    pickButtons.add(button);
+    return button;
   }
 
   async function onPicked({ backendNodeId }) {
@@ -318,12 +349,9 @@ const ElementsTools = (() => {
 
   function build(toolbar, crumbsContainer) {
     crumbsEl = crumbsContainer;
-    pickButton = iconButton(
-      "cursor-3",
+    pickButton = createPickerButton(
       "Pick an element on the page (Ctrl+Shift+C)",
-      () => setPicking(!picking),
     );
-    pickButton.setAttribute("aria-pressed", "false");
     const box = h("input", "dt-filter");
     box.type = "search";
     box.placeholder = "Find by text, selector or XPath";
@@ -359,5 +387,14 @@ const ElementsTools = (() => {
     return box;
   }
 
-  return { build, crumbs, edit, remove, menu, cssPath };
+  return {
+    build,
+    crumbs,
+    edit,
+    remove,
+    menu,
+    cssPath,
+    createPickerButton,
+    setAiming,
+  };
 })();

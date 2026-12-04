@@ -46,9 +46,21 @@ Learn these terms; the code and UI use them everywhere.
 - **Sleeping tabs**: background tabs idle too long release their WebView (and renderer process);
   they stay in the sidebar and reload when selected.
 - **DevTools**: docked panel next to the page (F12) with Elements (DOM tree, Styles, Computed,
-  box model, pick element, search, editing) and Console (messages, filters, run code, completion).
+  box model, pick element, search, editing), Design (see below), Network (the page's requests
+  with a waterfall, a detail sheet, send again, copy as cURL/fetch) and Console (messages,
+  filters, run code, completion).
   It is our own page (`ui/devtools/`, started from `browser/devtools/`) driven through the page's
   DevTools protocol; the header and resize handle are drawn by the sidebar.
+  A **Design** tab (`dt-design*.js`, `dt-lens.js`) edits the selected element with design controls
+  (live, through its style attribute). While it is open, Alt + hover/scroll/click on the page aims
+  (the Lens). "Implement in code" writes the change to the linked project folder, only for
+  localhost pages (`browser/devtools/{source,plan,css_edit,css_rules,project}.rs`: the panel sends rules, native code
+  finds the file (nested SCSS/Less/CSS rules are matched by their full resolved selector, CSS-module
+  and scoped class names are mapped back to the file's own, an inline source map narrows the
+  file down), shows a diff, checks
+  the file did not change, writes atomically, keeps an undo; the project folder comes from
+  Settings if set, else it is found from the program listening on the page's port);
+  on any other site the same button keeps it as a Boost. Pure logic: `tools/design-model.test.js`.
 - **Also**: extensions (unpacked, plus Chrome Web Store install), history view, new-tab page with
   suggestions, auto Picture-in-Picture when leaving a tab with a playing video, HTML fullscreen,
   light/dark theme with per-space accent colour.
@@ -221,8 +233,14 @@ These are requirements, not nice-to-haves.
 - **DevTools** is a WebView inside the window and cannot be undocked. Everything it shows comes
   from the inspected page, so the panel only ever uses `textContent` (never `innerHTML`; a test
   checks), loads nothing but its own page, and may call only the protocol methods listed in
-  `browser/devtools/protocol.rs`. There is no remote debugging port: do not add one, any program
-  on the machine could then drive every tab.
+  `browser/devtools/protocol.rs`. From the network that is only the read-only request log
+  (`Network.enable`/`disable`/`getResponseBody`/`setCacheDisabled` and five events): no cookies, no
+  `ExtraInfo` events (they carry cookie and authorization headers), no interception or throttling.
+  The Network tab switches the domain on only while it shows, and its list holds 1000 requests at
+  most (`tools/network-model.test.js`). There is no remote debugging port: do not add one, any program
+  on the machine could then drive every tab. Nothing is written to disk from a page message: the
+  Design tab's `plan`/`write`/`undo`/`boost` messages come from the panel only, take rules (never
+  paths or file contents), and act only while the inspected page is on localhost (Boost: any site).
 - **A page can send anything on `window.ipc`.** Treat every `PageMsg` as untrusted. What native
   code itself observes (key presses, fullscreen state from WebView2) must not travel as a
   `PageMsg`, which a page could forge: use a `UserEvent` (see `UserEvent::Shortcut`). A page's

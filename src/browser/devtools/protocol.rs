@@ -7,7 +7,9 @@ use std::sync::{
 };
 
 /// Protocol methods the panel may call. The panel shows content from the page, so it gets what an
-/// inspector needs and nothing else (no navigation, network, storage or browser control).
+/// inspector needs and nothing else (no navigation, storage or browser control). From the
+/// network it gets the read-only request log (and the cache switch) for the Network tab: no
+/// cookies, no extra headers, no request interception, no throttling.
 const ALLOWED_METHODS: &[&str] = &[
     "DOM.enable",
     "DOM.disable",
@@ -51,6 +53,10 @@ const ALLOWED_METHODS: &[&str] = &[
     "Runtime.globalLexicalScopeNames",
     "Log.enable",
     "Log.disable",
+    "Network.enable",
+    "Network.disable",
+    "Network.getResponseBody",
+    "Network.setCacheDisabled",
 ];
 
 /// Calls made when the panel closes, so the page stops tracking what nobody looks at.
@@ -61,6 +67,7 @@ pub(super) const DISABLE_ON_CLOSE: &[&str] = &[
     "Overlay.disable",
     "Log.disable",
     "Runtime.disable",
+    "Network.disable",
 ];
 
 /// Protocol events forwarded to the panel; the browser subscribes to exactly these.
@@ -86,10 +93,16 @@ pub(super) const EVENTS: &[&str] = &[
     "Runtime.exceptionThrown",
     "Runtime.executionContextsCleared",
     "Log.entryAdded",
+    "Network.requestWillBeSent",
+    "Network.responseReceived",
+    "Network.loadingFinished",
+    "Network.loadingFailed",
+    "Network.requestServedFromCache",
 ];
 
-/// Most events held for the panel at once. Past this only console output is dropped (a page that
-/// logs in a loop), never the DOM events the Elements tree depends on.
+/// Most events held for the panel at once. Past this only console output and network events are
+/// dropped (a page that logs or fetches in a loop), never the DOM events the Elements tree
+/// depends on.
 const QUEUE_MAX: usize = 10_000;
 
 /// The reply the panel gets when a call cannot be made.
@@ -101,8 +114,9 @@ pub(super) fn is_allowed(method: &str) -> bool {
     ALLOWED_METHODS.contains(&method)
 }
 
-fn is_console_output(name: &str) -> bool {
-    matches!(name, "Runtime.consoleAPICalled" | "Log.entryAdded")
+/// Events a page can produce in any number, which may be dropped when the queue is full.
+fn is_droppable(name: &str) -> bool {
+    matches!(name, "Runtime.consoleAPICalled" | "Log.entryAdded") || name.starts_with("Network.")
 }
 
 /// Events from the page, waiting for the panel. The page's event handlers fill it; the browser
@@ -121,7 +135,7 @@ impl DevToolsQueue {
         let Ok(mut items) = self.items.lock() else {
             return false;
         };
-        if items.len() >= QUEUE_MAX && is_console_output(name) {
+        if items.len() >= QUEUE_MAX && is_droppable(name) {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         } else {
             items.push((name.to_string(), params));
@@ -183,9 +197,16 @@ mod tests {
     fn only_inspector_methods_are_allowed() {
         assert!(is_allowed("DOM.getDocument"));
         assert!(is_allowed("Runtime.evaluate"));
+        assert!(is_allowed("Network.getResponseBody"));
         for method in [
             "Page.navigate",
-            "Network.enable",
+            "Network.getCookies",
+            "Network.getAllCookies",
+            "Network.setExtraHTTPHeaders",
+            "Network.emulateNetworkConditions",
+            "Network.setRequestInterception",
+            "Network.deleteCookies",
+            "Network.clearBrowserCookies",
             "Storage.clearDataForOrigin",
             "Browser.close",
             "Target.createTarget",
@@ -203,7 +224,7 @@ mod tests {
         for name in ALLOWED_METHODS.iter().chain(EVENTS) {
             let domain = name.split('.').next().unwrap();
             assert!(
-                ["DOM", "CSS", "Overlay", "Runtime", "Log"].contains(&domain),
+                ["DOM", "CSS", "Overlay", "Runtime", "Log", "Network"].contains(&domain),
                 "{name}"
             );
         }
@@ -236,6 +257,22 @@ mod tests {
         let (name, params) = batch.last().unwrap();
         assert_eq!(name, "Poof.dropped");
         assert_eq!(params, r#"{"n":50}"#);
+    }
+
+    #[test]
+    fn a_network_flood_is_cut_too_and_no_event_carries_cookies() {
+        let queue = DevToolsQueue::default();
+        for _ in 0..QUEUE_MAX {
+            queue.push("DOM.attributeModified", "{}".into());
+        }
+        for _ in 0..30 {
+            queue.push("Network.requestWillBeSent", "{}".into());
+        }
+        let batch = queue.take();
+        assert_eq!(batch.len(), QUEUE_MAX + 1);
+        assert_eq!(batch.last().unwrap().1, r#"{"n":30}"#);
+        // The extra-info events carry cookie and authorization headers: never forwarded.
+        assert!(EVENTS.iter().all(|name| !name.contains("ExtraInfo")));
     }
 
     #[test]

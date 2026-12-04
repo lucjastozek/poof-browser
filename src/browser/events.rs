@@ -18,6 +18,7 @@ impl Browser {
             }
             UserEvent::PopupTitle { window, title } => self.set_popup_title(window, &title),
             UserEvent::Shortcut { tab, command } => self.on_shortcut(&tab, &command),
+            UserEvent::DevToolsAim { tab, active } => self.on_devtools_aim(&tab, active),
             UserEvent::DevToolsPanel { body } => self.on_devtools_panel(&body),
             UserEvent::DevToolsReply { id, reply } => self.devtools_reply(id, &reply),
             UserEvent::DevToolsEvents => self.devtools_flush_events(),
@@ -29,6 +30,7 @@ impl Browser {
             UserEvent::Page { tab, body } => self.handle_page(&tab, &body),
             UserEvent::Fullscreen { tab, active } => self.handle_fullscreen(&tab, active),
             UserEvent::DevServers(ports) => self.on_dev_servers(ports),
+            UserEvent::DevProject { port, folder } => self.on_dev_project(port, folder),
             UserEvent::DevFilesChanged => self.on_dev_files_changed(),
             UserEvent::Zoom { tab, factor } => self.on_zoom_changed(&tab, factor),
             UserEvent::UpdateChecked(check) => self.on_update_checked(check),

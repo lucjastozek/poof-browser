@@ -9,6 +9,8 @@ const STYLES: &[&str] = &[
     include_str!("../../../ui/devtools/devtools.css"),
     include_str!("../../../ui/devtools/devtools-elements.css"),
     include_str!("../../../ui/devtools/devtools-console.css"),
+    include_str!("../../../ui/devtools/devtools-design.css"),
+    include_str!("../../../ui/devtools/devtools-network.css"),
 ];
 
 /// Order matters: `dt-app.js` starts everything, so it comes last.
@@ -23,6 +25,15 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../../ui/devtools/js/dt-elements-tools.js"),
     include_str!("../../../ui/devtools/js/dt-styles-rules.js"),
     include_str!("../../../ui/devtools/js/dt-styles.js"),
+    include_str!("../../../ui/devtools/js/dt-design-model.js"),
+    include_str!("../../../ui/devtools/js/dt-lens.js"),
+    include_str!("../../../ui/devtools/js/dt-design-tip.js"),
+    include_str!("../../../ui/devtools/js/dt-design-rows.js"),
+    include_str!("../../../ui/devtools/js/dt-design.js"),
+    include_str!("../../../ui/devtools/js/dt-design-review.js"),
+    include_str!("../../../ui/devtools/js/dt-network-model.js"),
+    include_str!("../../../ui/devtools/js/dt-network-sheet.js"),
+    include_str!("../../../ui/devtools/js/dt-network.js"),
     include_str!("../../../ui/devtools/js/dt-scrollbars.js"),
     include_str!("../../../ui/devtools/js/dt-app.js"),
 ];
@@ -57,6 +68,22 @@ pub(super) enum PanelMessage {
         l: u32,
         #[serde(default)]
         c: u32,
+    },
+    /// Asks what writing the Design tab's style changes to the project's files would do.
+    Plan {
+        id: u64,
+        rules: Vec<super::source::RuleEdit>,
+    },
+    /// Writes a plan the user has reviewed (by its `id`).
+    Write { id: u64 },
+    /// Puts back the last written change.
+    Undo,
+    /// Asks which project folder runs on the inspected localhost page; `sheets` are the
+    /// stylesheet addresses the page showed.
+    Detect { sheets: Vec<String> },
+    /// Keeps the Design tab's changes as a Boost for the inspected page's site.
+    Boost {
+        rules: Vec<super::source::BoostRule>,
     },
 }
 
@@ -98,6 +125,22 @@ mod tests {
             serde_json::from_str(r#"{"t":"open","u":"http://localhost/a.js","l":4,"c":2}"#)
                 .unwrap();
         assert!(matches!(open, PanelMessage::Open { l: 4, c: 2, .. }));
+        let plan: PanelMessage = serde_json::from_str(
+            r#"{"t":"plan","id":2,"rules":[{"sheet":"","selector":".a","line":3,"props":[["color","red"]]}]}"#,
+        )
+        .unwrap();
+        assert!(matches!(plan, PanelMessage::Plan { id: 2, .. }));
+        assert!(matches!(
+            serde_json::from_str::<PanelMessage>(r#"{"t":"write","id":2}"#).unwrap(),
+            PanelMessage::Write { id: 2 }
+        ));
+        assert!(matches!(
+            serde_json::from_str::<PanelMessage>(
+                r#"{"t":"detect","sheets":["http://localhost:5173/a.css"]}"#
+            )
+            .unwrap(),
+            PanelMessage::Detect { .. }
+        ));
         assert!(serde_json::from_str::<PanelMessage>(r#"{"t":"nope"}"#).is_err());
     }
 }

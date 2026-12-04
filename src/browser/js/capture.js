@@ -272,11 +272,7 @@
       (e.preventDefault(), e.stopPropagation());
   };
   addEventListener("mousemove", pick, true);
-  addEventListener(
-    "click",
-    onClick,
-    true,
-  );
+  addEventListener("click", onClick, true);
   addEventListener("mousedown", swallow, true);
   addEventListener("mouseup", swallow, true);
   const onScrollResize = () => {
