@@ -263,9 +263,9 @@ pub(super) fn allowed_ext(path: &Path) -> bool {
         .is_some_and(|e| EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// `text` with the rule changed, whether the match was certain (one rule, or on the line the
-/// page reported), and the file's own spelling of the selector when it differs. A rule inside a
-/// condition (`@media`...) is told apart from the same selector outside one.
+/// `text` with the rule changed, whether the match was certain (one matching selector overall,
+/// or on the line the page reported), and the file's own spelling of the selector when it differs.
+/// A rule inside a condition (`@media`...) is told apart from the same selector outside one.
 pub(super) fn apply_rule(
     text: &str,
     rule: &RuleEdit,
@@ -280,7 +280,7 @@ pub(super) fn apply_rule(
     };
     let wanted = rule.line as usize;
     let best = *pool.iter().min_by_key(|b| b.line.abs_diff(wanted))?;
-    let sure = pool.len() == 1 || best.line.abs_diff(wanted) <= 1;
+    let sure = all.len() == 1 || best.line.abs_diff(wanted) <= 1;
     let nl = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let body = edit_body(&text[best.open..best.close], &rule.props, line_comments, nl);
     let mut out = String::with_capacity(text.len() + 64);
@@ -377,7 +377,16 @@ mod tests {
                 ("border-radius", "12px"),
             ],
         );
-        let (out, sure, _) = apply_rule(CSS, &RuleEdit { line: 3, ..edit }, false).unwrap();
+        let (out, sure, _) = apply_rule(
+            CSS,
+            &RuleEdit {
+                line: 3,
+                media: true,
+                ..edit
+            },
+            false,
+        )
+        .unwrap();
         assert!(sure);
         assert!(out.contains("padding: 16px 24px;"));
         assert!(out.contains("background: #2f3fb8 !important;"));
