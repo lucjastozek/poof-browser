@@ -6,9 +6,15 @@ use super::*;
 /// Hooks everything a tab's WebView reports natively: shortcuts, address, favicon, fullscreen,
 /// focus and crashes. `tab` is the tab id baked into every message.
 #[cfg(windows)]
-pub(super) fn attach_native_handlers(wv: &WebView, proxy: &EventLoopProxy<UserEvent>, tab: &str) {
+pub(super) fn attach_native_handlers(
+    wv: &WebView,
+    proxy: &EventLoopProxy<UserEvent>,
+    tab: &str,
+    initial_url: &str,
+) {
     register_browser_shortcuts(wv, proxy.clone(), tab.to_string());
     watch_source_changes(wv, proxy, tab);
+    watch_navigation_errors(wv, initial_url);
     watch_favicons(wv, proxy, tab);
     watch_fullscreen(wv, proxy, tab);
     watch_focus(wv, proxy, tab);
@@ -20,11 +26,160 @@ pub(super) fn attach_native_handlers(wv: &WebView, proxy: &EventLoopProxy<UserEv
     show_link_status(wv);
 }
 
+/// Replaces WebView2's network error document without changing the failed URL in the tab.
+#[cfg(windows)]
+fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Mutex;
+    use webview2_com::{
+        ExecuteScriptCompletedHandler, Microsoft::Web::WebView2::Win32::*,
+        NavigationCompletedEventHandler, NavigationStartingEventHandler,
+    };
+    use windows::core::{Interface, BOOL, PCWSTR, PWSTR};
+    use windows::Win32::System::Com::CoTaskMemFree;
+
+    let latest_navigation = Arc::new(AtomicU64::new(0));
+    let latest_url = Arc::new(Mutex::new(initial_url.to_string()));
+    unsafe {
+        match wv.controller().CoreWebView2() {
+            Ok(core) => {
+                let starting_navigation = Arc::clone(&latest_navigation);
+                let starting_url = Arc::clone(&latest_url);
+                let starting =
+                    NavigationStartingEventHandler::create(Box::new(move |_sender, args| {
+                        let Some(args) = args else { return Ok(()) };
+                        let mut id = 0;
+                        if let Err(error) = args.NavigationId(&mut id) {
+                            log::warn!("reading WebView2 navigation id failed: {error}");
+                            return Ok(());
+                        }
+                        let mut uri = PWSTR::null();
+                        if let Err(error) = args.Uri(&mut uri) {
+                            log::warn!("reading WebView2 navigation address failed: {error}");
+                            return Ok(());
+                        }
+                        if uri.is_null() {
+                            return Ok(());
+                        }
+                        let address = uri.to_string().ok();
+                        CoTaskMemFree(Some(uri.0 as *const std::ffi::c_void));
+                        if let Some(address) = address.filter(|address| {
+                            !address.starts_with("chromewebdata")
+                                && !address.starts_with("chrome-error://")
+                                && !address.starts_with("about:")
+                        }) {
+                            match starting_url.lock() {
+                                Ok(mut latest_url) => *latest_url = address,
+                                Err(_) => {
+                                    log::warn!("locking the WebView2 navigation address failed");
+                                    return Ok(());
+                                }
+                            }
+                        }
+                        starting_navigation.store(id, Ordering::Relaxed);
+                        Ok(())
+                    }));
+                let mut starting_token = 0;
+                if let Err(error) = core.add_NavigationStarting(&starting, &mut starting_token) {
+                    log::warn!("registering WebView2 navigation-start handler failed: {error}");
+                }
+
+                let completed_navigation = Arc::clone(&latest_navigation);
+                let completed_url = Arc::clone(&latest_url);
+                let completed =
+                    NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
+                        let (Some(sender), Some(args)) = (sender, args) else {
+                            return Ok(());
+                        };
+                        let mut id = 0;
+                        if let Err(error) = args.NavigationId(&mut id) {
+                            log::warn!("reading WebView2 navigation id failed: {error}");
+                            return Ok(());
+                        }
+                        let latest = completed_navigation.load(Ordering::Relaxed);
+                        if latest != 0 && latest != id {
+                            return Ok(());
+                        }
+
+                        let address = match completed_url.lock() {
+                            Ok(address) => address.clone(),
+                            Err(_) => {
+                                log::warn!("locking the failed WebView2 address failed");
+                                return Ok(());
+                            }
+                        };
+
+                        let mut succeeded = BOOL::default();
+                        if let Err(error) = args.IsSuccess(&mut succeeded) {
+                            log::warn!("reading WebView2 navigation result failed: {error}");
+                            return Ok(());
+                        }
+
+                        let mut http_status = 0;
+                        match args.cast::<ICoreWebView2NavigationCompletedEventArgs2>() {
+                            Ok(args2) => {
+                                if let Err(error) = args2.HttpStatusCode(&mut http_status) {
+                                    log::warn!("reading WebView2 HTTP status failed: {error}");
+                                }
+                            }
+                            Err(error) => {
+                                log::warn!("reading WebView2 HTTP status is unsupported: {error}");
+                            }
+                        }
+                        let http_error = (400..600).contains(&http_status);
+                        if succeeded.as_bool() && !http_error {
+                            return Ok(());
+                        }
+
+                        let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+                        if let Err(error) = args.WebErrorStatus(&mut status) {
+                            log::warn!("reading WebView2 navigation error failed: {error}");
+                            return Ok(());
+                        }
+                        if status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
+                            return Ok(());
+                        }
+
+                        let script =
+                            match error_page::injection_script(status.0, http_status, &address) {
+                                Ok(script) => script,
+                                Err(error) => {
+                                    log::warn!(
+                                        "building the navigation error page failed: {error:#}"
+                                    );
+                                    return Ok(());
+                                }
+                            };
+                        let wide: Vec<u16> =
+                            script.encode_utf16().chain(std::iter::once(0)).collect();
+                        let executed =
+                            ExecuteScriptCompletedHandler::create(Box::new(|result, _| {
+                                if let Err(error) = result {
+                                    log::warn!("running the navigation error page failed: {error}");
+                                }
+                                Ok(())
+                            }));
+                        if let Err(error) = sender.ExecuteScript(PCWSTR(wide.as_ptr()), &executed) {
+                            log::warn!("showing the navigation error page failed: {error}");
+                        }
+                        Ok(())
+                    }));
+                let mut completed_token = 0;
+                if let Err(error) = core.add_NavigationCompleted(&completed, &mut completed_token) {
+                    log::warn!("registering WebView2 navigation-complete handler failed: {error}");
+                }
+            }
+            Err(error) => log::warn!("getting WebView2 core for navigation errors failed: {error}"),
+        }
+    }
+}
+
 #[cfg(not(windows))]
 pub(super) fn attach_native_handlers(
     _wv: &WebView,
     _proxy: &EventLoopProxy<UserEvent>,
     _tab: &str,
+    _initial_url: &str,
 ) {
 }
 

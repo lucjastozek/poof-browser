@@ -88,7 +88,7 @@ impl Browser {
 
         let wv = builder.build_as_child(&self.window)?;
 
-        attach_native_handlers(&wv, &self.proxy, &id);
+        attach_native_handlers(&wv, &self.proxy, &id, &url);
         let site_zoom = self.site_zoom_of(&display_host(&self.tabs[idx]));
         if let Err(error) = wv.zoom(site_zoom) {
             log::warn!("setting site zoom on a new WebView failed: {error}");

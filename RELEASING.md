@@ -7,7 +7,9 @@
 
 `.github/workflows/release.yml` then runs the tests, builds the release binary, builds the
 installer with Inno Setup (`installer/poof.iss`) and publishes it as a GitHub release named
-`<name>-<version>-setup.exe`. The tag must equal `v<Cargo.toml version>` or the build stops.
+`poof-<version>-setup.exe`. The development executable from `cargo run` is `poof-dev.exe`; the
+release installer keeps the installed executable named `poof.exe`. The tag must equal
+`v<Cargo.toml version>` or the build stops.
 "Run workflow" in the Actions tab builds the installer without publishing it.
 
 Installs go to `%LOCALAPPDATA%\Programs\Poof` and need no administrator rights. User data lives in

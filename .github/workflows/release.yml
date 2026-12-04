@@ -32,12 +32,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Read package name and version
+      - name: Read package version
         id: meta
         shell: bash
         run: |
           meta=$(cargo metadata --no-deps --format-version 1)
-          echo "name=$(echo "$meta" | jq -r '.packages[0].name')" >> "$GITHUB_OUTPUT"
           echo "version=$(echo "$meta" | jq -r '.packages[0].version')" >> "$GITHUB_OUTPUT"
 
       - name: Tag must match the Cargo.toml version
@@ -58,6 +57,10 @@ jobs:
           POOF_UPDATE_REPO: ${{ github.repository }}
         run: cargo build --release
 
+      - name: Name release executable
+        shell: pwsh
+        run: Copy-Item target\release\poof-dev.exe target\release\poof.exe
+
       - name: Install Inno Setup if the runner lacks it
         shell: pwsh
         run: |
@@ -70,7 +73,7 @@ jobs:
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
             "/DAppVersion=${{ steps.meta.outputs.version }}" `
-            "/DExeName=${{ steps.meta.outputs.name }}" `
+            "/DExeName=poof" `
             installer\poof.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

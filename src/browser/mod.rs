@@ -64,6 +64,7 @@ mod display;
 mod download_hooks;
 mod downloads;
 mod editor;
+mod error_page;
 mod events;
 mod extensions_ui;
 mod external;

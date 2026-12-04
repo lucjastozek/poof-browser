@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>Page unavailable · poof</title>
+    <style>
+      /*ERROR_STYLES*/
+    </style>
+  </head>
+  <body>
+    <div id="pattern" aria-hidden="true"></div>
+    <main class="page">
+      <section class="card" aria-labelledby="heading">
+        <div class="card-header">
+          <div class="brand">poof<span>.</span></div>
+          <p class="eyebrow">ERROR CODE <code id="error-number"></code></p>
+        </div>
+        <h1 id="heading">This page wandered out of reach.</h1>
+        <p class="message" id="message">
+          The connection didn't make it. Check the address or your connection,
+          then give it another go.
+        </p>
+        <p class="address-label">YOU WERE HEADING TO</p>
+        <p class="address" id="address" aria-live="polite"></p>
+        <div class="actions">
+          <button class="button primary" id="retry" type="button">
+            Try again
+          </button>
+          <button class="button secondary" id="go-back" type="button">
+            Go back
+          </button>
+        </div>
+        <details>
+          <summary>Connection details</summary>
+          <p id="details-copy"></p>
+          <code id="error-code"></code>
+        </details>
+      </section>
+    </main>
+    <script>
+      /*P5_SCRIPT*/
+    </script>
+    <script>
+      /*ERROR_ART*/
+    </script>
+    <script>
+      /*ERROR_SCRIPT*/
+    </script>
+  </body>
+</html>
