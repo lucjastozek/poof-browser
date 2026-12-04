@@ -193,6 +193,7 @@ impl Browser {
             fields.insert("dev_reload".into(), json!(self.p.dev_reload));
             fields.insert("editor".into(), json!(self.p.editor));
             fields.insert("dev_space".into(), json!(self.p.dev_space));
+            fields.insert("welcome".into(), json!(!self.p.welcome_done));
         }
 
         // Skip the IPC round-trip and the sidebar re-render when nothing visible changed.

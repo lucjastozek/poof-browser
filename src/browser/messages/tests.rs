@@ -137,3 +137,11 @@ fn page_messages_parse() {
         Ok(PageMsg::Vid)
     ));
 }
+
+#[test]
+fn welcome_done_command_parses() {
+    assert!(matches!(
+        serde_json::from_str::<Cmd>(r#"{"cmd":"welcome_done"}"#),
+        Ok(Cmd::WelcomeDone)
+    ));
+}

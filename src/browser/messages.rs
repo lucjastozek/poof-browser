@@ -464,6 +464,8 @@ pub(super) enum Cmd {
     /// The settings view asks whether poof is the default browser.
     DefaultBrowserStatus,
     SetDefaultBrowser,
+    /// The welcome tour ended (finished, skipped or closed): it is not shown again.
+    WelcomeDone,
     /// The settings view asks for the installed version and the update checker's status.
     UpdateStatus,
     /// The settings view asks for a check against the latest release now.

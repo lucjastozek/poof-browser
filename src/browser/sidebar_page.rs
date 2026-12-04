@@ -35,6 +35,7 @@ const STYLES: &[&str] = &[
     include_str!("../../ui/styles/views/link-routing.css"),
     include_str!("../../ui/styles/views/boosts.css"),
     include_str!("../../ui/styles/views/downloads.css"),
+    include_str!("../../ui/styles/views/welcome.css"),
 ];
 
 const SCRIPTS: &[&str] = &[
@@ -103,6 +104,11 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/views/default-browser.js"),
     include_str!("../../ui/scripts/views/update-status.js"),
     include_str!("../../ui/scripts/views/passwords.js"),
+    // Last: the tour's constants refer to functions of the files above, and its steps use them.
+    include_str!("../../ui/scripts/views/welcome-steps.js"),
+    include_str!("../../ui/scripts/views/welcome-setup.js"),
+    include_str!("../../ui/scripts/views/welcome-spaces.js"),
+    include_str!("../../ui/scripts/views/welcome.js"),
 ];
 
 /// The complete sidebar document, with all styles and scripts inlined.

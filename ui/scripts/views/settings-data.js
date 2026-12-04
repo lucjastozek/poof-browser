@@ -66,79 +66,98 @@ function privacyPanel() {
 
 /* ---- import from other browsers ---- */
 let importBusy = false;
-let importUis = []; // the buttons and status lines of the import panel that is open
+let importOwner = null; // the status line of the import that is running: only it shows the result
+let importRuns = []; // the import buttons on screen, so all of them unlock when it ends
+
+/* Controls on screen at once are few; older entries are dropped. A button is registered before its
+   page is attached, so entries are not checked for being connected here. */
+const IMPORT_RUNS_MAX = 8;
+
+function registerImportRun(run) {
+  importRuns.push(run);
+  importRuns = importRuns.slice(-IMPORT_RUNS_MAX);
+}
+
+/* A button that starts the import `cmd` with the choices `payload()` returns at click time. Its
+   status line shows progress, then the result that `__importFinished` reports. */
+function importAction(label, cmd, payload, status) {
+  const run = btn("primary", label, () => {
+    if (importBusy) return;
+    importBusy = true;
+    importOwner = status;
+    run.disabled = true;
+    status.classList.remove("error");
+    status.textContent = "Importing…";
+    send({ cmd, ...payload() });
+  });
+  run.disabled = importBusy;
+  registerImportRun(run);
+  return run;
+}
 
 /* The native side reports when it is done (also if the panel was closed meanwhile). */
 window.__importFinished = ({ ok, message }) => {
   importBusy = false;
-  for (const ui of importUis) {
-    if (!ui.status.isConnected) continue;
-    ui.run.disabled = false;
-    ui.status.textContent = message;
-    ui.status.classList.toggle("error", !ok);
+  const owner = importOwner;
+  importOwner = null;
+  importRuns.forEach((run) => (run.disabled = false));
+  if (owner && owner.isConnected) {
+    owner.textContent = message;
+    owner.classList.toggle("error", !ok);
   }
   if (window.__toast) window.__toast(message);
 };
 
-function importPanel() {
+/* The Arc settings: what it brings, the choices, and the button. */
+function arcImportField() {
   const choice = { spaces: true, passwords: true };
   const status = el("div", "note", importBusy ? "Importing…" : "");
   status.setAttribute("role", "status");
-  const run = btn("primary", "Import from Arc", () => {
-    if (importBusy) return;
-    importBusy = true;
-    run.disabled = true;
-    status.classList.remove("error");
-    status.textContent = "Importing…";
-    send({ cmd: "import_arc", ...choice });
-  });
-  run.disabled = importBusy;
-  const chromeStatus = el("div", "note", "");
-  chromeStatus.setAttribute("role", "status");
-  const chromeRun = btn("primary", "Import from Chrome", () => {
-    if (importBusy) return;
-    importBusy = true;
-    chromeRun.disabled = true;
-    chromeStatus.classList.remove("error");
-    chromeStatus.textContent = "Importing…";
-    send({ cmd: "import_chrome" });
-  });
-  chromeRun.disabled = importBusy;
-  importUis = [
-    { run, status },
-    { run: chromeRun, status: chromeStatus },
-  ];
-  return [
-    ...backupSection(),
-    field(
-      "Arc",
-      el(
-        "p",
-        "note intro",
-        "Quit Arc first so its saved passwords can be read. Nothing here is replaced: spaces, profiles and passwords you already have are kept.",
-      ),
-      switchRow(
-        "Profiles, spaces and tabs",
-        "Spaces with their pinned tabs and folders, favorites, and the profiles they use",
-        choice.spaces,
-        (on) => (choice.spaces = on),
-      ),
-      switchRow(
-        "Passwords",
-        "Saved logins of each Arc profile (Windows only)",
-        choice.passwords,
-        (on) => (choice.passwords = on),
-      ),
-      actions(run, status),
+  const run = importAction(
+    "Import from Arc",
+    "import_arc",
+    () => ({ ...choice }),
+    status,
+  );
+  return field(
+    "Arc",
+    el(
+      "p",
+      "note intro",
+      "Quit Arc first so its saved passwords can be read. Nothing here is replaced: spaces, profiles and passwords you already have are kept.",
     ),
-    field(
-      "Chrome",
-      el(
-        "p",
-        "note intro",
-        "Quit Chrome first. Chrome 127 and newer encrypt saved passwords in a way poof cannot open yet, so most of them are skipped and reported in the result.",
-      ),
-      actions(chromeRun, chromeStatus),
+    switchRow(
+      "Profiles, spaces and tabs",
+      "Spaces with their pinned tabs and folders, favorites, and the profiles they use",
+      choice.spaces,
+      (on) => (choice.spaces = on),
     ),
-  ];
+    switchRow(
+      "Passwords",
+      "Saved logins of each Arc profile (Windows only)",
+      choice.passwords,
+      (on) => (choice.passwords = on),
+    ),
+    actions(run, status),
+  );
+}
+
+/* The Chrome settings: passwords only, with the limit that Chrome imposes. */
+function chromeImportField() {
+  const status = el("div", "note", "");
+  status.setAttribute("role", "status");
+  const run = importAction("Import from Chrome", "import_chrome", () => ({}), status);
+  return field(
+    "Chrome",
+    el(
+      "p",
+      "note intro",
+      "Quit Chrome first. Chrome 127 and newer encrypt saved passwords in a way poof cannot open yet, so most of them are skipped and reported in the result.",
+    ),
+    actions(run, status),
+  );
+}
+
+function importPanel() {
+  return [...backupSection(), arcImportField(), chromeImportField()];
 }

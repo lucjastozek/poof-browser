@@ -1,5 +1,15 @@
 /* settings: the Appearance tab (theme, interface scale, reading view, site zoom). */
 
+/* Compact sidebar on or off, applied at once. Settings and the welcome tour both use it. */
+function setCompactSidebar(on) {
+  S.sidebar_compact = on;
+  document.body.classList.toggle(
+    "compact",
+    on && !document.body.classList.contains("collapsed"),
+  );
+  send({ cmd: "sidebar_compact", compact: on });
+}
+
 function appearancePanel() {
   const theme = segmented(
     [
@@ -8,25 +18,14 @@ function appearancePanel() {
       ["dark", "Dark", "moon"],
     ],
     S.theme,
-    (k) => {
-      S.theme = k;
-      applyMode(k);
-      send({ cmd: "set_theme", theme: k });
-    },
+    setTheme,
     "Theme",
   );
   const compact = switchRow(
     "Compact sidebar",
     "Keep an icon-only sidebar when it is open",
     S.sidebar_compact,
-    (on) => {
-      S.sidebar_compact = on;
-      document.body.classList.toggle(
-        "compact",
-        on && !document.body.classList.contains("collapsed"),
-      );
-      send({ cmd: "sidebar_compact", compact: on });
-    },
+    setCompactSidebar,
   );
   return [
     field(

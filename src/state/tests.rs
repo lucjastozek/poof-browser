@@ -235,3 +235,12 @@ fn rule_targets_serialize_flat_for_the_sidebar() {
     let json = serde_json::to_string(&RuleTarget::Space("s1".into())).unwrap();
     assert_eq!(json, r#"{"kind":"space","id":"s1"}"#);
 }
+
+#[test]
+fn an_old_state_file_skips_the_welcome_tour_but_a_new_profile_shows_it() {
+    assert!(!Persisted::default().welcome_done);
+    let older: Persisted =
+        serde_json::from_str(r#"{"profiles":[],"spaces":[],"saved":[],"current_space":""}"#)
+            .unwrap();
+    assert!(older.welcome_done);
+}

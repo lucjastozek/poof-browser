@@ -175,6 +175,10 @@ pub struct Persisted {
     /// "No thanks" was chosen on the dev-server offer; Settings can still create the space.
     #[serde(default)]
     pub dev_offer_dismissed: bool,
+    /// The welcome tour has ended (finished, skipped or closed). A new profile starts with it
+    /// `false`; a state file written before the tour existed reads as `true`, so it never shows.
+    #[serde(default = "yes")]
+    pub welcome_done: bool,
 }
 
 impl Default for Persisted {
@@ -235,6 +239,7 @@ impl Default for Persisted {
             editor: default_editor(),
             dev_space: None,
             dev_offer_dismissed: false,
+            welcome_done: false,
         }
     }
 }

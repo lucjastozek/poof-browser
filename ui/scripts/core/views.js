@@ -29,6 +29,7 @@ function go(cmd) {
 function leaveView() {
   window.__trimSpaceIcons();
   if (window.__stopShortcutCapture) window.__stopShortcutCapture();
+  if (window.__leaveTour) window.__leaveTour();
   const stage = $("stage");
   stage.classList.remove("has-backdrop");
   stage.style.removeProperty("--backdrop");
@@ -74,11 +75,4 @@ function closeView() {
   applyColor(curSpace().color);
   send({ cmd: "overlay", open: false });
   restoreViewFocus();
-}
-function build(name) {
-  const v = $("stage");
-  if (name === "newtab") buildNewTab(v);
-  else if (name === "ext") buildExt(v);
-  else if (name === "settings") buildSettings(v);
-  else if (name.startsWith("space")) buildSpace(v, name.split(":")[1]);
 }

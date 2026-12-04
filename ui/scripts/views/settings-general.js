@@ -64,6 +64,14 @@ function generalPanel() {
       ),
     ),
     field(
+      "Welcome",
+      settingRow(
+        "Welcome tour",
+        "Walk through the basics again",
+        btn("btn sm", "Start tour", () => openView("welcome")),
+      ),
+    ),
+    field(
       "Feedback",
       switchRow(
         "Sound",

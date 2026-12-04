@@ -11,6 +11,10 @@ impl Browser {
             Cmd::DeviceLayout { kind } => self.dev_layout(&kind),
             Cmd::DefaultBrowserStatus => self.push_default_browser_status(),
             Cmd::SetDefaultBrowser => self.set_default_browser(),
+            Cmd::WelcomeDone => {
+                self.p.welcome_done = true;
+                self.save();
+            }
             Cmd::UpdateStatus => self.push_update_status(),
             Cmd::CheckUpdates => self.check_for_updates(),
             Cmd::SetShortcut { id, chord } => self.set_shortcut(&id, Some(&chord)),
