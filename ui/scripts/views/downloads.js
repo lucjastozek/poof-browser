@@ -17,6 +17,7 @@
   let rows = [];
   let shown = "";
   let panel = null;
+  let topWrap = null;
   let list = null;
   let isOpen = false;
   let openedActive = null;
@@ -207,16 +208,20 @@
     list.replaceChildren();
     live.clear();
     if (!rows.length) {
+      topWrap.querySelector("h1").textContent = "Downloads";
       list.append(el("div", "d-empty", "No downloads yet."));
       return;
     }
     let card = null;
     let last = "";
+    let firstGroup = true;
+    topWrap.querySelector("h1").textContent = dayLabel(rows[0].ts);
     for (const d of rows) {
       const label = dayLabel(d.ts);
       if (label !== last) {
         last = label;
-        list.append(el("div", "d-day", label));
+        if (firstGroup) firstGroup = false;
+        else list.append(el("div", "d-day", label));
         card = el("div", "d-card");
         list.append(card);
       }
@@ -254,12 +259,18 @@
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", "Downloads");
     const top = el("div", "d-top");
-    const topWrap = el("div", "d-wrap");
+    topWrap = el("div", "d-wrap");
+    const head = el("div", "d-head");
+    head.append(
+      el("h1", "", "Downloads"),
+      ib("close", "Close downloads", close),
+    );
+    topWrap.append(head);
     top.append(topWrap);
     const scroll = el("div", "d-scroll");
     list = el("div", "d-wrap");
     scroll.append(list);
-    panel.append(scroll);
+    panel.append(top, scroll);
     document.body.append(panel);
   }
 
@@ -342,6 +353,7 @@
   };
   // The popover's x depends on the window width.
   addEventListener("resize", report);
+  addEventListener("blur", close);
 
   // A press anywhere else in the browser chrome dismisses it (presses on the page never reach
   // this view). The toolbar button toggles it by itself.

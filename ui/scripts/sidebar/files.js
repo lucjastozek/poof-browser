@@ -2,53 +2,7 @@
    Files and folders from the computer can be pinned in the sidebar: loose in the pinned area or
    inside a folder. A click opens one; dragging one (or a whole folder, toward the page) starts a
    native drag, so it can be dropped into a mail, onto a web page's upload area or into a folder
-   on disk. Files dropped on the sidebar are pinned where they land. */
-
-const FILE_KINDS = {
-  pdf: ["pdf"],
-  img: [
-    "png",
-    "jpg",
-    "jpeg",
-    "gif",
-    "webp",
-    "svg",
-    "avif",
-    "bmp",
-    "ico",
-    "heic",
-    "tif",
-    "tiff",
-  ],
-  doc: ["doc", "docx", "odt", "rtf", "txt", "md", "pages"],
-  sheet: ["xls", "xlsx", "csv", "ods", "numbers"],
-  slide: ["ppt", "pptx", "odp", "key"],
-  zip: ["zip", "rar", "7z", "tar", "gz"],
-  code: [
-    "js",
-    "ts",
-    "json",
-    "html",
-    "css",
-    "py",
-    "rs",
-    "go",
-    "java",
-    "c",
-    "cpp",
-    "sh",
-    "xml",
-    "yml",
-    "yaml",
-  ],
-  audio: ["mp3", "wav", "ogg", "flac", "m4a"],
-  video: ["mp4", "mov", "webm", "mkv", "avi"],
-};
-const fileKind = (f) =>
-  f.dir
-    ? "dir"
-    : Object.keys(FILE_KINDS).find((k) => FILE_KINDS[k].includes(f.ext)) ||
-      "other";
+   on disk. Files from Downloads dropped on the tab lists open as tabs instead of being pinned. */
 
 function fileRow(f) {
   const r = el("div", "row file" + (f.missing ? " missing" : ""));
@@ -56,9 +10,10 @@ function fileRow(f) {
   r.title = f.missing
     ? "This file was moved or deleted"
     : "Click to open. Drag it into a mail, a web page or a folder to share it.";
-  const badge = el("span", "fbadge fb-" + fileKind(f));
+  const badge = f.dir
+    ? el("span", "fbadge fb-dir")
+    : DownloadText.fileIcon(f.name, "ico file-icon", 16);
   if (f.dir) badge.append(ic("folder-2", 14));
-  else badge.textContent = (f.ext || "file").slice(0, 4);
   r.append(badge, el("span", "ttl", f.name));
   const a = el("span", "acts");
   a.append(
@@ -179,7 +134,7 @@ window.__fileOver = (pt) => {
   document.body.classList.toggle("filedrag", !!pt);
   if (!pt) return;
   const t = fileDropTarget(pt[0], pt[1]);
-  // Dropping on the lists pins to the pinned area; light that up, not the whole pane.
+  // The native side distinguishes completed downloads from other files on list drops.
   fileHot = t.kind === "tabs" || t.kind === "pinned" ? $("pinned") : t.node;
   fileHot?.classList.add("file-hot");
 };

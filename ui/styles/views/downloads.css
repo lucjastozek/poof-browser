@@ -196,20 +196,35 @@
 #downloads-panel .d-ico-pdf {
   color: var(--kind-pdf);
 }
+.ico.file-icon.d-ico-pdf {
+  color: var(--kind-pdf);
+}
 
 #downloads-panel .d-ico-image {
+  color: var(--kind-image);
+}
+.ico.file-icon.d-ico-image {
   color: var(--kind-image);
 }
 
 #downloads-panel .d-ico-video {
   color: var(--kind-video);
 }
+.ico.file-icon.d-ico-video {
+  color: var(--kind-video);
+}
 
 #downloads-panel .d-ico-audio {
   color: var(--kind-audio);
 }
+.ico.file-icon.d-ico-audio {
+  color: var(--kind-audio);
+}
 
 #downloads-panel .d-ico-archive {
+  color: var(--kind-archive);
+}
+.ico.file-icon.d-ico-archive {
   color: var(--kind-archive);
 }
 
@@ -217,25 +232,48 @@
 #downloads-panel .d-ico-ebook {
   color: var(--kind-document);
 }
+.ico.file-icon.d-ico-document,
+.ico.file-icon.d-ico-ebook {
+  color: var(--kind-document);
+}
 
 #downloads-panel .d-ico-spreadsheet {
+  color: var(--kind-spreadsheet);
+}
+.ico.file-icon.d-ico-spreadsheet {
   color: var(--kind-spreadsheet);
 }
 
 #downloads-panel .d-ico-presentation {
   color: var(--kind-presentation);
 }
+.ico.file-icon.d-ico-presentation {
+  color: var(--kind-presentation);
+}
 
 #downloads-panel .d-ico-code {
+  color: var(--kind-code);
+}
+.ico.file-icon.d-ico-code {
   color: var(--kind-code);
 }
 
 #downloads-panel .d-ico-executable {
   color: var(--kind-executable);
 }
+.ico.file-icon.d-ico-executable {
+  color: var(--kind-executable);
+}
 
 #downloads-panel .d-ico-font {
   color: var(--kind-font);
+}
+.ico.file-icon.d-ico-font {
+  color: var(--kind-font);
+}
+.ico.file-icon svg {
+  width: 16px;
+  height: 16px;
 }
 
 #downloads-panel .d-body {

@@ -126,6 +126,14 @@ impl Browser {
             "contrast": self.p.high_contrast,
         });
         self.eval_visible(&call_script(READER_JS, prefs));
+        if let Some(tab) = self.visible.clone() {
+            self.focus_tab(&tab);
+        }
+    }
+
+    /// Closes the reader when Escape is handled by the sidebar instead of the page.
+    pub(super) fn close_reading_view(&self) {
+        self.eval_visible("document.getElementById('__poof_reader')?.__close()");
     }
 }
 

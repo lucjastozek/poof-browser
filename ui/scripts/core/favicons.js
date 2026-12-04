@@ -22,6 +22,22 @@ function icon(t, guess = true) {
   if (t.favicon && !t.favicon.startsWith("data:image/")) add(t.favicon);
   try {
     const site = new URL(t.url);
+    if (site.protocol === "file:") {
+      let filename = site.pathname;
+      try {
+        filename = decodeURIComponent(filename);
+      } catch (e) {}
+      return DownloadText.fileIcon(filename, "ico file-icon", 16);
+    }
+    if (
+      site.hostname === "poofpdf.localhost" ||
+      (site.protocol === "poofpdf:" && site.hostname === "localhost")
+    )
+      return DownloadText.fileIcon(
+        site.searchParams.get("u") || "document.pdf",
+        "ico file-icon",
+        16,
+      );
     if (guess) {
       add(new URL("/favicon.ico", site).href);
       add(new URL("/apple-touch-icon.png", site).href);

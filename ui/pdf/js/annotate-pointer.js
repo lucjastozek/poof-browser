@@ -53,8 +53,12 @@ function onDown(e) {
   startShape(page, pt);
 }
 function startShape(page, pt) {
-  const base = { page, color: Ann.color, width: Ann.width };
   const t = Ann.tool;
+  const base = {
+    page,
+    color: t === "redact" ? Ann.redactColor : Ann.color,
+    width: Ann.width,
+  };
   snapshot();
   const item = { id: Ann.nextId++, type: t, ...base };
   if (t === "draw") item.pts = [[pt.x, pt.y]];

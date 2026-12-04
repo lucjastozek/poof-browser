@@ -79,7 +79,10 @@ impl Browser {
             Cmd::CaptureSave { png, copied } => self.on_capture_save(&png, copied),
             Cmd::ToggleScrollbar => self.toggle_scrollbar(),
             Cmd::FullscreenToggle => self.toggle_page_fullscreen(),
-            Cmd::FullscreenLeave => self.leave_fullscreen(),
+            Cmd::FullscreenLeave => {
+                self.close_reading_view();
+                self.leave_fullscreen();
+            }
             Cmd::Capture => self.start_capture("area"),
             Cmd::WindowMinimize => self.window.set_minimized(true),
             Cmd::WindowToggleMaximize => self.window.set_maximized(!self.window.is_maximized()),

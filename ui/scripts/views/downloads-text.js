@@ -181,8 +181,11 @@ const DownloadText = (() => {
     ebooks: "ebook",
   };
 
-  function extBadge(name) {
-    const filename = String(name || "");
+  function fileIcon(name, wrapperClass = "d-ico", size = 22) {
+    let filename = String(name || "");
+    try {
+      filename = decodeURIComponent(new URL(filename).pathname);
+    } catch (e) {}
     const basename = filename.slice(
       Math.max(filename.lastIndexOf("/"), filename.lastIndexOf("\\")) + 1,
     );
@@ -192,11 +195,13 @@ const DownloadText = (() => {
     const colorClass = extension === "pdf" ? "pdf" : FILE_ICON_CLASSES[group];
     const box = el(
       "span",
-      "d-ico" + (colorClass ? " d-ico-" + colorClass : ""),
+      wrapperClass + (colorClass ? " d-ico-" + colorClass : ""),
     );
-    box.append(ic(FILE_ICONS[group] || "file", 22));
+    box.append(ic(FILE_ICONS[group] || "file", size));
     return box;
   }
+
+  const extBadge = (name) => fileIcon(name);
 
   function progressText(d) {
     const parts = [];
@@ -230,5 +235,5 @@ const DownloadText = (() => {
     return d.status === "cancelled" ? "Cancelled" : "Failed";
   }
 
-  return { isLive, extBadge, metaText };
+  return { isLive, extBadge, fileIcon, metaText };
 })();

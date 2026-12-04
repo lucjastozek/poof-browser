@@ -43,11 +43,22 @@ async function renderPage(p) {
     const canvas = document.createElement("canvas");
     canvas.width = Math.floor(hi.width);
     canvas.height = Math.floor(hi.height);
+    if (!p.rendered) {
+      const previous = p.el.querySelector("canvas");
+      if (previous) previous.replaceWith(canvas);
+      else p.el.prepend(canvas);
+    }
+    const context = canvas.getContext("2d", { alpha: false });
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({
-      canvasContext: canvas.getContext("2d", { alpha: false }),
+      canvasContext: context,
       viewport: hi,
     }).promise;
     if (V.doc !== doc || token !== V.token) return;
+    if (!p.rendered) {
+      if (p.num === 1) loadSizes();
+    }
 
     const content = await page.getTextContent();
     const layer = document.createElement("div");
@@ -70,12 +81,17 @@ async function renderPage(p) {
 
     p.el
       .querySelectorAll("canvas,.textLayer,.links,.forms")
-      .forEach((n) => n.remove());
-    p.el.prepend(...[canvas, layer, links, forms].filter(Boolean));
+      .forEach((n) => n !== canvas && n.remove());
+    if (!canvas.isConnected) p.el.prepend(canvas);
+    canvas.after(...[layer, links, forms].filter(Boolean));
     Object.assign(p, { textDivs, textStr, rendered: true, stale: false });
     V.emit("rendered", p);
   } finally {
     p.busy = false;
+    if (!p.want) {
+      if (p.rendered) release(p);
+      else p.el.querySelector("canvas")?.remove();
+    }
   }
 }
 

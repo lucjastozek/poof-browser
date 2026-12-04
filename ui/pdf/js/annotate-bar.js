@@ -3,6 +3,7 @@
 
 /* ---------- mode and toolbar ---------- */
 function setAnnotating(on) {
+  if (on) loadEditorFonts();
   if (on && V.rotation) rotateView(-V.rotation);
   Ann.active = on;
   $("scroll").classList.toggle("annotating", on);
@@ -184,7 +185,7 @@ function propKind() {
       edittext: "",
       editimage: "image",
       highlight: "color",
-      redact: "",
+      redact: "color",
       draw: "stroke",
       rect: "stroke",
       ellipse: "stroke",
@@ -219,7 +220,11 @@ function refreshBar() {
       : "Drag to move. Press Delete to remove."
     : HINTS[Ann.tool] || "";
   if (Ann.tool === "editimage" && !Ann.pickImg) $("annHint").hidden = false;
-  const color = s ? s.color : Ann.color;
+  const color = s
+    ? s.color
+    : Ann.tool === "redact"
+      ? Ann.redactColor
+      : Ann.color;
   bar
     .querySelectorAll("[data-color]")
     .forEach((b) => b.classList.toggle("on", b.dataset.color === color));
@@ -261,7 +266,8 @@ function setColor(c) {
     snapshot();
     s.color = c;
     draw(s.page);
-  } else Ann.color = c;
+  } else if (Ann.tool === "redact") Ann.redactColor = c;
+  else Ann.color = c;
   refreshBar();
 }
 function setWidth(w) {

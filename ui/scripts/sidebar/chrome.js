@@ -160,11 +160,12 @@ resizeHandle.addEventListener("keydown", (e) => {
   applySidebarWidth(sidebarWidth + (e.key === "ArrowRight" ? 12 : -12), true);
 });
 
-$("pageNav").append(
-  ib("arrow-left", "Back", () => send({ cmd: "back" })),
-  ib("arrow-right", "Forward", () => send({ cmd: "forward" })),
-  ib("refresh-1", "Reload", () => send({ cmd: "reload" })),
-);
+const pageNavButtons = {
+  back: ib("arrow-left", "Back", () => send({ cmd: "back" })),
+  forward: ib("arrow-right", "Forward", () => send({ cmd: "forward" })),
+  reload: ib("refresh-1", "Reload", () => send({ cmd: "reload" })),
+};
+$("pageNav").append(...Object.values(pageNavButtons));
 $("copyLink").append(ic("link", 15));
 // Copies text and says so. Shortcut copies come from native code (a page had focus), which
 // passes the tab to give focus back to once the clipboard is written.
@@ -192,20 +193,42 @@ $("copyLink").onclick = () => {
   if (S && S.url) copyLink(S.url, "Link copied");
 };
 $("pageToolbar").append(ib("plugin-2", "Extensions", () => openView("ext")));
-$("pageToolbar").append(
-  ib("camera", "Capture (Ctrl+Shift+S)", () => send({ cmd: "capture" })),
-);
-$("pageToolbar").append(
-  ib("cellphone", "Device mode (Ctrl+Shift+M)", () =>
+const pageActionButtons = {
+  capture: ib("camera", "Capture (Ctrl+Shift+S)", () =>
+    send({ cmd: "capture" }),
+  ),
+  device: ib("cellphone", "Device mode (Ctrl+Shift+M)", () =>
     send({ cmd: "device_toggle" }),
   ),
-);
-$("pageToolbar").append(
-  ib("eye", "Reading view (F9)", () => send({ cmd: "reading_toggle" })),
-);
-$("pageToolbar").append(
-  ib("code", "Developer tools (F12)", () => send({ cmd: "devtools_toggle" })),
-);
+  reading: ib("eye", "Reading view (F9)", () =>
+    send({ cmd: "reading_toggle" }),
+  ),
+  devtools: ib("code", "Developer tools (F12)", () =>
+    send({ cmd: "devtools_toggle" }),
+  ),
+};
+$("pageToolbar").append(...Object.values(pageActionButtons));
+window.__syncPageControls = (s) => {
+  const active = !!s.active;
+  let pdf = false;
+  try {
+    const url = new URL(s.url || "");
+    pdf =
+      url.hostname === "poofpdf.localhost" ||
+      (url.protocol === "poofpdf:" && url.hostname === "localhost") ||
+      (["http:", "https:", "file:"].includes(url.protocol) &&
+        url.pathname.toLowerCase().endsWith(".pdf"));
+  } catch (e) {}
+  Object.values(pageNavButtons).forEach((button) => {
+    button.disabled = !active;
+  });
+  $("copyLink").disabled = !active || !s.url;
+  Object.entries(pageActionButtons).forEach(([name, button]) => {
+    button.hidden = pdf && name === "devtools";
+    button.disabled =
+      !active || (pdf && (name === "capture" || name === "reading"));
+  });
+};
 $("winMin").onclick = () => send({ cmd: "window_minimize" });
 $("winMax").onclick = () => send({ cmd: "window_toggle_maximize" });
 $("winClose").onclick = () => send({ cmd: "window_close" });

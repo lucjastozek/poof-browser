@@ -1,6 +1,6 @@
 /* Redaction that really removes things. Marked areas are not covered with a box on top of the
    text: when the file is saved, every page that has a marked area is drawn to a picture, the
-   areas are painted black in that picture, and the page is replaced by the picture. The text and
+   areas are painted in their chosen color, and the page is replaced by the picture. The text and
    vector drawing underneath no longer exist in the saved file. The file is rebuilt from scratch
    (so nothing left over from the old pages travels along), the document info is cleared, and a
    check reads the result back to confirm that none of the covered text survives. */
@@ -119,14 +119,15 @@ async function redactDocument(lib, marks, opts) {
       pts,
     } = await renderForOcr(pdf, i + 1, opts.dpi);
     for (const s of await textUnder(jsPage, rects)) report.forbidden.add(s);
-    ctx.fillStyle = "#000";
-    for (const r of rects)
+    for (const r of rects) {
+      ctx.fillStyle = r.color || "#000000";
       ctx.fillRect(
         Math.floor(r.x * scale) - 1,
         Math.floor(r.y * scale) - 1,
         Math.ceil(r.w * scale) + 2,
         Math.ceil(r.h * scale) + 2,
       );
+    }
     const image = await out.embedJpg(await canvasJpeg(canvas, 0.92));
     const page = out.addPage([pts.w, pts.h]);
     page.drawImage(image, { x: 0, y: 0, width: pts.w, height: pts.h });

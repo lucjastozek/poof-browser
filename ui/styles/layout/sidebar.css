@@ -221,6 +221,11 @@ body.collapsed:not(.peek) #side #toast {
   transition: background var(--t-base);
 }
 .hdr b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 600 12px var(--f-display);
   letter-spacing: -0.005em;
   color: var(--ink-2);
@@ -297,7 +302,8 @@ body.collapsed:not(.peek) #side #toast {
 }
 
 .row.dev {
-  --hazard: var(--yellow-logo, rgb(234, 144, 16));
+  --hazard: #ffd400;
+  --hazard-contrast: #000;
 }
 
 .row.dev::after {
@@ -305,23 +311,21 @@ body.collapsed:not(.peek) #side #toast {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  padding: 3px;
   pointer-events: none;
   background: repeating-linear-gradient(
     -45deg,
-    var(--hazard) 0 6px,
-    transparent 6px 12px
+    var(--hazard) 0 4px,
+    var(--hazard-contrast) 4px 8px
   );
-  mask-image: linear-gradient(to bottom, transparent 90%, black 90%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 90%, black 90%);
-}
-
-.row.dev.on::after,
-.row.dev:hover::after {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--hazard) 0 6px,
-    transparent 6px 12px
-  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
 }
 
 .row.lift {

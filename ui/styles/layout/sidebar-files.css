@@ -19,33 +19,6 @@
   color: #fff;
   background: var(--ink-3);
 }
-.fb-pdf {
-  background: var(--badge-pdf);
-}
-.fb-img {
-  background: var(--badge-image);
-}
-.fb-doc {
-  background: var(--badge-document);
-}
-.fb-sheet {
-  background: var(--badge-spreadsheet);
-}
-.fb-slide {
-  background: var(--badge-presentation);
-}
-.fb-zip {
-  background: var(--badge-archive);
-}
-.fb-code {
-  background: var(--badge-code);
-}
-.fb-audio {
-  background: var(--badge-audio);
-}
-.fb-video {
-  background: var(--badge-video);
-}
 .fb-dir {
   background: transparent;
   color: var(--ink-2);
@@ -54,7 +27,8 @@
   text-decoration: line-through;
   opacity: 0.55;
 }
-.row.file.missing .fbadge {
+.row.file.missing .fbadge,
+.row.file.missing .file-icon {
   filter: grayscale(1);
   opacity: 0.6;
 }

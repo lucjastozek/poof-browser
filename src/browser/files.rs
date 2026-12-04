@@ -2,8 +2,8 @@
 //! area or inside a folder, open with one click, and can be dragged out of the window to other
 //! apps (a folder drags all its files at once, so a folder of photos can go straight to a mail).
 //!
-//! Dropping files on the sidebar pins them where they land: on a folder, on a space's dot, or in
-//! the lists. Anywhere else the drop still opens them as tabs, as it always did.
+//! Dropping files on a folder or space pins them there. Completed downloads dropped on the tab
+//! lists open as tabs; other files dropped on lists are pinned there.
 
 use super::*;
 use crate::state::SidebarFile;
@@ -157,21 +157,31 @@ impl Browser {
             return;
         }
         let current = self.p.current_space.clone();
-        let (space, folder) = match (kind, id) {
-            ("folder", Some(id)) => (current, Some(id)),
-            ("space", Some(id)) => (id, None),
-            ("pinned" | "tabs", _) => (current, None),
-            _ => {
-                // Not on a list: open them (PDFs reach the built-in viewer).
-                for path in paths.iter().take(10) {
-                    if let Ok(address) = url::Url::from_file_path(path) {
-                        self.on_external_launch(Some(address.to_string()));
-                    }
-                }
-                return;
-            }
+        let target = match (kind, id) {
+            ("folder", Some(id)) => Some((current.clone(), Some(id))),
+            ("space", Some(id)) => Some((id, None)),
+            ("pinned" | "tabs", _) => Some((current, None)),
+            _ => None,
         };
-        let n = self.add_files(&paths, &space, folder);
+        let (open_paths, pin_paths) = match &target {
+            Some(_) if matches!(kind, "pinned" | "tabs") => paths
+                .into_iter()
+                .partition(|path| is_completed_download(path, &self.downloads)),
+            Some(_) => (Vec::new(), paths),
+            None => (paths, Vec::new()),
+        };
+        for path in open_paths.iter().take(10) {
+            if let Ok(address) = url::Url::from_file_path(path) {
+                self.on_external_launch(Some(address.to_string()));
+            }
+        }
+        let Some((space, folder)) = target else {
+            return;
+        };
+        if pin_paths.is_empty() {
+            return;
+        }
+        let n = self.add_files(&pin_paths, &space, folder);
         if n > 0 {
             let where_ = self
                 .p
@@ -290,5 +300,37 @@ impl Browser {
         }
         #[cfg(not(any(windows, target_os = "macos")))]
         log::info!("dragging files out is not supported on this platform: {paths:?}");
+    }
+}
+
+/// True when a path belongs to a completed download.
+fn is_completed_download(path: &Path, downloads: &[DownloadEntry]) -> bool {
+    downloads.iter().any(|download| {
+        download.status == DownloadStatus::Completed && Path::new(&download.path) == path
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_completed_downloads_match_their_saved_path() {
+        let path = Path::new("Downloads/report.pdf");
+        let mut download = DownloadEntry::new(
+            "id".into(),
+            "https://example.test/report.pdf".into(),
+            path,
+            1,
+            1,
+        );
+        download.status = DownloadStatus::Completed;
+        assert!(is_completed_download(path, &[download.clone()]));
+        assert!(!is_completed_download(
+            Path::new("Downloads/other.pdf"),
+            &[download.clone()]
+        ));
+        download.status = DownloadStatus::Failed;
+        assert!(!is_completed_download(path, &[download]));
     }
 }

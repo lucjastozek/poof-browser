@@ -31,6 +31,7 @@ const V = {
     (this.handlers[evt] || []).forEach((fn) => fn(...a));
   },
 };
+let sizesDoc = null;
 const scrollBox = () => $("scroll");
 const natural = (p) =>
   V.rotation % 180 ? { w: p.h, h: p.w } : { w: p.w, h: p.h };
@@ -67,7 +68,6 @@ async function openDocument(bytes, name, source) {
   document.title = name;
   buildPages();
   V.emit("doc", V.doc);
-  loadSizes();
 }
 function closeDocument() {
   if (!V.doc) return;
@@ -137,6 +137,8 @@ function buildPages() {
 /* Real page sizes arrive in the background; pages are laid out again when any differ. */
 async function loadSizes() {
   const doc = V.doc;
+  if (!doc || sizesDoc === doc) return;
+  sizesDoc = doc;
   for (let start = 1; start <= doc.n; start += 24) {
     const batch = [];
     for (let i = start; i < start + 24 && i <= doc.n; i++)

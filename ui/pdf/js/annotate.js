@@ -78,6 +78,22 @@ const FONT_RULES = [
   [/segoe|open ?sans|myriad|frutiger|univers|optima/, "Open Sans"],
   [/verdana|tahoma|noto|dejavu/, "Noto Sans"],
 ];
+const EDITOR_FONT_STYLESHEETS = [
+  "https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Caladea:ital,wght@0,400;0,700;1,400;1,700&family=Gelasio:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;1,400;1,700&family=Source+Sans+3:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Fira+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Jost:ital,wght@0,400;0,700;1,400;1,700&display=swap",
+  "https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,700;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,700;1,400;1,700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400;1,700&family=Crimson+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Roboto+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Cousine:ital,wght@0,400;0,700;1,400;1,700&family=Inconsolata:wght@400;700&display=swap",
+];
+let editorFontsRequested = false;
+function loadEditorFonts() {
+  if (editorFontsRequested) return;
+  editorFontsRequested = true;
+  EDITOR_FONT_STYLESHEETS.forEach((href) => {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.append(link);
+  });
+}
 const cssFont = (i) =>
   `"${i.font || "Arimo"}", ${GENERIC_CSS[GENERIC[i.font] || "sans"]}`;
 const fontShorthand = (i, px) =>
@@ -112,6 +128,7 @@ const Ann = {
   active: false,
   tool: "select",
   color: SWATCHES[0],
+  redactColor: "#e0342b",
   width: 3,
   size: 16,
   font: "Arimo",

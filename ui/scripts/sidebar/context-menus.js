@@ -16,7 +16,13 @@ createLiveFolderItem.onclick = () => {
   folderContextMenu.remove();
   openView("livefolder:add");
 };
-folderContextMenu.append(createFolderItem, createLiveFolderItem);
+const editSpaceItem = el("button", "folder-context-item", "Edit space");
+editSpaceItem.type = "button";
+editSpaceItem.onclick = () => {
+  folderContextMenu.remove();
+  openView("space:edit");
+};
+folderContextMenu.append(createFolderItem, createLiveFolderItem, editSpaceItem);
 
 // Right-clicking a tab row: split view actions.
 const rowMenu = el("div", "folder-context-menu");
@@ -167,7 +173,24 @@ $("side").addEventListener("contextmenu", (e) => {
   e.preventDefault();
   rowMenu.remove();
   folderContextMenu.remove();
-  placeMenu(folderContextMenu, [createFolderItem, createLiveFolderItem], e);
+  placeMenu(
+    folderContextMenu,
+    [createFolderItem, createLiveFolderItem, editSpaceItem],
+    e,
+  );
+});
+$("hdr").addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  rowMenu.remove();
+  folderContextMenu.remove();
+  const editSpace = el("button", "folder-context-item", "Edit space");
+  editSpace.type = "button";
+  editSpace.onclick = () => {
+    rowMenu.remove();
+    openView("space:edit");
+  };
+  placeMenu(rowMenu, [editSpace], e);
 });
 document.addEventListener("keydown", (e) => {
   menuKeys(rowMenu, e);

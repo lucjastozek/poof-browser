@@ -24,6 +24,15 @@ pub(super) fn sleep_guard_script(snap: Option<&SleepSnap>) -> String {
 
 /// Tabs on the local machine (dev servers) are never auto-slept.
 pub(super) fn is_dev_url(url: &str) -> bool {
+    if let Ok(parsed) = url::Url::parse(url) {
+        let is_pdf_viewer = parsed.scheme() == "poofpdf"
+            || parsed.host_str() == Some("poofpdf.localhost")
+            || (matches!(parsed.scheme(), "http" | "https" | "file")
+                && parsed.path().to_ascii_lowercase().ends_with(".pdf"));
+        if is_pdf_viewer {
+            return false;
+        }
+    }
     let rest = url.split("://").nth(1).unwrap_or("");
     let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
     let auth = auth.rsplit('@').next().unwrap_or("");
@@ -35,6 +44,24 @@ pub(super) fn is_dev_url(url: &str) -> bool {
     .to_ascii_lowercase();
     host == "localhost" || host.ends_with(".localhost") || host == "127.0.0.1" || host == "::1"
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pdf_sources_and_the_internal_viewer_are_not_dev_tabs() {
+        assert!(!is_dev_url(
+            "http://poofpdf.localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
+        ));
+        assert!(!is_dev_url(
+            "poofpdf://localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
+        ));
+        assert!(!is_dev_url("http://localhost:3000/document.pdf"));
+        assert!(is_dev_url("http://localhost:3000/"));
+    }
+}
+
 pub(super) const BOOST_JS: &str = include_str!("js/boost.js");
 pub(super) const MEDIA_JS: &str = include_str!("js/media.js");
 pub(super) const PEEK_JS: &str = include_str!("js/peek.js");
