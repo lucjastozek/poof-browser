@@ -57,7 +57,8 @@ window.__setState = (s) => {
   const idx = s.spaces.findIndex((x) => x.id === s.current),
     sp = s.spaces[idx];
   if (pref !== s.theme) applyMode(s.theme || "system");
-  if (!ov || (!ov.startsWith("space") && !tourPreviewing())) applyColor(sp.color);
+  if (!ov || (!ov.startsWith("space") && !tourPreviewing()))
+    applyColor(sp.color);
   const prof = s.profiles.find((p) => p.id === sp.profile_id);
   const chipi = el("span", "chipi");
   chipi.append(sic(sp.icon, 15));
@@ -99,6 +100,7 @@ window.__setState = (s) => {
   if (s.welcome && !ov && !tourStarted) startTour();
   else if (!s.active && !ov && !s.switching)
     openView("newtab"); /* no page open: show the start page */
-  if (window.__tourSync) window.__tourSync(); /* the spotlight follows the sidebar's layout */
+  if (window.__tourSync)
+    window.__tourSync(); /* the spotlight follows the sidebar's layout */
 };
 $("addExt").onclick = () => send({ cmd: "install_ext", input: S.store_ext });

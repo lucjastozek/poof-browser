@@ -10,9 +10,9 @@
   max-width: calc(100% - 20px);
   padding: 6px 6px 6px 12px;
   border-radius: var(--r-md);
-  background: var(--surface);
+  background: var(--raised);
   box-shadow: var(--shadow-lg);
-  color: var(--on-space);
+  color: var(--ink);
   font-size: 12px;
   opacity: 0;
   transform: translateY(8px) scale(0.98);
@@ -37,8 +37,8 @@
   padding: 4px 10px;
   border: 0;
   border-radius: var(--r-pill);
-  background: var(--on-space);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--accent-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -47,6 +47,6 @@
   transform: scale(0.97);
 }
 .resume-go:focus-visible {
-  outline: 2px solid var(--on-space);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

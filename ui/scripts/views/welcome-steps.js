@@ -164,8 +164,14 @@ function doneScene() {
   for (let n = 0; n < TOUR_SPARKS; n++) {
     const spark = el("span", "tour-spark c" + (n % 6));
     const angle = (n / TOUR_SPARKS) * 2 * Math.PI;
-    spark.style.setProperty("--x", Math.round(Math.cos(angle) * TOUR_SPARK_REACH_X) + "px");
-    spark.style.setProperty("--y", Math.round(Math.sin(angle) * TOUR_SPARK_REACH_Y) + "px");
+    spark.style.setProperty(
+      "--x",
+      Math.round(Math.cos(angle) * TOUR_SPARK_REACH_X) + "px",
+    );
+    spark.style.setProperty(
+      "--y",
+      Math.round(Math.sin(angle) * TOUR_SPARK_REACH_Y) + "px",
+    );
     burst.append(spark);
   }
   const badge = el("div", "tour-badge");

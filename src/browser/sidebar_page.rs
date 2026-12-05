@@ -36,6 +36,8 @@ const STYLES: &[&str] = &[
     include_str!("../../ui/styles/views/boosts.css"),
     include_str!("../../ui/styles/views/downloads.css"),
     include_str!("../../ui/styles/views/welcome.css"),
+    // Last among the layout styles: the compact rail overrides the rows and the foot above it.
+    include_str!("../../ui/styles/layout/sidebar-compact.css"),
 ];
 
 const SCRIPTS: &[&str] = &[

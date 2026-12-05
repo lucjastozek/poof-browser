@@ -103,7 +103,13 @@ function submitSpace(draft) {
   const name = draft.name.trim();
   if (!name) return;
   const profile = draft.separate ? { new_profile: name } : {};
-  send({ cmd: "add_space", name, icon: draft.icon, color: draft.color, ...profile });
+  send({
+    cmd: "add_space",
+    name,
+    icon: draft.icon,
+    color: draft.color,
+    ...profile,
+  });
   tourMadeSpace = name;
   tourShow(tourIndex, 1);
 }

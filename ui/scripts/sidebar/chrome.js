@@ -242,6 +242,7 @@ watchTitlebar($("titlebar"), {
   const w = el("span", "ico");
   w.append(ic("add", 15));
   $("newtab").append(w, el("span", "ttl", "New tab"));
+  $("newtab").setAttribute("aria-label", "New tab");
 }
 $("newtab").onclick = () => openView("newtab");
 /* Ctrl+T: the same start page with the search bar as the New tab button. */

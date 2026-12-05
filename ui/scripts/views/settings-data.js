@@ -146,7 +146,12 @@ function arcImportField() {
 function chromeImportField() {
   const status = el("div", "note", "");
   status.setAttribute("role", "status");
-  const run = importAction("Import from Chrome", "import_chrome", () => ({}), status);
+  const run = importAction(
+    "Import from Chrome",
+    "import_chrome",
+    () => ({}),
+    status,
+  );
   return field(
     "Chrome",
     el(

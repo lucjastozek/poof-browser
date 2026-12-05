@@ -42,6 +42,14 @@
   flex: none;
   color: var(--space);
 }
+/* A page with console errors or failed requests (rows.js): a small dot after the title. */
+.err-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+}
 .row:hover .ttl,
 .row:focus-within .ttl {
   -webkit-mask-image: linear-gradient(

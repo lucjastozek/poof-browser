@@ -5,9 +5,11 @@ generates the icon bundle the way tools/icons.rs does (all names referenced by t
 """
 import json, os, re, sys
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/work/oof04122026"
-ICON_PKG = "/home/claude/work/npmtools/node_modules/@mingcute/svg"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sidebar.html")
+HERE = os.path.dirname(os.path.abspath(__file__))
+# The project root is two folders up from tests/browser-checks/. Pass another root as the first argument.
+ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.normpath(os.path.join(HERE, "..", ".."))
+ICON_PKG = os.environ.get("MINGCUTE_SVG", os.path.join(ROOT, "node_modules", "@mingcute", "svg"))
+OUT = os.path.join(HERE, "sidebar.html")
 
 rs = open(os.path.join(ROOT, "src/browser/sidebar_page.rs")).read()
 

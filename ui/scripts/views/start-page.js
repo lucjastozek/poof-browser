@@ -77,7 +77,12 @@ function buildNewTab(v) {
       ["New space", "add", () => openView("space:add"), "create"],
       ["Edit current space", "pencil", () => openView("space:edit"), "rename"],
       ["Settings", "settings-3", () => openView("settings"), "preferences"],
-      ["Welcome tour", "sparkles", () => openView("welcome"), "setup intro guide help"],
+      [
+        "Welcome tour",
+        "sparkles",
+        () => openView("welcome"),
+        "setup intro guide help",
+      ],
       ["Extensions", "plugin-2", () => openView("ext"), "addons"],
       [
         "History",

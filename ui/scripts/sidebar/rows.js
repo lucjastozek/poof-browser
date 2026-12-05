@@ -14,6 +14,11 @@ function unloadBtn(fn) {
   return b;
 }
 
+/* The name of a tab, as the tooltip and the accessible name give it (the compact rail hides the text). */
+function tabName(t) {
+  return t.title || pretty(t.url) || "New tab";
+}
+
 function row(t, kind) {
   const r = el(
     "div",
@@ -26,7 +31,7 @@ function row(t, kind) {
   r.dataset.id = t.id;
   r.append(icon(t));
   if (t.awake) r.append(awakeMark());
-  r.append(el("span", "ttl", t.title || pretty(t.url) || "New tab"));
+  r.append(el("span", "ttl", tabName(t)));
   if (t.errors) {
     const e = el("span", "err-dot");
     e.title =
@@ -37,7 +42,10 @@ function row(t, kind) {
     e.setAttribute("aria-label", e.title);
     r.append(e);
   }
-  if (t.dev) r.title = "Local dev server: never auto-slept";
+  r.title = t.dev
+    ? tabName(t) + "\nLocal dev server: never auto-slept"
+    : tabName(t);
+  r.setAttribute("aria-label", tabName(t));
   const a = el("span", "acts");
   a.append(
     ib("star", "Add to favorites", () => send({ cmd: "fav_tab", id: t.id })),

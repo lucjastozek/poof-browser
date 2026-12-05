@@ -1,0 +1,180 @@
+/* ---------- compact rail ----------
+   The sidebar shrinks to a 56 px rail of favicons: favorites on top, then pinned and loose tabs
+   (a hairline between them), and the spaces along the foot. Titles and hover actions are hidden
+   here; the title moves into the tooltip and the accessible name, and the tab menu keeps every
+   action. Rows keep their behaviour (drag, menus, keyboard), only their look changes. */
+
+body.compact #side {
+  flex-basis: 56px;
+  min-width: 56px;
+  width: 56px;
+  padding: 48px 6px 8px;
+  gap: 6px;
+}
+
+/* A rail has no space header or space name: the spaces are the dots at the foot. */
+body.compact #hdr {
+  display: none;
+}
+
+/* Every column of the rail centres its tiles, so they never stretch to the rail's width. */
+body.compact #favs,
+body.compact #pane,
+body.compact #pinned,
+body.compact #tabs,
+body.compact .tab-folder {
+  align-items: center;
+  padding-right: 0;
+}
+body.compact #favs {
+  flex: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+  max-height: 45%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+body.compact #pane {
+  flex: 1 1 auto;
+  gap: 4px;
+}
+body.compact .tile {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+/* Rows become square favicon tiles. */
+body.compact .row {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: var(--r-lg);
+}
+body.compact .row .ttl,
+body.compact .row .acts {
+  display: none;
+}
+body.compact .row .ico {
+  width: 24px;
+  height: 24px;
+}
+body.compact .row .ico img {
+  width: 18px;
+  height: 18px;
+}
+body.compact .row.idle .ico {
+  opacity: 0.55;
+}
+/* The active tab: a raised tile with a bar of the space colour on the rail's edge. */
+body.compact .row.on {
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px var(--line);
+}
+body.compact .row.on::before {
+  content: "";
+  position: absolute;
+  left: 3px; /* inside the tile: the pane clips anything that reaches past the rail */
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--space);
+}
+body.compact .awake-mark {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: var(--shadow-sm);
+}
+body.compact .row .err-dot {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+}
+
+/* Folders: the glyph stands alone, its tabs follow as tiles. */
+body.compact .folder-head {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
+  gap: 0;
+  border-radius: var(--r-lg);
+}
+body.compact .folder-chevron,
+body.compact .folder-name,
+body.compact .folder-count,
+body.compact .folder-actions {
+  display: none;
+}
+body.compact .folder-glyph {
+  width: 24px;
+  height: 24px;
+}
+body.compact .tab-folder {
+  gap: 4px;
+  margin: 0;
+}
+/* The tabs of a folder line up with the rail's tiles, not indented as in the list. */
+body.compact .folder-contents {
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+/* The hairline between favorites and tabs stays; its label and the Clear button do not. */
+body.compact #line {
+  width: 40px;
+  margin: 0;
+}
+body.compact #lineLbl,
+body.compact #line .clear-tabs {
+  display: none !important;
+}
+
+/* New tab: a plus, with its name kept for screen readers. */
+body.compact .newtab {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--r-lg);
+}
+
+/* The foot is the spaces column: settings, the space dots, new space. */
+body.compact #side .foot {
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+}
+body.compact #side #dots {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+body.compact #side .sp {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+}

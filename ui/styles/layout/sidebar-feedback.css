@@ -34,11 +34,11 @@
   bottom: 52px;
   padding: 10px 14px;
   border-radius: var(--r-md);
-  background: var(--surface);
-  color: var(--on-space);
+  background: var(--raised);
+  color: var(--ink);
   font-size: 12px;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--on-space) 12%, transparent),
+    0 0 0 1px var(--line-2),
     var(--shadow-lg);
   opacity: 0;
   transform: translateY(6px);
@@ -86,7 +86,7 @@ body.compact #toast {
   padding: 0 10px;
   border: 0;
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--on-space) 16%, transparent);
+  background: var(--hover);
   color: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -95,7 +95,7 @@ body.compact #toast {
     transform var(--t-fast) var(--ease);
 }
 .toast-undo:hover {
-  background: color-mix(in srgb, var(--on-space) 28%, transparent);
+  background: var(--pressed);
 }
 .toast-undo:active {
   transform: scale(0.95);
