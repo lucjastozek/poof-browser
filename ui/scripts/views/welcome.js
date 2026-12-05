@@ -12,6 +12,7 @@ const TOUR_RING_GAP = 5;
 const TOUR_STEPS = [
   { name: "Welcome", point: null, draw: drawTourHello },
   { name: "Look & feel", point: "#side", draw: drawTourLook },
+  { name: "Search", point: "#url", draw: drawTourSearch },
   { name: "Import", point: null, draw: drawTourImport },
   { name: "Spaces", point: "#foot", draw: drawTourSpaces },
   { name: "Default browser", point: null, draw: drawTourDefault },

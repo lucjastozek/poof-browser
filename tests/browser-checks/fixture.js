@@ -52,10 +52,14 @@ window.makeState = (over = {}) => {
       store_ext: null,
       theme: "system",
       auto_pip: true,
-      search_engine: "duckduckgo",
+      search_engine: "ecosia",
       search_engines: [
         { id: "duckduckgo", name: "DuckDuckGo" },
         { id: "google", name: "Google" },
+        { id: "bing", name: "Bing" },
+        { id: "brave", name: "Brave Search" },
+        { id: "ecosia", name: "Ecosia" },
+        { id: "startpage", name: "Startpage" },
       ],
       shortcuts: [
         shortcut("new_tab", "New tab", "Ctrl+T"),

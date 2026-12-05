@@ -13,10 +13,10 @@ Setup, once:
 Run, from this folder:
 
     python build_page.py             # writes sidebar.html (run again after any UI change)
-    python flow.py                   # the welcome tour, Settings, every way out of it (60 checks)
+    python flow.py                   # the welcome tour, step by step, Settings, every way out (67 checks)
     python compact.py                # the favicon rail, light and dark (20 checks)
     python toast_contrast.py         # toast and resume-card text contrast, both themes (AA)
     python narrow.py                 # tour layout at narrow window sizes
 
-Screenshots are written to `shots/`. If the icon package lives somewhere else, set
-`MINGCUTE_SVG` to its path before running `build_page.py`.
+Screenshots are written to `shots/`. If the icon package lives somewhere else, set `MINGCUTE_SVG`
+to its path before running `build_page.py`; by default it is read from the project's node_modules.

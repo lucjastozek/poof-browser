@@ -1,7 +1,7 @@
 //! The search engines the address bar can use for text that is not an address.
 
 /// Id used when nothing (or something unknown) is saved.
-pub const DEFAULT_ENGINE: &str = "duckduckgo";
+pub const DEFAULT_ENGINE: &str = "ecosia";
 
 /// Id, display name and query URL; `%s` is replaced by the percent-encoded query.
 pub const ENGINES: &[(&str, &str, &str)] = &[
@@ -55,7 +55,8 @@ mod tests {
 
     #[test]
     fn unknown_engine_falls_back_to_the_default() {
-        assert_eq!(search_url("nope", "x"), "https://duckduckgo.com/?q=x");
+        // An unknown id falls back to the default engine, which is Ecosia.
+        assert_eq!(search_url("nope", "x"), "https://www.ecosia.org/search?q=x");
         assert!(!is_engine("nope"));
         assert!(is_engine(DEFAULT_ENGINE));
     }

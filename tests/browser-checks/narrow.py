@@ -12,8 +12,8 @@ with sync_playwright() as p:
         pg.locator(".tour-next").click(); pg.wait_for_timeout(120)
         pg.locator(".tour-theme").first.wait_for()
         pg.screenshot(path=f"shots/narrow-{w}-look.png")
-        pg.locator(".tour-next").click(); pg.wait_for_timeout(120)
-        pg.locator(".tour-next").click(); pg.wait_for_timeout(120)
+        for _ in range(3):  # look -> search -> import -> spaces
+            pg.locator(".tour-next").click(); pg.wait_for_timeout(120)
         # horizontal overflow check on the tour body
         over = pg.evaluate("(()=>{const b=document.querySelector('.tour-body');return b.scrollWidth-b.clientWidth})()")
         print(w,h,"spaces step: horizontal overflow px =",over, "errs", errs)

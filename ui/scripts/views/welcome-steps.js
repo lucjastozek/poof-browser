@@ -2,6 +2,24 @@
    Hello, look and feel, and the last step. Each step draws into `page` and sets the forward button
    with tourSetNext. Import, spaces and the default browser are in welcome-setup.js. */
 
+/* A small square tile showing the brand logo for `key` (from BRAND_LOGOS, see brand-logos.js), or
+   `fallback` (a letter or an icon) when there is no logo. `extra` is an extra class for the caller's styling. */
+function brandTile(key, fallback, extra) {
+  const tile = el("span", "tour-tile " + (extra || ""));
+  tile.setAttribute("aria-hidden", "true");
+  const logo = BRAND_LOGOS[key];
+  if (logo) {
+    const img = el("img");
+    img.src = logo;
+    img.alt = "";
+    tile.classList.add("logo");
+    tile.append(img);
+  } else {
+    tile.append(fallback);
+  }
+  return tile;
+}
+
 /* The block at the top of a step: a small label, the title and one line of text. */
 function tourHead(page, eyebrow, title, lede) {
   const head = el("div", "tour-head-text");

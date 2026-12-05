@@ -1,5 +1,5 @@
 """Walks the whole tour in Chromium: every step, the choices, and each way out."""
-import os, sys, json
+import os, sys, json, base64
 from playwright.sync_api import sync_playwright, expect
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +46,9 @@ with sync_playwright() as p:
     # --- 1. the tour opens instead of the start page, with the sidebar still visible
     open_tour(pg)
     check(pg.locator(".tour").count() == 1, "tour opens on first run")
+    # Logos are optional: put one in for Arc and one for Google (as the generator would), leave the rest.
+    LOGO = "data:image/svg+xml;base64," + base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#4285f4"/></svg>').decode()
+    pg.evaluate("(v) => { BRAND_LOGOS.arc = v; BRAND_LOGOS.google = v; }", LOGO)
     check(title(pg) == "Hi, welcome to poof.", "step 1 title")
     check(pg.locator("#nt-res, .nt").count() == 0, "start page is not drawn behind the tour")
     check(pg.locator(".tour-back").is_hidden(), "no Back on the first step")
@@ -67,10 +70,26 @@ with sync_playwright() as p:
     pg.locator(".tour-theme[data-theme=light]").click()
     shot(pg, "2b-look-light")
 
-    # --- 3. import: two cards that send the existing commands
+    # --- 2b. search engine: the browser's list, the choice is sent, the sentence follows it
     next_step(pg)
+    check(title(pg) == "How do you search?", "search step title")
+    check(pg.locator(".tour-engine").count() == 6, "all six engines are offered")
+    check(pg.locator(".tour-engine[data-engine=google] .tour-tile img").count() == 1, "an engine with a logo shows it")
+    check(pg.locator(".tour-engine[data-engine=bing] .tour-tile img").count() == 0 and pg.locator(".tour-engine[data-engine=bing] .tour-tile svg").count() == 1, "an engine without a logo keeps the search icon")
+    check(pg.locator(".tour-engine.on").count() == 1 and pg.locator(".tour-engine.on").get_attribute("data-engine") == "ecosia", "the browser's current engine is marked")
+    check(pg.locator(".tour-ring").is_visible(), "spotlight is on the address bar")
+    pg.get_by_role("button", name="Google", exact=True).click()
+    check(last(pg, "set_search_engine") and last(pg, "set_search_engine")[-1]["id"] == "google", "choosing an engine sends set_search_engine")
+    check(pg.locator(".tour-engine.on").get_attribute("data-engine") == "google", "the chosen engine is marked")
+    check("goes to Google." in pg.locator(".tour-search-preview").text_content(), "the example sentence names the chosen engine")
+    shot(pg, "2b-search")
+    next_step(pg)  # search -> import
+
+    # --- 3. import: two cards that send the existing commands
     check(title(pg) == "Bring your things along", "step 3 title")
     check(pg.locator(".tour-card").count() == 2, "two import cards")
+    check(pg.locator(".tour-card").first.locator(".tour-tile img").count() == 1, "a browser with a logo shows it")
+    check(pg.locator(".tour-card").nth(1).locator(".tour-tile").text_content() == "C", "a browser without a logo keeps its letter")
     check(pg.locator(".tour-back").is_visible(), "Back is available after the first step")
     pg.get_by_role("button", name="Import from Arc").click()
     check(last(pg, "import_arc") and last(pg, "import_arc")[-1].get("spaces") is True, "Arc import sends spaces + passwords")
@@ -185,7 +204,7 @@ with sync_playwright() as p:
     pg.keyboard.press("ArrowLeft")
     pg.wait_for_timeout(100)
     check(title(pg) == "Hi, welcome to poof.", "ArrowLeft goes back")
-    pg.get_by_role("button", name="Step 5 of 6: Default browser").click()
+    pg.get_by_role("button", name="Step 6 of 7: Default browser").click()
     pg.wait_for_timeout(100)
     check(title(pg) == "Make poof your browser?", "a step dot jumps to its step")
     check(pg.locator(".tour-rail button.on").get_attribute("aria-current") == "step", "current step is announced")

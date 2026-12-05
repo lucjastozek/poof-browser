@@ -244,3 +244,8 @@ fn an_old_state_file_skips_the_welcome_tour_but_a_new_profile_shows_it() {
             .unwrap();
     assert!(older.welcome_done);
 }
+
+#[test]
+fn a_new_profile_searches_with_ecosia() {
+    assert_eq!(Persisted::default().search_engine, "ecosia");
+}

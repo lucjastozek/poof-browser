@@ -111,6 +111,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/views/welcome-steps.js"),
     include_str!("../../ui/scripts/views/welcome-setup.js"),
     include_str!("../../ui/scripts/views/welcome-spaces.js"),
+    include_str!("../../ui/scripts/views/welcome-search.js"),
     include_str!("../../ui/scripts/views/welcome.js"),
 ];
 

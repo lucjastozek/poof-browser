@@ -749,9 +749,10 @@
 }
 
 /* ---------- spotlight: a ring around the sidebar part the step is about ---------- */
+/* Above the titlebar (topbar.css, z 100): the ring can frame the address bar, which sits in it. */
 .tour-ring {
   position: fixed;
-  z-index: 30;
+  z-index: 120;
   pointer-events: none;
   border: 2px solid var(--space);
   border-radius: 12px;
@@ -807,4 +808,73 @@
   .tour-tab {
     width: 88px;
   }
+}
+
+/* ---------- search engine step ---------- */
+.tour-engines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tour-engine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    border-color var(--t-base),
+    box-shadow var(--t-base),
+    transform var(--t-fast) var(--ease);
+}
+.tour-engine:hover {
+  border-color: var(--line-2);
+}
+.tour-engine:active {
+  transform: scale(0.98);
+}
+.tour-engine.on {
+  border-color: var(--space);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--space),
+    0 0 0 4px color-mix(in srgb, var(--space) 22%, transparent);
+}
+.tour-tile.engine {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tour-engine-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Only the chosen engine shows a tick; the others have no mark to compete with it. */
+.tour-engine-tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--space);
+  color: var(--on-space);
+}
+.tour-engine:not(.on) .tour-engine-tick {
+  display: none;
+}
+.tour-search-preview b {
+  color: var(--ink);
+  font-weight: 600;
 }

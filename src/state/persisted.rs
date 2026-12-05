@@ -16,8 +16,9 @@ fn yes() -> bool {
     true
 }
 
+/// Kept in step with `DEFAULT_ENGINE` in browser/search.rs.
 fn default_search_engine() -> String {
-    "duckduckgo".into()
+    "ecosia".into()
 }
 
 fn system() -> String {

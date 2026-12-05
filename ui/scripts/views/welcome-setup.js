@@ -39,19 +39,8 @@ function drawTourImport(page) {
 /* One browser to import from: its tile, what it brings, and the button that starts it. */
 function importCard(src) {
   const card = el("div", "tour-card");
-  const tile = el("span", "tour-tile");
-  tile.setAttribute("aria-hidden", "true");
-  const logo = BRAND_LOGOS[src.logo];
-  if (logo) {
-    const img = el("img");
-    img.src = logo;
-    img.alt = "";
-    tile.classList.add("logo");
-    tile.append(img);
-  } else {
-    tile.textContent = src.letter;
-    tile.style.setProperty("--tile", src.color);
-  }
+  const tile = brandTile(src.logo, el("span", null, src.letter), "");
+  tile.style.setProperty("--tile", src.color); // the colour behind the letter, when there is no logo
   const head = el("div", "tour-card-head");
   head.append(tile, el("span", "tour-card-name", src.name));
   const status = el("div", "note");
