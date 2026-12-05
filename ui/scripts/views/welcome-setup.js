@@ -13,6 +13,7 @@ function drawTourImport(page) {
   cards.append(
     importCard({
       name: "Arc",
+      logo: "arc",
       letter: "A",
       color: "var(--blue1-logo)",
       what: "Spaces, pinned tabs, favorites and saved passwords.",
@@ -22,6 +23,7 @@ function drawTourImport(page) {
     }),
     importCard({
       name: "Chrome",
+      logo: "chrome",
       letter: "C",
       color: "var(--yellow-logo)",
       what: "Saved passwords. Recent Chrome versions keep most of them locked, so some are skipped.",
@@ -37,9 +39,19 @@ function drawTourImport(page) {
 /* One browser to import from: its tile, what it brings, and the button that starts it. */
 function importCard(src) {
   const card = el("div", "tour-card");
-  const tile = el("span", "tour-tile", src.letter);
-  tile.style.setProperty("--tile", src.color);
+  const tile = el("span", "tour-tile");
   tile.setAttribute("aria-hidden", "true");
+  const logo = BRAND_LOGOS[src.logo];
+  if (logo) {
+    const img = el("img");
+    img.src = logo;
+    img.alt = "";
+    tile.classList.add("logo");
+    tile.append(img);
+  } else {
+    tile.textContent = src.letter;
+    tile.style.setProperty("--tile", src.color);
+  }
   const head = el("div", "tour-card-head");
   head.append(tile, el("span", "tour-card-name", src.name));
   const status = el("div", "note");

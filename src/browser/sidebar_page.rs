@@ -106,6 +106,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/views/default-browser.js"),
     include_str!("../../ui/scripts/views/update-status.js"),
     include_str!("../../ui/scripts/views/passwords.js"),
+    include_str!("../../ui/scripts/core/brand-logos.js"),
     // Last: the tour's constants refer to functions of the files above, and its steps use them.
     include_str!("../../ui/scripts/views/welcome-steps.js"),
     include_str!("../../ui/scripts/views/welcome-setup.js"),
