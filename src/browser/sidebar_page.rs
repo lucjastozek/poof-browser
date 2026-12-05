@@ -86,6 +86,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/sidebar/motion.js"),
     include_str!("../../ui/scripts/sidebar/resume.js"),
     include_str!("../../ui/scripts/sidebar/ready.js"),
+    include_str!("../../ui/scripts/core/popular-sites.js"),
     include_str!("../../ui/scripts/views/palette-items.js"),
     include_str!("../../ui/scripts/views/command-palette.js"),
     include_str!("../../ui/scripts/views/blank-stage.js"),

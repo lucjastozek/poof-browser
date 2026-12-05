@@ -5,18 +5,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIX = open(os.path.join(HERE, "fixture.js")).read()
 SHOTS = os.path.join(HERE, "shots"); os.makedirs(SHOTS, exist_ok=True)
 ok = []
+PAGE_ERRORS = []  # errors the page throws; reported next to the checks so a failure is explained
+
 def check(c, label):
-    ok.append(bool(c)); print(("PASS " if c else "FAIL ") + label)
+    ok.append(bool(c)); print(("PASS " if c else "FAIL ") + label + ("" if c or not PAGE_ERRORS else "  [page error: " + PAGE_ERRORS[-1] + "]"))
 
 TAB = {"id": "t1", "title": "Docs", "url": "https://docs.test/", "favicon": None, "loaded": True, "folder_id": None,
        "awake": False, "dev": False, "errors": 0, "space_id": "s1", "kind": "normal"}
 PAGE = {"welcome": False, "tabs": [TAB], "active": "t1"}
 NO_PAGE = {"welcome": False, "tabs": [], "active": None}
 
+def serve_favicons(pg):
+    """The sandbox has no network: answer favicon requests with a small coloured square."""
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="4" fill="#e0523d"/></svg>'
+    pg.route("**/favicon.ico", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body=svg))
+    pg.route("**/s2/favicons**", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body=svg))
+
+
 def fresh(b):
     pg = b.new_page(viewport={"width": 1280, "height": 800})
+    serve_favicons(pg)
     errs = []
-    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.on("pageerror", lambda e: (errs.append(str(e)), PAGE_ERRORS.append(str(e))))
     pg.goto("file://" + os.path.join(HERE, "sidebar.html"))
     pg.add_script_tag(content=FIX)
     pg.evaluate("window.__sent = []")
@@ -102,6 +112,33 @@ with sync_playwright() as p:
     check("History" in pg2.locator(".pal-group").all_text_contents(), "history matching the text joins the results")
     check(pg2.evaluate("getComputedStyle(document.querySelector('.pal-row.sel')).boxShadow") == "none", "the selected option has no coloured border")
     pg2.close()
+
+    # --- 4c. popular sites: matched by what is typed, never repeated, opened on click
+    pg3, e = fresh(b); errors += e
+    state(pg3, NO_PAGE)
+    pg3.keyboard.press("Escape"); pg3.wait_for_timeout(60)
+    pg3.locator(".blank-go").click(); pg3.wait_for_timeout(60)
+    pg3.locator(".pal-input").fill("r"); pg3.wait_for_timeout(60)
+    check("Popular sites" not in pg3.locator(".pal-list").text_content(), "one letter does not list popular sites")
+    pg3.locator(".pal-input").fill("red"); pg3.wait_for_timeout(60)
+    check("Popular sites" in pg3.locator(".pal-group").all_text_contents(), "typing matches popular sites")
+    check(pg3.locator(".pal-row", has_text="reddit.com").count() == 1, "reddit.com is offered for 'red'")
+    pg3.wait_for_timeout(400)
+    fav_loaded = pg3.evaluate("""() => { const r = [...document.querySelectorAll('.pal-row')].find(x => x.textContent.includes('reddit.com')); const img = r && r.querySelector('.ico img'); return !!img && img.naturalWidth > 0; }""")
+    check(fav_loaded, "a popular site shows its own favicon, not a generic icon")
+    pg3.locator(".pal-input").fill("www.red"); pg3.wait_for_timeout(60)
+    check(pg3.locator(".pal-row", has_text="reddit.com").count() == 1, "a typed www. is ignored when matching")
+    pg3.locator(".pal-input").fill("amaz"); pg3.wait_for_timeout(60)
+    first_popular = pg3.evaluate("(() => { const g=[...document.querySelectorAll('.pal-group')].find(x=>x.textContent==='Popular sites'); return g && g.nextElementSibling.querySelector('.pal-ttl').textContent; })()")
+    check(first_popular == "amazon.com", f"a site whose own name starts with the text ranks first ({first_popular})")
+    pg3.locator(".pal-input").fill("git"); pg3.wait_for_timeout(60)
+    check(pg3.locator(".pal-row", has_text="github.com").count() == 1, "a site is not repeated when it is also visited (github.com once)")
+    pg3.locator(".pal-input").fill("red"); pg3.wait_for_timeout(60)
+    pg3.evaluate("window.__sent = []")
+    pg3.locator(".pal-row", has_text="reddit.com").click(); pg3.wait_for_timeout(60)
+    opened = [m for m in pg3.evaluate("window.__sent") if m.get("cmd") == "new_tab"]
+    check(opened and opened[-1].get("input") == "https://reddit.com/", "clicking a popular site opens it")
+    pg3.close()
 
     # --- 5. searching: groups, the first result selected, arrows, history from the browser
     pg.evaluate("window.__openNewTab()"); pg.wait_for_timeout(60)

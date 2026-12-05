@@ -175,8 +175,49 @@ function tabItem(t, group) {
   };
 }
 
-/* Everything the query matches: the browser's own pages first, then the sites the user visited,
-   then history. Nothing is offered before the user types. A leading ">" limits the list to commands. */
+/* The host of a URL without "www.", or "" when it does not parse. */
+function bareHost(url) {
+  try {
+    return new URL(url).host.toLowerCase().replace(/^www\./, "");
+  } catch (_) {
+    return "";
+  }
+}
+
+/* Popular sites (popular-sites.js) that the text starts or continues. A site's own name (the part
+   before the first dot) ranks above a match anywhere else in its domain; within a tier the list's order
+   decides. Sites the user already has open, bookmarked or visited are not repeated here. Needs at least
+   two characters, so one letter does not list the whole list. */
+function popularItems(text, skipHosts) {
+  const typed = text
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "");
+  if (typed.length < 2 || /\s/.test(typed)) return [];
+  const hits = [];
+  POPULAR_SITES.forEach((domain, rank) => {
+    if (skipHosts.has(domain)) return;
+    const name = domain.split(".")[0];
+    let tier = -1;
+    if (name.startsWith(typed)) tier = 0;
+    else if (domain.startsWith(typed)) tier = 1;
+    else if (domain.includes(typed)) tier = 2;
+    if (tier >= 0) hits.push({ tier, rank, domain });
+  });
+  hits.sort((a, b) => a.tier - b.tier || a.rank - b.rank);
+  // The same favicon lookup as the visited sites: the site's own /favicon.ico and friends.
+  return hits.slice(0, 5).map((h) => ({
+    group: "Popular sites",
+    fav: { url: "https://" + h.domain + "/", favicon: null },
+    t: h.domain,
+    sub: "",
+    run: () => go({ cmd: "new_tab", input: "https://" + h.domain + "/" }),
+  }));
+}
+
+/* Everything the query matches: the browser's own pages first, then the sites the user visited, then
+   popular sites, then history. Nothing is offered before the user types. A leading ">" limits the list
+   to commands. */
 function searchItems(txt, historyRows) {
   const only = txt.startsWith(">");
   const term = (only ? txt.slice(1) : txt).trim();
@@ -213,6 +254,12 @@ function searchItems(txt, historyRows) {
       run: () => go({ cmd: "new_tab", input: x.url }),
     });
   });
+  const known = new Set(
+    [...S.tabs, ...S.suggestions, ...S.favorites, ...S.pinned].map((t) =>
+      bareHost(t.url),
+    ),
+  );
+  items.push(...popularItems(txt, known));
   const fresh = historyRows.filter((h) => !seen.has(h.url));
   pick(fresh, (h) => (h.title || "") + " " + h.url, words, 5).forEach((h) =>
     items.push({
