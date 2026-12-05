@@ -13,7 +13,8 @@ Setup, once:
 Run, from this folder:
 
     python build_page.py             # writes sidebar.html (run again after any UI change)
-    python flow.py                   # the welcome tour, step by step, Settings, every way out (67 checks)
+    python flow.py                   # the welcome tour, step by step, Settings, every way out (71 checks)
+    python palette.py                # the command palette and the empty stage, which replace the start page (27 checks)
     python compact.py                # the favicon rail, light and dark (20 checks)
     python toast_contrast.py         # toast and resume-card text contrast, both themes (AA)
     python narrow.py                 # tour layout at narrow window sizes

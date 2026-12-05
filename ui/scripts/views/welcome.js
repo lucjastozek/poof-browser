@@ -68,7 +68,7 @@ function tourHeader() {
   });
   const skip = el("button", "tour-skip", "Skip tour");
   skip.type = "button";
-  skip.onclick = () => closeView();
+  skip.onclick = () => tourEnd();
   head.append(tourRail, skip);
   return head;
 }
@@ -127,11 +127,16 @@ function tourPaintRail() {
   });
 }
 
+/* The tour is over: the command palette is what a fresh start shows (it was the start page). */
+function tourEnd() {
+  openView("palette");
+}
+
 /* Moves by `delta` steps. Past the last step the tour is finished. */
 function tourGo(delta) {
   const next = tourIndex + delta;
   if (next < 0) return;
-  if (next >= TOUR_STEPS.length) closeView();
+  if (next >= TOUR_STEPS.length) tourEnd();
   else tourShow(next, delta);
 }
 

@@ -101,7 +101,7 @@ These are requirements, not nice-to-haves.
   focus: WebView2 accelerators in `shortcuts.rs`. Sidebar focus: `ui/scripts/sidebar/shortcuts.js`.
   When you add one, wire both paths, and don't steal keys from text fields.
 - **Focus follows intent.** After opening, switching or closing a tab, focus goes where the user
-  expects (the page, or the address bar for a new tab). Esc always backs out of the topmost
+  expects (the page, or the command palette's search for a new tab). Esc always backs out of the topmost
   thing (menu, dialog, switcher, fullscreen).
 - **No flicker, no jumps.** Layout is computed natively in `browser/layout.rs`; resizing, sidebar
   toggles, split changes and fullscreen must not flash the bare window. Keep a solid backdrop
@@ -194,7 +194,7 @@ These are requirements, not nice-to-haves.
   concatenated into one `<style>` tag. Register new files in `STYLES` / `SCRIPTS` in
   `src/browser/sidebar_page.rs`.
 - Layout: `ui/styles/{foundation,layout,views}/`, `ui/scripts/{core,sidebar,views}/`. Shared
-  helpers in `core/`, sidebar chrome in `sidebar/`, full-page views (start page, settings,
+  helpers in `core/`, sidebar chrome in `sidebar/`, full-area views (command palette, blank stage, settings,
   history, dialogs, space editor) in `views/`.
 - Use design tokens (CSS variables) from `foundation/theme.css`; support light and dark theme and
   each space's accent colour.

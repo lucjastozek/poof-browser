@@ -20,10 +20,9 @@ function dialog(v, title, body, foot) {
   });
   v.replaceChildren(wrap);
 }
-/* Escape closes any dialog-style view (the start page and shortcut capture handle their own). */
+/* Escape closes any dialog-style view (shortcut capture handles its own). The blank stage has nothing to close. */
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || e.defaultPrevented || !ov || ov === "newtab")
-    return;
+  if (e.key !== "Escape" || e.defaultPrevented || !ov || ov === "blank") return;
   if (e.target.closest && e.target.closest(".folder-rename")) return;
   closeView();
 });

@@ -34,10 +34,12 @@ function leaveView() {
   stage.classList.remove("has-backdrop");
   stage.style.removeProperty("--backdrop");
 }
+/* Views that float over a picture of the page that was showing; other views replace it. */
+const SNAPSHOT_VIEWS = ["settings", "palette"];
+
 function openView(name) {
   if (window.__closeDownloads) window.__closeDownloads();
-  // Settings float over a picture of the page that was showing; other views replace it.
-  const snapshot = name === "settings" && !ov;
+  const snapshot = SNAPSHOT_VIEWS.includes(name) && !ov && !!(S && S.active);
   if (!ov) saveViewFocus();
   leaveView();
   ov = name;
@@ -54,7 +56,7 @@ window.__pageBackdrop = (url) => {
   img
     .decode()
     .then(() => {
-      if (ov === "settings") {
+      if (SNAPSHOT_VIEWS.includes(ov)) {
         const stage = $("stage");
         stage.style.setProperty("--backdrop", "url(" + url + ")");
         stage.classList.add("has-backdrop");
@@ -66,7 +68,7 @@ window.__pageBackdrop = (url) => {
 function closeView() {
   applyColor(curSpace().color);
   if (!S || !S.active) {
-    openView("newtab");
+    openView("blank");
     return;
   }
   ov = null;

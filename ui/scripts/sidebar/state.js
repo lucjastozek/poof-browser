@@ -99,7 +99,7 @@ window.__setState = (s) => {
   if (sw) swipeOnState();
   if (s.welcome && !ov && !tourStarted) startTour();
   else if (!s.active && !ov && !s.switching)
-    openView("newtab"); /* no page open: show the start page */
+    showEmptyStage(); /* no page open */
   if (window.__tourSync)
     window.__tourSync(); /* the spotlight follows the sidebar's layout */
 };

@@ -181,7 +181,7 @@ pub struct Browser {
     chrome_shown: Cell<bool>,
     /// Hash of the last state pushed to the sidebar; identical states are not re-sent.
     last_state_hash: Cell<u64>,
-    /// Cached new-tab suggestions, rebuilt only when visit stats change.
+    /// Cached list of visited sites (the palette and autofill), rebuilt only when visit stats change.
     sugg_cache: RefCell<Option<Vec<Value>>>,
     save_dirty: bool,
     last_save: Instant,
@@ -232,7 +232,7 @@ pub struct Browser {
     /// When the sidebar last received a state snapshot, and whether a newer one is waiting.
     last_push: Cell<Instant>,
     /// True only while a swipe switch pushes the new space's tabs before its WebView exists;
-    /// tells the sidebar not to open the start page for the momentarily empty page area.
+    /// tells the sidebar not to show the empty stage for the momentarily empty page area.
     switching_space: Cell<bool>,
     state_dirty: Cell<bool>,
     /// A downloaded, verified installer to run when the browser closes.

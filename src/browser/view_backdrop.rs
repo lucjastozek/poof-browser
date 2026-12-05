@@ -26,9 +26,10 @@ impl Browser {
         }
     }
 
-    /// Starts capturing the visible page. Returns false when there is nothing to capture or the
-    /// platform cannot; the caller then opens the view straight away.
-    pub(super) fn start_page_snapshot(&self) -> bool {
+    /// Starts capturing the visible page for a view that floats over it (Settings, the command
+    /// palette). Returns false when there is nothing to capture or the platform cannot; the caller
+    /// then opens the view straight away.
+    pub(super) fn overlay_snapshot(&self) -> bool {
         match self.visible_webview() {
             Some(wv) => capture_page(wv, &self.proxy),
             None => false,

@@ -66,7 +66,7 @@ pub struct Space {
     pub color: String,
 }
 
-/// Local-only visit stats used to rank the new-tab suggestions.
+/// Local-only visit stats: the visited sites are ranked by them.
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct Site {
     pub url: String,

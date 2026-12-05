@@ -24,7 +24,7 @@ impl Browser {
     /// Runs a keyboard shortcut (`k` is the shortcut's name) for the tab it came from.
     pub(super) fn run_shortcut(&mut self, tab: &str, k: &str) {
         if k == "new_tab" {
-            // Same as the sidebar's New tab button: the start page with its search bar.
+            // Same as the sidebar's New tab button: the command palette over this page.
             let _ = self.sidebar.focus();
             let _ = self
                 .sidebar

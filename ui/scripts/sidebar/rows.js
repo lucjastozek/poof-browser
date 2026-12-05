@@ -32,16 +32,6 @@ function row(t, kind) {
   r.append(icon(t));
   if (t.awake) r.append(awakeMark());
   r.append(el("span", "ttl", tabName(t)));
-  if (t.errors) {
-    const e = el("span", "err-dot");
-    e.title =
-      t.errors === 1
-        ? "1 problem on this page (console error or failed request)"
-        : `${t.errors} problems on this page (console errors or failed requests)`;
-    e.setAttribute("role", "img");
-    e.setAttribute("aria-label", e.title);
-    r.append(e);
-  }
   r.title = t.dev
     ? tabName(t) + "\nLocal dev server: never auto-slept"
     : tabName(t);

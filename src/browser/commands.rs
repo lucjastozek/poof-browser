@@ -100,7 +100,7 @@ impl Browser {
                 shortcuts::set_capturing(false);
                 if open && snapshot && !self.overlay {
                     // The page stays until its picture is in the sidebar (`BackdropReady`).
-                    self.awaiting_backdrop = self.start_page_snapshot();
+                    self.awaiting_backdrop = self.overlay_snapshot();
                 }
                 if !self.awaiting_backdrop {
                     self.apply_overlay(open);

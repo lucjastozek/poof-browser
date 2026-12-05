@@ -96,12 +96,6 @@ body.compact .awake-mark {
   background: var(--raised);
   box-shadow: var(--shadow-sm);
 }
-body.compact .row .err-dot {
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-}
-
 /* Folders: the glyph stands alone, its tabs follow as tiles. */
 body.compact .folder-head {
   width: 40px;

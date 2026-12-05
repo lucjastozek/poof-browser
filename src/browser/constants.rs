@@ -46,20 +46,6 @@ pub(super) const DOWNLOADS_MAX: usize = 200;
 pub(super) const DOWNLOAD_PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 /// Longest link accepted from another launch of the browser (see `crate::instance`).
 pub(super) const EXTERNAL_URL_MAX: usize = 4096;
-/// Popular sites shown in the new-tab bar until the user's own history takes over.
-pub(super) const DEFAULT_SITES: &[(&str, &str)] = &[
-    ("YouTube", "https://www.youtube.com/"),
-    ("Google", "https://www.google.com/"),
-    ("Gmail", "https://mail.google.com/"),
-    ("GitHub", "https://github.com/"),
-    ("Reddit", "https://www.reddit.com/"),
-    ("Wikipedia", "https://www.wikipedia.org/"),
-    ("Netflix", "https://www.netflix.com/"),
-    ("Spotify", "https://open.spotify.com/"),
-    ("Twitch", "https://www.twitch.tv/"),
-    ("Instagram", "https://www.instagram.com/"),
-    ("Chrome Web Store", "https://chromewebstore.google.com/"),
-];
 /// Left edge of the peek card at 100% scale; lines up with the page edge.
 pub(super) const PEEK_X: f64 = INSET;
 // Extra disabled features (hints/model downloads, media router, translate) trim background

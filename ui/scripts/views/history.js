@@ -62,7 +62,7 @@
   let searchTimer = 0;
   let clearTimer = 0;
 
-  // Favicons the browser already knows about, keyed by host (taken from the new-tab suggestions).
+  // Favicons the browser already knows about, keyed by host (taken from the visited sites).
   function faviconFor(host) {
     for (const s of (S && S.suggestions) || []) {
       if (s.favicon && hostOf(s.url) === host) return s.favicon;

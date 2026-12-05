@@ -242,11 +242,11 @@ $("side").addEventListener(
   "wheel",
   (e) => {
     // Pinch-zoom arrives as ctrl+wheel; mouse wheels report lines; vertical belongs to the lists.
-    // The start page is what an empty space shows, so it must not block swiping; other full-area
-    // views (settings, space editor, ...) do. `go` closes the start page when the switch is sent.
+    // The command palette and the blank stage are what an empty space shows, so they must not block
+    // swiping; other full-area views (settings, space editor, ...) do. `go` closes them when the switch is sent.
     if (e.ctrlKey || e.deltaMode !== 0 || !S || drag || S.spaces.length < 2)
       return;
-    if (ov && ov !== "newtab") return;
+    if (ov && ov !== "palette" && ov !== "blank") return;
     if (
       document.body.classList.contains("compact") ||
       document.body.classList.contains("collapsed")

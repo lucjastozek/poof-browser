@@ -244,9 +244,9 @@ watchTitlebar($("titlebar"), {
   $("newtab").append(w, el("span", "ttl", "New tab"));
   $("newtab").setAttribute("aria-label", "New tab");
 }
-$("newtab").onclick = () => openView("newtab");
-/* Ctrl+T: the same start page with the search bar as the New tab button. */
+/* The New tab row and Ctrl+T both open the command palette; if it is open, they focus its search. */
 window.__openNewTab = () => {
-  if (ov !== "newtab") openView("newtab");
+  if (ov !== "palette") openView("palette");
   else if (window.__focusNewTab) window.__focusNewTab();
 };
+$("newtab").onclick = () => window.__openNewTab();

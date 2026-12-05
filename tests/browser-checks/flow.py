@@ -159,7 +159,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(120)
     check(last(pg, "welcome_done"), "finishing sends welcome_done")
     check(pg.locator(".tour").count() == 0, "tour is gone after finishing")
-    check(pg.locator("#nt-res").count() + pg.locator(".nt").count() >= 1, "start page shows after the tour")
+    check(pg.locator(".pal").count() == 1 and pg.locator(".nt").count() == 0, "the command palette shows after the tour (there is no start page)")
 
     # --- 7. the tour does not come back in the same run, even if the browser still says so
     open_tour(pg)

@@ -172,7 +172,7 @@ function drawTourDone(page) {
       "You can run this tour again from the command list in a new tab.",
     ),
   );
-  tourSetNext("Start browsing", () => closeView());
+  tourSetNext("Start browsing", () => tourEnd());
 }
 
 function doneScene() {
@@ -201,7 +201,7 @@ function doneScene() {
 function tourTips() {
   const list = el("div", "tour-tips");
   TOUR_TIPS.forEach(([id, text]) => {
-    const chord = tourChord(id);
+    const chord = chordFor(id);
     if (!chord) return;
     const row = el("div", "tour-tip");
     const keys = el("span", "tour-keys");
@@ -210,10 +210,4 @@ function tourTips() {
     list.append(row);
   });
   return list;
-}
-
-/* The chord the user has for an action, or "" if they removed it. */
-function tourChord(id) {
-  const item = (S.shortcuts || []).find((x) => x.id === id);
-  return item ? item.chord : "";
 }

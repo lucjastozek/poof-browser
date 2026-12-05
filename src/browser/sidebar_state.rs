@@ -3,31 +3,14 @@
 use super::*;
 
 impl Browser {
-    /// Visited sites by use first, then popular defaults the user hasn't visited yet.
+    /// The sites the user has visited, most used first. Nothing is added that the user did not visit.
     pub(super) fn suggestions(&self) -> Vec<Value> {
         let mut user: Vec<_> = self.p.sites.iter().collect();
         user.sort_by(|a, b| b.1.count.cmp(&a.1.count).then(a.0.cmp(b.0)));
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut out: Vec<Value> = Vec::new();
-        for (host, s) in user.into_iter().take(40) {
-            seen.insert(host.clone());
-            out.push(json!({"label": host, "url": s.url, "favicon": s.favicon, "visits": s.count, "popular": false}));
-        }
-        for (name, u) in DEFAULT_SITES {
-            let host = url::Url::parse(u)
-                .ok()
-                .and_then(|x| {
-                    x.host_str()
-                        .map(|h| h.trim_start_matches("www.").to_string())
-                })
-                .unwrap_or_default();
-            if seen.insert(host) {
-                out.push(
-                    json!({"label": name, "url": u, "favicon": null, "visits": 0, "popular": true}),
-                );
-            }
-        }
-        out
+        user.into_iter()
+            .take(40)
+            .map(|(host, s)| json!({"label": host, "url": s.url, "favicon": s.favicon, "visits": s.count}))
+            .collect()
     }
 
     /// Suggestions are rebuilt only after visit stats changed, not on every state push.

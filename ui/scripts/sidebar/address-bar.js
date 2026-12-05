@@ -22,7 +22,7 @@ url.addEventListener("focus", () => {
   }
 });
 // Inline autofill: while typing, complete the address with the best matching visited
-// (or popular) site and leave the completion selected, so Backspace removes it and
+// site and leave the completion selected, so Backspace removes it and
 // Enter accepts it.
 function autofillFor(typed) {
   if (!S || !typed || /\s/.test(typed)) return null;
