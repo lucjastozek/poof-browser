@@ -24,7 +24,10 @@
       m.playing ? "Pause" : "Play",
       () => send({ cmd: "media_toggle", id: m.id }),
     );
-    r.append(lead, text, toggle);
+    const close = ib("close", "Close", () =>
+      send({ cmd: "media_close", id: m.id }),
+    );
+    r.append(lead, text, toggle, close);
     return r;
   }
 

@@ -17,12 +17,29 @@ impl Browser {
             return;
         }
         if on {
-            self.media.insert(
-                tab.to_string(),
-                (playing, clip(&title, 200), clip(&artist, 200)),
-            );
-        } else {
-            self.media.remove(tab);
+            let now = (playing, clip(&title, 200), clip(&artist, 200));
+            if self.media.get(tab) != Some(&now) {
+                self.state_dirty.set(true);
+            }
+            self.media.insert(tab.to_string(), now);
+        } else if self.media.remove(tab).is_some() {
+            self.state_dirty.set(true);
+        }
+    }
+
+    /// Mini player close button: pauses the tab's media and takes its row away. The row comes back
+    /// only when that tab's media starts playing again.
+    pub(super) fn media_close(&mut self, id: &str) {
+        if self.media.remove(id).is_some() {
+            self.push_state();
+        }
+        if let Some(wv) = self
+            .tabs
+            .iter()
+            .find(|t| t.id == id)
+            .and_then(|t| t.webview.as_ref())
+        {
+            let _ = wv.evaluate_script("window.__poofMediaClose&&window.__poofMediaClose()");
         }
     }
 

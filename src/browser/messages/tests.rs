@@ -159,3 +159,9 @@ fn the_store_button_message_is_a_page_message() {
         Ok(PageMsg::StoreInstall)
     ));
 }
+
+#[test]
+fn media_close_parses_with_its_tab() {
+    let close: Cmd = serde_json::from_str(r#"{"cmd":"media_close","id":"t1"}"#).unwrap();
+    assert!(matches!(close, Cmd::MediaClose { id } if id == "t1"));
+}

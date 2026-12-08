@@ -61,6 +61,19 @@
     },
     enumerable: false,
   });
+  // The mini player's close: pause and let go of the element, so its events are no longer reported.
+  Object.defineProperty(window, "__poofMediaClose", {
+    value: function () {
+      if (!cur) return;
+      var el = cur;
+      cur = null;
+      clearInterval(timer);
+      timer = 0;
+      el.pause();
+      post({ t: "media", on: false });
+    },
+    enumerable: false,
+  });
   // A new page starts without media; tell the host so a stale player disappears.
   post({ t: "media", on: false });
 })();

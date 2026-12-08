@@ -325,6 +325,10 @@ pub(super) enum Cmd {
     MediaToggle {
         id: String,
     },
+    /// Stop the media of a tab and take it off the mini player (its close button).
+    MediaClose {
+        id: String,
+    },
     ListExt,
     InstallExt {
         input: String,

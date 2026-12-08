@@ -126,6 +126,7 @@ impl Browser {
                 }
             }
             Cmd::MediaToggle { id } => self.media_toggle(&id),
+            Cmd::MediaClose { id } => self.media_close(&id),
             Cmd::SetTheme { theme } => {
                 if matches!(theme.as_str(), "system" | "light" | "dark") {
                     self.p.theme = theme;
