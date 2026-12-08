@@ -143,6 +143,17 @@ pub enum UserEvent {
         w: f64,
         h: f64,
     },
+    /// The page tools menu reports its size (its own pixels): its view takes it and is shown.
+    ToolsPopoverSize {
+        w: f64,
+        h: f64,
+    },
+    /// A row of the page tools menu was picked (`index` counts separators).
+    ToolsPopoverPick {
+        index: usize,
+    },
+    /// The page tools menu asked to close (Escape or Tab).
+    ToolsPopoverClose,
     /// A button on the link-peek overlay's bar (UNTRUSTED text: matched exactly).
     PeekCmd {
         cmd: String,

@@ -1,0 +1,98 @@
+/* ---------- floating menu ----------
+   A short list over the picture of the page (float-menu.js). It springs open and its rows follow one
+   after another, so it reads as something tossed up rather than dropped down. Reduced motion is covered
+   by the global rule in base.css. */
+.float-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  animation: float-in var(--t-slow) var(--ease-spring) both;
+}
+@keyframes float-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.float-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  animation: float-row-in var(--t-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms + 60ms);
+}
+@keyframes float-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.float-menu-item:not(:disabled):hover,
+.float-menu-item:not(:disabled):focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+/* Dimmed on the children: the row's own animation fill would win over an opacity set on the row. */
+.float-menu-item:disabled {
+  cursor: default;
+}
+.float-menu-item:disabled > * {
+  opacity: 0.4;
+}
+
+/* The coloured chip behind an icon. Its tint is a palette token set per item (theme.css). */
+.float-menu-chip {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--tint, var(--ink-2));
+  background: color-mix(in srgb, var(--tint, var(--ink-2)) 16%, transparent);
+  transition: transform var(--t-base) var(--ease-spring);
+}
+.float-menu-item:not(:disabled):hover .float-menu-chip,
+.float-menu-item:not(:disabled):focus-visible .float-menu-chip {
+  transform: scale(1.12) rotate(-6deg);
+}
+
+.float-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.float-menu-hint {
+  margin-left: 14px;
+}
+.float-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}

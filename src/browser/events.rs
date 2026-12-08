@@ -21,6 +21,9 @@ impl Browser {
                 epoch,
             } => self.on_ext_popup_retry(&url, anchor_right, attempt, epoch),
             UserEvent::ExtPopupSize { w, h } => self.on_ext_popup_size(w, h),
+            UserEvent::ToolsPopoverSize { w, h } => self.on_tools_popover_size(w, h),
+            UserEvent::ToolsPopoverPick { index } => self.on_tools_popover_pick(index),
+            UserEvent::ToolsPopoverClose => self.close_tools_popover(),
             UserEvent::PeekTitle { title } => self.set_peek_title(&title),
             UserEvent::PopupCmd { window, cmd } => self.on_popup_cmd(window, &cmd),
             UserEvent::PopupClose { window } => {

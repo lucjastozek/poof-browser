@@ -1,0 +1,22 @@
+/* ---------- page tools popover ----------
+   The menu as its own native view over the page (tools-popover.js in the sidebar). The view is the menu plus
+   POPOVER_PAD (src/browser/tools_popover.rs) on every side, so the opening spring has room to overshoot, and the
+   view is transparent around it. Loaded after base.css, so these rules win over the page's defaults. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+body.tools-popover {
+  padding: 14px; /* = POPOVER_PAD */
+}
+.tools-popover .float-menu {
+  position: relative;
+  width: max-content;
+  /* The sidebar's own space tint (--space is applied from the space colour the view opens with), with a hairline
+     edge instead of a shadow: the menu sits flat on the page, like the sidebar does. */
+  background: var(--chrome);
+  border-color: var(--line-2);
+  box-shadow: none;
+}

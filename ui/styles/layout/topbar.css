@@ -61,10 +61,34 @@ body.collapsed .toolbar-sidebar {
 #pageToolbar > .ib {
   flex: none;
 }
-@container page-toolbar (max-width: 560px) {
-  #pageToolbar > .ib {
+/* As the page toolbar narrows it drops its least needed controls, in this order: forward, then the
+   pinned extensions, then reload. Each keeps its shortcut (Alt+Right, Ctrl+R) and the tools menu keeps
+   every page action, so nothing becomes unreachable. The address field and tools button stay. */
+@container page-toolbar (max-width: 380px) {
+  #pageNav > .ib:nth-child(2) {
     display: none;
   }
+}
+@container page-toolbar (max-width: 240px) {
+  #pinnedExts {
+    display: none;
+  }
+}
+@container page-toolbar (max-width: 150px) {
+  #pageNav > .ib:nth-child(3) {
+    display: none;
+  }
+}
+/* The page tools button: its icon turns like a dial while its menu is open. */
+.tools-btn > svg {
+  transition: transform var(--t-slow) var(--ease-spring);
+}
+.tools-btn[aria-expanded="true"] {
+  background: var(--pressed);
+  color: var(--ink);
+}
+.tools-btn[aria-expanded="true"] > svg {
+  transform: rotate(90deg);
 }
 #topNav {
   display: flex;
@@ -77,7 +101,7 @@ body.collapsed .toolbar-sidebar {
   display: flex;
   align-items: center;
   flex: 1;
-  min-width: 80px;
+  min-width: 48px;
   padding: 0;
 }
 #url {

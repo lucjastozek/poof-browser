@@ -192,27 +192,18 @@ window.__copyLink = copyLink;
 $("copyLink").onclick = () => {
   if (S && S.url) copyLink(S.url, "Link copied");
 };
+/* The topbar carries the pinned extensions, then one button for everything else on the page (see
+   tools-menu.js). Capture, reading view, device mode, developer tools and extensions live in its menu. */
 const pinnedExts = el("div", "pinned-exts");
 pinnedExts.id = "pinnedExts";
-$("pageToolbar").append(
-  ib("plugin-2", "Extensions", () => openExtensions()),
-  pinnedExts,
+const toolsButton = ib("tool", "Page tools", () =>
+  togglePageTools(toolsButton),
 );
-const pageActionButtons = {
-  capture: ib("camera", "Capture (Ctrl+Shift+S)", () =>
-    send({ cmd: "capture" }),
-  ),
-  device: ib("cellphone", "Device mode (Ctrl+Shift+M)", () =>
-    send({ cmd: "device_toggle" }),
-  ),
-  reading: ib("eye", "Reading view (F9)", () =>
-    send({ cmd: "reading_toggle" }),
-  ),
-  devtools: ib("code", "Developer tools (F12)", () =>
-    send({ cmd: "devtools_toggle" }),
-  ),
-};
-$("pageToolbar").append(...Object.values(pageActionButtons));
+toolsButton.id = "toolsBtn";
+toolsButton.classList.add("tools-btn");
+toolsButton.setAttribute("aria-haspopup", "menu");
+toolsButton.setAttribute("aria-expanded", "false");
+$("pageToolbar").append(pinnedExts, toolsButton);
 window.__syncPageControls = (s) => {
   const active = !!s.active;
   // While the page loads, the reload button stops the load.
@@ -225,24 +216,10 @@ window.__syncPageControls = (s) => {
     e.stopPropagation();
     send(stopping ? { cmd: "stop_loading" } : { cmd: "reload" });
   };
-  let pdf = false;
-  try {
-    const url = new URL(s.url || "");
-    pdf =
-      url.hostname === "poofpdf.localhost" ||
-      (url.protocol === "poofpdf:" && url.hostname === "localhost") ||
-      (["http:", "https:", "file:"].includes(url.protocol) &&
-        url.pathname.toLowerCase().endsWith(".pdf"));
-  } catch (e) {}
   Object.values(pageNavButtons).forEach((button) => {
     button.disabled = !active;
   });
   $("copyLink").disabled = !active || !s.url;
-  Object.entries(pageActionButtons).forEach(([name, button]) => {
-    button.hidden = pdf && name === "devtools";
-    button.disabled =
-      !active || (pdf && (name === "capture" || name === "reading"));
-  });
 };
 $("winMin").onclick = () => send({ cmd: "window_minimize" });
 $("winMax").onclick = () => send({ cmd: "window_toggle_maximize" });

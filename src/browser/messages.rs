@@ -340,6 +340,15 @@ pub(super) enum Cmd {
     },
     /// Closes the extension popup, if one is open.
     ExtPopupClose,
+    /// Opens the page tools menu as a native popover under the topbar's tools button. `items` are its rows (see
+    /// the sidebar's `toolRowsForPopover`); `right` and `bottom` are the button's edges in CSS pixels.
+    ToolsPopover {
+        items: serde_json::Value,
+        right: f64,
+        bottom: f64,
+    },
+    /// Closes the page tools popover, if one is open.
+    ToolsPopoverClose,
     /// Pins or unpins an extension on the toolbar.
     PinExt {
         dir: String,

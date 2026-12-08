@@ -17,6 +17,7 @@ impl Browser {
         if open {
             self.close_peek();
             self.close_ext_popup();
+            self.close_tools_popover();
             let _ = self.sidebar.focus();
         }
         self.relayout();

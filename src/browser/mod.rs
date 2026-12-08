@@ -107,6 +107,7 @@ mod switcher;
 mod tab_close;
 mod tab_options;
 mod tabs;
+mod tools_popover;
 mod types;
 mod undo;
 mod update;
@@ -223,6 +224,8 @@ pub struct Browser {
     /// Counts every open and close of the extension popup: a retry that is still waiting does nothing once it
     /// no longer matches.
     ext_popup_epoch: u64,
+    /// The page tools menu, while it is open as a native popover.
+    tools_popover: Option<tools_popover::ToolsPopover>,
     /// Media a page reported, by tab: (playing, title, artist). Shown as the mini player.
     media: HashMap<String, (bool, String, String)>,
     /// Open popup windows (sign-in, `window.open`), by window id.
@@ -358,6 +361,7 @@ impl Browser {
             link_peek: None,
             ext_popup: None,
             ext_popup_epoch: 0,
+            tools_popover: None,
             media: HashMap::new(),
             popups: HashMap::new(),
             pip_tabs: HashSet::new(),

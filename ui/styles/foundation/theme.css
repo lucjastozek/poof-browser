@@ -118,6 +118,12 @@
 
   /* ---- semantic tokens: LIGHT ---- */
   color-scheme: light;
+  /* Tints of the page tools menu's icons: palette colours that read on the beige. */
+  --tool-capture: var(--blue1);
+  --tool-reading: var(--orange);
+  --tool-device: var(--green1);
+  --tool-devtools: var(--purple2);
+  --tool-extensions: var(--barbie);
   --ink: var(--font);
   --ink-2: color-mix(in srgb, var(--font) 80%, var(--bg));
   --ink-3: color-mix(in srgb, var(--font) 76%, var(--bg));
@@ -166,6 +172,11 @@
   --syn-err: #ff8f87;
   --syn-err-bg: #3b1f1d;
   color-scheme: dark;
+  --tool-capture: var(--oppblue1);
+  --tool-reading: var(--opporange);
+  --tool-device: var(--oppgreen1);
+  --tool-devtools: var(--opppurple2);
+  --tool-extensions: var(--oppbarbie);
   --ink: var(--beige);
   --ink-2: color-mix(in srgb, var(--beige) 66%, var(--chrome));
   --ink-3: color-mix(in srgb, var(--beige) 42%, var(--chrome));

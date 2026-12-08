@@ -2711,7 +2711,7 @@ dependencies = [
 
 [[package]]
 name = "poof-dev"
-version = "1.0.9"
+version = "1.0.10"
 dependencies = [
  "aes-gcm",
  "anyhow",

@@ -298,38 +298,3 @@
 .pinned-ext .ext-letter {
   font-size: 11px;
 }
-
-/* The right-click menu on a pinned icon: the browser's own menu, in the poof look. */
-.ext-menu {
-  position: fixed;
-  z-index: 200;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px;
-  border-radius: var(--r-lg);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-lg);
-  animation: pal-in var(--t-fast) var(--ease-out);
-}
-.ext-menu-item {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--r-md);
-  color: var(--ink);
-  font-size: 13px;
-  text-align: left;
-  white-space: nowrap;
-}
-.ext-menu-item:hover,
-.ext-menu-item:focus-visible {
-  background: var(--hover);
-  outline: none;
-}
-.ext-menu-sep {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--line);
-}

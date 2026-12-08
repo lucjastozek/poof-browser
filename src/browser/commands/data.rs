@@ -63,6 +63,12 @@ impl Browser {
             },
             Cmd::ExtPopup { url, right } => self.open_ext_popup(&url, right),
             Cmd::ExtPopupClose => self.close_ext_popup(),
+            Cmd::ToolsPopover {
+                items,
+                right,
+                bottom,
+            } => self.open_tools_popover(items, right, bottom),
+            Cmd::ToolsPopoverClose => self.close_tools_popover(),
             Cmd::PinExt { dir, on } => {
                 self.p.pinned_exts.retain(|d| d != &dir);
                 if on && self.p.pinned_exts.len() < PINNED_EXTS_MAX {

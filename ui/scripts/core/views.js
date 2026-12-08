@@ -37,7 +37,7 @@ function leaveView(keepPicture = false) {
   stage.style.removeProperty("--backdrop");
 }
 /* Views that float over a picture of the page that was showing; other views replace it. */
-const SNAPSHOT_VIEWS = ["settings", "palette", "ext", "extmenu"];
+const SNAPSHOT_VIEWS = ["settings", "palette", "ext", "floatmenu"];
 
 function openView(name) {
   if (window.__closeDownloads) window.__closeDownloads();
@@ -63,8 +63,14 @@ window.__whenBackdrop = (fn) => backdropWaiters.push(fn);
    Then the browser is told (`backdrop_ready`) and hides the page. */
 window.__pageBackdrop = (url) => {
   const finish = () => {
-    backdropWaiters.splice(0).forEach((fn) => fn());
-    requestAnimationFrame(() => send({ cmd: "backdrop_ready" }));
+    // The picture has to be on screen before the browser hides the page. One frame only lays it out, so
+    // the empty stage would show for a few frames; the second frame paints it.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        backdropWaiters.splice(0).forEach((fn) => fn());
+        send({ cmd: "backdrop_ready" });
+      }),
+    );
   };
   if (!url) return finish();
   const img = new Image();
