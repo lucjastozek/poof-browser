@@ -1,159 +1,41 @@
-/* ---------- settings: a tabbed panel over a picture of the page ---------- */
+/* ---------- settings: a full-area view, a rail of tabs and one panel at a time ----------
+   The rail is a column on a wide window and a row on a narrow one (settings.css). A tab is
+   [id, icon, label, subtitle]; each panel is built by the function named in `buildSettings`. */
 const SETTINGS_TABS = [
-  ["general", "settings-3", "General"],
-  ["appearance", "sun", "Appearance"],
-  ["privacy", "lock", "Privacy & data"],
-  ["links", "airplane", "Air Traffic Control"],
-  ["boosts", "magic-2", "Boosts"],
-  ["import", "download-2", "Import & backup"],
-  ["shortcuts", "key-2", "Shortcuts"],
-  ["developer", "code", "Developer"],
+  [
+    "general",
+    "settings-3",
+    "General",
+    "Browsing, updates and your default browser",
+  ],
+  ["appearance", "sun", "Appearance", "Theme, size and how pages read"],
+  ["privacy", "lock", "Privacy & data", "What poof keeps, and for how long"],
+  [
+    "links",
+    "airplane",
+    "Air Traffic Control",
+    "Choose the space each link opens in",
+  ],
+  [
+    "boosts",
+    "magic-2",
+    "Boosts",
+    "Styles and scripts for the sites you choose",
+  ],
+  ["import", "download-2", "Import & backup", "Bring things in, or save them"],
+  ["shortcuts", "key-2", "Shortcuts", "Keys for everything poof does"],
+  ["developer", "code", "Developer", "Tools for people who build for the web"],
 ];
 let settingsTab = "general";
 
-/* A labelled on/off row. `change(on)` runs after the switch flips. */
-function switchRow(label, hint, on, change) {
-  const sw = el("button", "switch");
-  sw.type = "button";
-  sw.setAttribute("role", "switch");
-  sw.setAttribute("aria-checked", String(!!on));
-  const text = el("span", "t");
-  text.append(el("span", null, label), el("small", null, hint));
-  sw.append(text, el("span", "track"));
-  sw.onclick = () => {
-    const next = sw.getAttribute("aria-checked") !== "true";
-    sw.setAttribute("aria-checked", String(next));
-    change(next);
-  };
-  return sw;
+function tabIndex(tab) {
+  return SETTINGS_TABS.findIndex((t) => t[0] === tab);
 }
 
-/* A segmented control; `pick(value)` runs on click. */
-function segmented(options, current, pick, label) {
-  const seg = el("div", "seg");
-  seg.setAttribute("role", "group");
-  seg.setAttribute("aria-label", label);
-  options.forEach(([value, text, icon]) => {
-    const b = el("button", value === current ? "on" : "");
-    b.type = "button";
-    b.setAttribute("aria-pressed", String(value === current));
-    if (icon) b.append(ic(icon, 15));
-    b.append(el("span", null, text));
-    b.onclick = () => {
-      pick(value);
-      [...seg.children].forEach((c, i) => {
-        const on = options[i][0] === value;
-        c.classList.toggle("on", on);
-        c.setAttribute("aria-pressed", String(on));
-      });
-    };
-    seg.append(b);
-  });
-  return seg;
-}
-
-/* One setting: name and hint on the left, its control on the right. A `stacked` row puts a wide
-   control (text areas, button groups) under the text instead. */
-function settingRow(label, hint, control, stacked) {
-  const r = el("div", "srow" + (stacked ? " stacked" : ""));
-  const text = el("div", "srow-t");
-  text.append(el("span", "srow-name", label));
-  if (hint) text.append(el("small", null, hint));
-  const slot = el("div", "srow-c");
-  slot.append(control);
-  r.append(text, slot);
-  return r;
-}
-
-/* A row of buttons (and a status line) under a section's rows. */
-function actions(...items) {
-  const box = el("div", "srow-actions");
-  box.append(...items);
-  return box;
-}
-
-const RETENTION_CHOICES = [
-  ["24", "1d", "24 hours"],
-  ["48", "2d", "48 hours"],
-  ["72", "3d", "72 hours"],
-  ["168", "1w", "1 week"],
-  ["336", "2w", "2 weeks"],
-];
-
-/* The pill group for one retention period; `change(value)` gets the hours as a string. */
-function retentionPills(label, current, allowOff, change) {
-  const options = allowOff
-    ? [["0", "Off", "Off"], ...RETENTION_CHOICES]
-    : RETENTION_CHOICES;
-  const group = el("div", "retention-options");
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-label", label);
-  options.forEach(([value, short, full]) => {
-    const b = el("button", "retention-pill", short);
-    b.type = "button";
-    b.title = full;
-    b.setAttribute("aria-label", label + ": " + full);
-    b.classList.toggle("selected", value === current);
-    b.setAttribute("aria-pressed", String(value === current));
-    b.onclick = () => {
-      [...group.children].forEach((c) => {
-        const on = c === b;
-        c.classList.toggle("selected", on);
-        c.setAttribute("aria-pressed", String(on));
-      });
-      change(value);
-    };
-    group.append(b);
-  });
-  return group;
-}
-
-function developerPanel() {
-  const dock = segmented(
-    [
-      ["right", "Right"],
-      ["left", "Left"],
-      ["bottom", "Bottom"],
-      ["top", "Top"],
-    ],
-    S.devtools_position,
-    (value) => {
-      S.devtools_position = value;
-      send({ cmd: "devtools_position", position: value });
-    },
-    "Developer tools dock",
-  );
-  const size = segmented(
-    [
-      ["320", "Narrow"],
-      ["420", "Default"],
-      ["560", "Wide"],
-    ],
-    String(Number(S.devtools_size || 420)),
-    (value) => {
-      S.devtools_size = Number(value);
-      send({ cmd: "devtools_size", size: Number(value), persist: true });
-    },
-    "Developer tools size",
-  );
-  return [
-    field(
-      "Developer tools",
-      settingRow(
-        "Dock position",
-        "Where the panel opens next to the page",
-        dock,
-      ),
-      settingRow("Panel size", null, size),
-    ),
-    ...devSettingsFields(),
-  ];
-}
-
-/* Rows that `field()` put straight into a section go into one rounded group, so the sections
-   of every panel (also the ones built in other files) share a look. */
+/* Rows that `field()` put straight into a section go into one rounded card, so the sections of
+   every panel (also the ones built in other files) share a look. */
 function groupSections(body) {
-  body.querySelectorAll(":scope > .fl").forEach((fl, n) => {
+  body.querySelectorAll(":scope > .fl:not(.bare)").forEach((fl, n) => {
     const label = fl.querySelector(":scope > .label");
     const group = el("div", "sgroup");
     group.append(...[...fl.children].filter((c) => c !== label));
@@ -164,6 +46,29 @@ function groupSections(body) {
     }
     fl.append(group);
   });
+}
+
+/* The bar above a panel. The tab is already named in the rail, so only the close button is shown. */
+function settingsHeader() {
+  const head = el("header");
+  head.append(ib("close", "Close settings", closeView));
+  return head;
+}
+
+/* One tab button: a colour tile with the icon, then the label (hidden on a very narrow window). */
+function settingsTabButton(id, icon, label) {
+  const b = el("button", "settings-tab");
+  b.type = "button";
+  b.id = "settings-tab-" + id;
+  b.dataset.tab = id;
+  b.setAttribute("role", "tab");
+  b.setAttribute("aria-controls", "settings-panel");
+  const tile = el("span", "tab-tile");
+  tile.setAttribute("aria-hidden", "true");
+  tile.append(ic(icon, 15));
+  b.append(tile, el("span", "tab-label", label));
+  b.title = label; // the label is hidden when the dialog is very narrow
+  return b;
 }
 
 function buildSettings(v) {
@@ -177,6 +82,10 @@ function buildSettings(v) {
   const tabs = el("div", "settings-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-orientation", "vertical");
+  // The pill that slides to the open tab; it is only decoration, so screen readers skip it.
+  const indicator = el("span", "settings-indicator");
+  indicator.setAttribute("aria-hidden", "true");
+  tabs.append(indicator);
   nav.append(el("div", "settings-nav-title", "Settings"), tabs);
   const content = el("div", "settings-content");
   const panels = {
@@ -190,9 +99,21 @@ function buildSettings(v) {
   };
   let shortcutsHost = null;
 
-  /* Draw a tab. `keep` re-draws the one that is open in place (same scroll, same focused
-     control) for panels that change their own rows. */
-  function show(tab, keep) {
+  const tabButtons = () => [...tabs.querySelectorAll(".settings-tab")];
+  const tabButton = (id) => tabButtons().find((b) => b.dataset.tab === id);
+
+  /* Moves the pill onto the open tab. Measured, so it follows the layout (rail or row). */
+  function moveIndicator() {
+    const on = tabs.querySelector(".settings-tab.on");
+    if (!on) return;
+    indicator.style.width = on.offsetWidth + "px";
+    indicator.style.height = on.offsetHeight + "px";
+    indicator.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+  }
+
+  /* Draw a tab. `keep` re-draws the open one in place (same scroll, same focused control).
+     `dir` (1 or -1) says which way a swipe or arrow key moved, so the panel slides that way. */
+  function show(tab, keep, dir) {
     if (window.__stopShortcutCapture) window.__stopShortcutCapture();
     const old = content.querySelector(".settings-panel");
     const scroll = keep && old ? old.scrollTop : 0;
@@ -203,21 +124,19 @@ function buildSettings(v) {
         : null;
     settingsTab = tab;
     shortcutsHost = null;
-    [...tabs.children].forEach((b) => {
+    tabButtons().forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle("on", on);
       b.setAttribute("aria-selected", String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    const title = SETTINGS_TABS.find((t) => t[0] === tab)[2];
-    const head = el("header");
-    const h2 = el("h2", null, title);
-    h2.id = "settings-title";
-    head.append(h2, ib("close", "Close settings", closeView));
+    moveIndicator();
+    const head = settingsHeader();
     const body = el("div", "settings-panel");
     body.id = "settings-panel";
     body.setAttribute("role", "tabpanel");
     body.setAttribute("aria-labelledby", "settings-tab-" + tab);
+    if (dir && !keep) body.classList.add(dir > 0 ? "slide-next" : "slide-prev");
     if (tab === "shortcuts") {
       shortcutsHost = shortcutsPanel();
       body.append(shortcutsHost);
@@ -225,17 +144,8 @@ function buildSettings(v) {
       body.append(...panels[tab]());
       groupSections(body);
     }
-    // A line under the title once the content scrolls beneath it.
-    body.addEventListener(
-      "scroll",
-      () => head.classList.toggle("scrolled", body.scrollTop > 2),
-      { passive: true },
-    );
     content.replaceChildren(head, body);
-    if (scroll) {
-      body.scrollTop = scroll;
-      head.classList.toggle("scrolled", scroll > 2);
-    }
+    if (scroll) body.scrollTop = scroll;
     if (focusKey) {
       const again = [
         ...body.querySelectorAll("button, input, select, textarea"),
@@ -246,18 +156,22 @@ function buildSettings(v) {
     }
   }
 
+  /* One tab to the left (-1) or right (1): a swipe, or the same keys the tab list uses. Stops at
+     the ends rather than wrapping, so a long swipe never lands somewhere unexpected. */
+  function stepTab(dir) {
+    const to = tabIndex(settingsTab) + dir;
+    if (to < 0 || to >= SETTINGS_TABS.length) return;
+    const focusInTabs = tabs.contains(document.activeElement);
+    show(SETTINGS_TABS[to][0], false, dir);
+    if (focusInTabs)
+      tabButton(SETTINGS_TABS[to][0]).focus({ preventScroll: true });
+  }
+
   window.__reshowSettings = () => show(settingsTab, true);
 
   SETTINGS_TABS.forEach(([id, icon, label], index) => {
-    const b = el("button", "settings-tab");
-    b.type = "button";
-    b.id = "settings-tab-" + id;
-    b.dataset.tab = id;
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-controls", "settings-panel");
-    b.append(ic(icon), el("span", null, label));
-    b.title = label; // the label is hidden when the dialog is very narrow
-    b.onclick = () => show(id);
+    const b = settingsTabButton(id, icon, label);
+    b.onclick = () => show(id, false, index - tabIndex(settingsTab));
     b.onkeydown = (e) => {
       const last = SETTINGS_TABS.length - 1;
       const next = {
@@ -271,14 +185,19 @@ function buildSettings(v) {
       if (next === undefined) return;
       e.preventDefault();
       const to = (next + last + 1) % (last + 1);
-      show(SETTINGS_TABS[to][0]);
-      tabs.children[to].focus();
-      tabs.children[to].scrollIntoView({ block: "nearest", inline: "nearest" });
+      show(SETTINGS_TABS[to][0], false, to > index ? 1 : -1);
+      tabButton(SETTINGS_TABS[to][0]).focus();
+      tabButton(SETTINGS_TABS[to][0]).scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
     };
     tabs.append(b);
   });
+  attachSettingsSwipe(content, stepTab);
   modal.append(nav, content);
   wrap.append(modal);
+  // A floating panel over the page: a press outside it closes it, as before.
   wrap.addEventListener("pointerdown", (e) => {
     if (e.target === wrap) closeView();
   });
@@ -290,6 +209,12 @@ function buildSettings(v) {
     current.focus({ preventScroll: true });
     current.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  // The pill follows the layout: a window that gets narrower turns the rail into a row.
+  const resizing = new ResizeObserver(() => {
+    if (!tabs.isConnected) return resizing.disconnect();
+    moveIndicator();
+  });
+  resizing.observe(tabs);
 
   // The shortcut list follows state pushes (a moved chord changes two rows).
   const base = window.__setState;

@@ -1,4 +1,4 @@
-/* settings: the Appearance tab (theme, interface scale, reading view, site zoom). */
+/* settings: the Appearance tab (theme, interface size, reading view, site zoom). */
 
 /* Compact sidebar on or off, applied at once. Settings and the welcome tour both use it. */
 function setCompactSidebar(on) {
@@ -10,12 +10,48 @@ function setCompactSidebar(on) {
   send({ cmd: "sidebar_compact", compact: on });
 }
 
+/* One half of a theme picture: a bar, two lines of "text". The colours are the palette's own
+   light and dark, so each half shows its mode whichever mode the browser is in. */
+function themeHalf(kind) {
+  const half = el("span", "pv-half pv-" + kind);
+  half.append(
+    el("span", "pv-bar"),
+    el("span", "pv-line"),
+    el("span", "pv-line short"),
+  );
+  return half;
+}
+
+/* A small picture of a theme choice; "system" shows both halves. */
+function themePreview(kind) {
+  const picture = el("span", "pv-theme");
+  picture.setAttribute("aria-hidden", "true");
+  const halves = kind === "system" ? ["light", "dark"] : [kind];
+  picture.append(...halves.map(themeHalf));
+  return picture;
+}
+
 function appearancePanel() {
-  const theme = segmented(
+  const theme = optionCards(
     [
-      ["system", "System", "computer"],
-      ["light", "Light", "sun"],
-      ["dark", "Dark", "moon"],
+      {
+        value: "system",
+        title: "System",
+        hint: "Follows your computer",
+        preview: themePreview("system"),
+      },
+      {
+        value: "light",
+        title: "Light",
+        hint: "Warm and bright",
+        preview: themePreview("light"),
+      },
+      {
+        value: "dark",
+        title: "Dark",
+        hint: "Easy on the eyes",
+        preview: themePreview("dark"),
+      },
     ],
     S.theme,
     setTheme,
@@ -30,12 +66,13 @@ function appearancePanel() {
   return [
     field(
       "Interface",
-      settingRow("Theme", "Follow the system or pick one", theme),
+      settingRow("Theme", "Follow the system or pick one", theme, true),
       compact,
       settingRow(
         "Interface size",
         "Scales the sidebar and its text",
         uiScaleControl(),
+        true,
       ),
       switchRow(
         "High contrast",
@@ -71,16 +108,12 @@ const READING_WIDTHS = [
   ["84", "Wide"],
 ];
 
-/** The preset whose number is closest to `value`, as the string segmented() compares. */
-const nearestChoice = (choices, value) =>
-  choices.reduce((best, c) =>
-    Math.abs(+c[0] - value) < Math.abs(+best[0] - value) ? c : best,
-  )[0];
-
+/* The interface size is an ordered amount, so it is a stepped slider. */
 function uiScaleControl() {
-  return segmented(
-    UI_SCALE_CHOICES.map((p) => [String(p), `${p}%`]),
-    String(S.ui_scale || 100),
+  const choices = UI_SCALE_CHOICES.map((p) => [String(p), `${p}%`]);
+  return stepSlider(
+    choices,
+    nearestChoice(choices, S.ui_scale || 100),
     (k) => {
       S.ui_scale = +k;
       send({ cmd: "set_ui_scale", percent: +k });
@@ -89,48 +122,68 @@ function uiScaleControl() {
   );
 }
 
+/* One reading font as a card that shows it in use. */
+function fontPreview(font) {
+  return el("span", "pv-aa pv-font-" + font, "Aa");
+}
+
 function readingControls() {
   const save = (change) => {
     S.reading = { ...S.reading, ...change };
     send({ cmd: "set_reading_prefs", prefs: S.reading });
   };
   const r = S.reading || { font: "serif", size: 19, spacing: 165, width: 66 };
-  const group = (label, choices, current, key) =>
-    segmented(
+  const amount = (label, choices, current, key) =>
+    stepSlider(
       choices,
       nearestChoice(choices, current),
       (k) => save({ [key]: +k }),
       label,
     );
+  const fonts = [
+    {
+      value: "serif",
+      title: "Serif",
+      hint: "Like a book",
+      preview: fontPreview("serif"),
+    },
+    {
+      value: "sans",
+      title: "Sans",
+      hint: "Clean and modern",
+      preview: fontPreview("sans"),
+    },
+    {
+      value: "mono",
+      title: "Mono",
+      hint: "Even spacing",
+      preview: fontPreview("mono"),
+    },
+  ];
   return [
     settingRow(
       "Font",
       null,
-      segmented(
-        [
-          ["serif", "Serif"],
-          ["sans", "Sans"],
-          ["mono", "Mono"],
-        ],
-        r.font,
-        (k) => save({ font: k }),
-        "Reading font",
-      ),
+      optionCards(fonts, r.font, (k) => save({ font: k }), "Reading font"),
+      true,
     ),
     settingRow(
       "Text size",
       null,
-      group("Reading text size", READING_SIZES, r.size, "size"),
+      amount("Reading text size", READING_SIZES, r.size, "size"),
+      true,
     ),
     settingRow(
       "Line spacing",
       null,
-      group("Reading line spacing", READING_SPACING, r.spacing, "spacing"),
+      amount("Reading line spacing", READING_SPACING, r.spacing, "spacing"),
+      true,
     ),
     settingRow(
       "Column width",
       null,
-      group("Reading column width", READING_WIDTHS, r.width, "width"),
+      amount("Reading column width", READING_WIDTHS, r.width, "width"),
+      true,
     ),
   ];
 }

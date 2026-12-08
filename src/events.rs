@@ -91,6 +91,8 @@ pub enum UserEvent {
     /// The installer was downloaded and verified.
     UpdateReady(std::path::PathBuf),
     UpdateFailed,
+    /// The system's answer to "is poof the default browser?", asked on a worker thread.
+    DefaultBrowserChecked(crate::default_browser::Status),
     /// PNG of the page behind a full-area view (`None` when capturing failed).
     PageSnapshot(Option<Vec<u8>>),
     /// PNG of a captured area, element or page (`None` when capturing failed).

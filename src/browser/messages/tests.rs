@@ -101,6 +101,10 @@ fn update_commands_parse() {
         serde_json::from_str::<Cmd>(r#"{"cmd":"check_updates"}"#),
         Ok(Cmd::CheckUpdates)
     ));
+    assert!(matches!(
+        serde_json::from_str::<Cmd>(r#"{"cmd":"update_restart"}"#),
+        Ok(Cmd::UpdateRestart)
+    ));
 }
 
 #[test]

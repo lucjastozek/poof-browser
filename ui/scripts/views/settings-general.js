@@ -1,23 +1,38 @@
-/* settings: the General tab (search engine, schedules). Loaded after settings.js, which has the shared rows. */
+/* settings: the General tab (browsing, schedules, default browser and updates). Loaded after
+   settings.js, which has the shared rows. */
 
-/* The search engine for text typed in the address bar. */
+/* A search engine's logo, from the brand set the welcome tour uses. */
+function brandLogo(id) {
+  const img = el("img", "opt-logo");
+  if (BRAND_LOGOS[id]) img.src = BRAND_LOGOS[id];
+  img.alt = "";
+  img.width = 22;
+  img.height = 22;
+  return img;
+}
+
+/* The search engine for text typed in the address bar: a grid of the engines' logos. */
 function searchEngineRow() {
-  const select = el("select", "engine-select");
-  select.setAttribute("aria-label", "Search engine");
-  (S.search_engines || []).forEach(({ id, name }) => {
-    const o = el("option", null, name);
-    o.value = id;
-    o.selected = id === S.search_engine;
-    select.append(o);
-  });
-  select.onchange = () => {
-    S.search_engine = select.value;
-    send({ cmd: "set_search_engine", id: select.value });
-  };
+  const engines = (S.search_engines || []).map(({ id, name }) => ({
+    value: id,
+    title: name,
+    preview: brandLogo(id),
+  }));
+  const grid = optionCards(
+    engines,
+    S.search_engine,
+    (id) => {
+      S.search_engine = id;
+      send({ cmd: "set_search_engine", id });
+    },
+    "Search engine",
+    true,
+  );
   return settingRow(
     "Search engine",
     "Used when you type something that is not an address",
-    select,
+    grid,
+    true,
   );
 }
 
@@ -68,7 +83,7 @@ function generalPanel() {
       settingRow(
         "Welcome tour",
         "Walk through the basics again",
-        btn("btn sm", "Start tour", () => openView("welcome")),
+        btn("sm", "Start tour", () => openView("welcome")),
       ),
     ),
     field(

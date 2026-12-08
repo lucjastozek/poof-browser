@@ -80,6 +80,11 @@ fn main() -> anyhow::Result<()> {
                 browser.on_popup_window_event(window_id, &event)
             }
             Event::WindowEvent {
+                window_id,
+                event: WindowEvent::Focused(true),
+                ..
+            } if browser.is_main_window(window_id) => browser.on_main_focus(),
+            Event::WindowEvent {
                 event: WindowEvent::Resized(_),
                 ..
             } => browser.relayout(),

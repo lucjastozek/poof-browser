@@ -39,7 +39,7 @@ function backupSection() {
   const status = el("div", "note");
   status.setAttribute("role", "status");
   const exportChoice = new Set(BACKUP_PARTS.map((p) => p[0]));
-  const exportBtn = btn("primary", "Export backup", () => {
+  const exportBtn = btn("primary sm", "Export backup", () => {
     if (!exportChoice.size) return;
     ui.busy(true);
     ui.restoring = false;
@@ -225,10 +225,11 @@ function backupSection() {
 
   if (backupPreview) drawPreview();
   else drawChooser();
-  const exportRows = BACKUP_PARTS.map(([key, label, hint]) =>
-    switchRow(label, hint, true, (on) =>
-      on ? exportChoice.add(key) : exportChoice.delete(key),
-    ),
+  const exportChips = chipSet(
+    BACKUP_PARTS,
+    exportChoice,
+    null,
+    "Parts to back up",
   );
   return [
     field(
@@ -238,7 +239,7 @@ function backupSection() {
         "note intro",
         "Saves a .poof file to your Downloads folder. Passwords, cookies, history and open tabs are not included.",
       ),
-      ...exportRows,
+      exportChips,
       actions(exportBtn, status),
     ),
     field("Restore", host),

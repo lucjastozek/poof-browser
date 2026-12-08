@@ -122,7 +122,7 @@ function boostsPanel() {
       ),
       list,
     ),
-    field("Add a boost", addRow),
+    bareField("Add a boost", addRow),
     field(
       "Zap",
       settingRow(

@@ -173,7 +173,7 @@
 }
 
 /* ---------- show first-run sections with nothing in them, not an empty box ---------- */
-.settings-panel .fl:not(:has(.sgroup > *)) {
+.settings-panel .fl:not(.bare):not(:has(.sgroup > *)) {
   display: none;
 }
 

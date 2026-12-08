@@ -54,10 +54,8 @@ impl Browser {
                 self.add_screenshot(&path);
                 self.toast("Screenshot added to Downloads");
             }
-            UserEvent::UpdateFailed => {
-                self.update_now = false;
-                self.toast("Couldn’t download the update. It will be offered again next time.");
-            }
+            UserEvent::UpdateFailed => self.on_update_failed(),
+            UserEvent::DefaultBrowserChecked(status) => self.push_default_browser_status(status),
             UserEvent::Download(event) => self.on_download_event(event),
             UserEvent::External { url } => self.on_external_launch(url),
             UserEvent::FileDrag { pos } => self.on_file_drag(pos),

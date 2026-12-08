@@ -1,5 +1,14 @@
 /* settings: the Privacy tab and the import panel. */
 
+/* How long data is kept, as the stops of a slider (hours, and the words shown under each stop). */
+const RETENTION_CHOICES = [
+  ["24", "1 day"],
+  ["48", "2 days"],
+  ["72", "3 days"],
+  ["168", "1 week"],
+  ["336", "2 weeks"],
+];
+
 function privacyPanel() {
   const retention = S.profile_cleanup || {};
   const values = {
@@ -21,11 +30,20 @@ function privacyPanel() {
     cache_retention_hours: "Cache",
     history_retention_hours: "Browsing history",
   };
-  const retentionControl = (key, allowOff) =>
-    retentionPills(labels[key], values[key], allowOff, (value) => {
-      values[key] = value;
-      save();
-    });
+  const retentionControl = (key, allowOff) => {
+    const options = allowOff
+      ? [["0", "Off"], ...RETENTION_CHOICES]
+      : RETENTION_CHOICES;
+    return stepSlider(
+      options,
+      nearestChoice(options, +values[key]),
+      (value) => {
+        values[key] = value;
+        save();
+      },
+      labels[key],
+    );
+  };
   return [
     passwordSettingsField(),
     field(
@@ -39,21 +57,25 @@ function privacyPanel() {
         "Inactive tabs",
         "Close tabs after they have been unused",
         retentionControl("tab_retention_hours", false),
+        true,
       ),
       settingRow(
         "Cookies",
         "May sign you out of websites",
         retentionControl("cookie_retention_hours", true),
+        true,
       ),
       settingRow(
         "Cache",
         "Remove older cached files",
         retentionControl("cache_retention_hours", true),
+        true,
       ),
       settingRow(
         "Browsing history",
         "Remove older history entries",
         retentionControl("history_retention_hours", true),
+        true,
       ),
     ),
     el(

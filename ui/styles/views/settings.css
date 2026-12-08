@@ -1,15 +1,12 @@
 /* ---------- Settings ----------
-   Laid out like the browser itself: a chrome-coloured column on the left (the same tint as the
-   sidebar) and the page-coloured "stage" on the right. A tab is a stack of sections; a section
-   is a small heading over one rounded group of rows separated by hairlines. Controls sit on the
-   right of their row, always 28px tall, so every tab shares one rhythm.
+   A floating panel over the page area, sized by the window: never more than 960 x 680, never
+   larger than the page area, and never edge to edge. A rail of tabs sits on the left, tinted like
+   the sidebar; each tab has a colour tile, and a pill slides to the open one. The panel is a stack
+   of rounded cards: `field()` (dialog.js) builds `.fl` sections and settings.js wraps their rows in
+   `.sgroup`, so the panels in other files (links, boosts, passwords) take this look unchanged.
+   The view is a size container: a narrow page area switches layout by the panel's width. */
 
-   `field()` (dialog.js) builds `.fl` sections; settings.js wraps their rows in `.sgroup`, so the
-   panels in other files (links, boosts, passwords) pick up this look without changes.
-   The modal and the panel are size containers: narrow windows switch layout by the width of the
-   dialog, not of the screen. */
-
-/* ---------- the dialog over a picture of the page ---------- */
+/* ---------- the page area: the panel floats over a picture of the page ---------- */
 #stage.has-backdrop {
   overflow: hidden;
   background:
@@ -22,72 +19,141 @@
   container: settings / inline-size;
   display: grid;
   place-items: center;
-  padding: clamp(8px, 3vw, 28px);
+  padding: clamp(10px, 3vw, 28px);
   animation: fade var(--t-base) ease;
-  background: color-mix(in srgb, #000 30%, transparent);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: color-mix(in srgb, #000 28%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 .settings-modal {
-  /* Local tokens: the hint colour clears 4.5:1 on both themes; the thumb is the lifted
-     surface of a selected segment. */
-  --s-hint: color-mix(in srgb, var(--ink) 58%, transparent);
+  /* Local tokens: the hint colour clears 4.5:1 on both themes; the thumb is the lifted surface of
+     a selected tab. */
+  --s-hint: var(--ink-2);
   --s-thumb: #fff;
+  --s-card: var(--surface);
   display: grid;
-  grid-template-columns: 204px minmax(0, 1fr);
-  width: min(920px, 100%);
+  grid-template-columns: 220px minmax(0, 1fr);
+  width: min(960px, 100%);
   height: min(680px, 100%);
   overflow: hidden;
-  background: var(--stage);
+  background: color-mix(in srgb, var(--chrome) 20%, #fff);
   border: 1px solid var(--line-2);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   box-shadow: var(--shadow-pop);
   animation: pop var(--t-slow) var(--ease-out);
 }
 :root[data-theme="dark"] .settings-modal {
-  --s-thumb: color-mix(in srgb, var(--beige) 26%, var(--chrome));
+  --s-thumb: color-mix(in srgb, var(--beige) 22%, var(--chrome));
+  --s-card: color-mix(in srgb, var(--beige) 6%, var(--chrome));
+  background: var(--stage);
 }
-/* Light: the content is a faint wash of the space tint, lighter than the nav, like dark mode's
-   content sits just above its nav. The hint colour is the darker secondary ink, which keeps
-   4.5:1 on that wash. */
 :root:not([data-theme="dark"]) .settings-modal {
   background: color-mix(in srgb, var(--chrome) 20%, #fff);
-  --s-hint: var(--ink-2);
-}
-:root[data-contrast="high"] .settings-modal {
-  --s-hint: var(--ink-2);
 }
 
-/* ---------- left column ---------- */
+/* Each tab's colour, from the palette. Dark mode uses the lighter "opp" colours. */
+.settings-modal {
+  --tile-general: var(--blue1);
+  --tile-appearance: var(--purple2);
+  --tile-privacy: var(--green1);
+  --tile-links: var(--orange);
+  --tile-boosts: var(--barbie);
+  --tile-import: var(--yellow);
+  --tile-shortcuts: var(--cherry);
+  --tile-developer: var(--purple1);
+  --tone-ok: var(--green1);
+  --tone-info: var(--blue1);
+  --tone-bad: var(--red);
+}
+:root[data-theme="dark"] .settings-modal {
+  --tile-general: var(--oppblue1);
+  --tile-appearance: var(--opppurple2);
+  --tile-privacy: var(--oppgreen1);
+  --tile-links: var(--opporange);
+  --tile-boosts: var(--oppbarbie);
+  --tile-import: var(--oppyellow);
+  --tile-shortcuts: var(--oppcherry);
+  --tile-developer: var(--opppurple1);
+  --tone-ok: var(--oppgreen1);
+  --tone-info: var(--oppblue1);
+  --tone-bad: var(--oppred);
+}
+.settings-modal [data-tab="general"] {
+  --tile: var(--tile-general);
+}
+.settings-modal [data-tab="appearance"] {
+  --tile: var(--tile-appearance);
+}
+.settings-modal [data-tab="privacy"] {
+  --tile: var(--tile-privacy);
+}
+.settings-modal [data-tab="links"] {
+  --tile: var(--tile-links);
+}
+.settings-modal [data-tab="boosts"] {
+  --tile: var(--tile-boosts);
+}
+.settings-modal [data-tab="import"] {
+  --tile: var(--tile-import);
+}
+.settings-modal [data-tab="shortcuts"] {
+  --tile: var(--tile-shortcuts);
+}
+.settings-modal [data-tab="developer"] {
+  --tile: var(--tile-developer);
+}
+
+/* ---------- the rail ---------- */
 .settings-nav {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 14px 8px 12px;
+  padding: 18px 10px 14px;
   overflow-y: auto;
   background: var(--chrome);
   border-right: 1px solid var(--line);
 }
 .settings-nav-title {
-  padding: 4px 10px 12px;
-  color: var(--ink-3);
-  font: 600 11px/1 var(--f-text);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px 14px;
+  color: var(--ink);
+  font: 650 15px/1.2 var(--f-display);
+  letter-spacing: -0.01em;
 }
 .settings-tabs {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+}
+.settings-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: var(--r-md);
+  background: var(--s-thumb);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-sm);
+  pointer-events: none;
+  transition:
+    transform 0.38s var(--ease-spring),
+    width var(--t-slow) var(--ease-out),
+    height var(--t-slow) var(--ease-out);
 }
 .settings-tab {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   flex: none;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
+  height: 40px;
+  padding: 0 10px 0 7px;
+  border-radius: var(--r-md);
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
@@ -97,76 +163,74 @@
     background var(--t-fast),
     color var(--t-fast);
 }
-.settings-tab svg {
-  color: var(--ink-3);
-  transition: color var(--t-fast);
-}
 .settings-tab:hover {
-  background: var(--hover);
   color: var(--ink);
+  background: var(--hover);
 }
 .settings-tab:active {
   background: var(--pressed);
 }
 .settings-tab.on {
-  background: var(--s-thumb);
   color: var(--ink);
   font-weight: 600;
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--shadow-sm);
-}
-.settings-tab:hover svg,
-.settings-tab.on svg {
-  color: var(--ink);
 }
 .settings-tab:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
+.tab-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--tile);
+  color: var(--accent-ink);
+  opacity: 0.78;
+  transition:
+    opacity var(--t-base),
+    transform var(--t-base) var(--ease-spring);
+}
+.settings-tab:hover .tab-tile,
+.settings-tab.on .tab-tile {
+  opacity: 1;
+}
+.settings-tab.on .tab-tile {
+  transform: scale(1.06);
+}
+.settings-tab:active .tab-tile {
+  transform: scale(0.92);
+}
 
-/* ---------- right column ---------- */
+/* ---------- the panel ---------- */
+.settings-content > header {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  padding: 10px 12px 0 16px;
+}
 .settings-content {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
-.settings-content > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex: none;
-  min-height: 56px;
-  padding: 12px 16px 8px 32px;
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--t-base);
-}
-.settings-content > header.scrolled {
-  border-bottom-color: var(--line);
-}
-.settings-content h2 {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 20px;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .settings-panel {
   container-type: inline-size;
   container-name: panel;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 22px;
   flex: 1;
   min-height: 0;
-  padding: 8px 32px 36px;
+  padding: 8px 26px 30px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* A sideways swipe is ours (settings-gesture.js); scrolling up and down stays the page's. */
+  touch-action: pan-y;
 }
 .settings-panel > * {
   flex: none;
@@ -174,9 +238,34 @@
 .settings-panel:focus-visible {
   outline-offset: -2px;
 }
+.settings-panel.slide-next {
+  animation: panel-in-next var(--t-slow) var(--ease-out);
+}
+.settings-panel.slide-prev {
+  animation: panel-in-prev var(--t-slow) var(--ease-out);
+}
+@keyframes panel-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes panel-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-/* Narrow stage (a wide sidebar, a small window): the tabs become a row across the top. The
-   queries measure the stage, not the screen. */
+/* ---------- narrow: the rail becomes a row across the top ---------- */
 @container settings (max-width: 720px) {
   .settings-modal {
     grid-template-columns: minmax(0, 1fr);
@@ -185,7 +274,7 @@
   .settings-nav {
     flex-direction: row;
     align-items: center;
-    padding: 8px;
+    padding: 8px 10px;
     overflow: auto hidden;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -201,20 +290,28 @@
     flex-direction: row;
     gap: 2px;
   }
-  .settings-content > header {
-    padding-left: 20px;
-  }
   .settings-panel {
-    padding: 6px 16px 24px;
+    padding: 6px 16px 26px;
   }
 }
 @container settings (max-width: 480px) {
-  .settings-tab span {
-    display: none;
-  }
   .settings-tab {
-    width: 36px;
+    width: 40px;
     justify-content: center;
     padding: 0;
+  }
+  .settings-tab .tab-label {
+    display: none;
+  }
+}
+
+/* Touch screens and big trackpads get bigger targets. */
+@media (pointer: coarse) {
+  .settings-tab {
+    height: 46px;
+  }
+  .settings-tab .tab-tile {
+    width: 30px;
+    height: 30px;
   }
 }

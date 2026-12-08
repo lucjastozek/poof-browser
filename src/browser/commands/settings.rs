@@ -9,7 +9,7 @@ impl Browser {
             Cmd::DeviceToggle => self.toggle_device_mode(),
             Cmd::DeviceSize { w, h, persist } => self.set_device_size(w, h, persist),
             Cmd::DeviceLayout { kind } => self.dev_layout(&kind),
-            Cmd::DefaultBrowserStatus => self.push_default_browser_status(),
+            Cmd::DefaultBrowserStatus => self.check_default_browser(),
             Cmd::SetDefaultBrowser => self.set_default_browser(),
             Cmd::WelcomeDone => {
                 self.p.welcome_done = true;
@@ -60,6 +60,7 @@ impl Browser {
             Cmd::SetLinkFallback { target } => self.set_link_fallback(target),
             Cmd::UpdateAccept => self.answer_update(true),
             Cmd::UpdateLater => self.answer_update(false),
+            Cmd::UpdateRestart => self.restart_for_update(),
             Cmd::SetSiteOverride { host, value } => self.set_site_override(&host, value),
             Cmd::SetOverridePresets { presets } => self.set_override_presets(presets),
             Cmd::SetDevProject {

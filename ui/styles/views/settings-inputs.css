@@ -1,0 +1,376 @@
+/* Settings: the inputs that are more than a switch or a segmented row. Stepped sliders for ordered
+   amounts, option cards for choices that are easier to see than to read, and chips for several
+   small picks. Every colour is a palette or semantic token, so both themes match the browser. */
+
+/* ---------- stepped slider ---------- */
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+.step-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.step-range:focus-visible {
+  outline: none;
+}
+input.step-range[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--p, 0%),
+    var(--line-2) var(--p, 0%)
+  );
+}
+input.step-range[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--s-card),
+    var(--shadow-sm);
+  transition: transform var(--t-base) var(--ease-spring);
+}
+input.step-range[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+input.step-range[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+input.step-range[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px var(--s-card),
+    0 0 0 5px var(--focus);
+}
+.step-ticks {
+  position: relative;
+  height: 22px;
+  margin: 0 11px;
+}
+.step-tick {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) / var(--last) * 100%);
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--s-hint);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    color var(--t-base),
+    background var(--t-fast);
+}
+.step-tick:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.step-tick.on {
+  color: var(--ink);
+  font-weight: 650;
+}
+.step-tick:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* ---------- option cards ---------- */
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.opt-grid.compact {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.opt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-lg);
+  background: var(--stage);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  text-align: left;
+  transition:
+    background var(--t-fast),
+    box-shadow var(--t-base),
+    transform var(--t-base) var(--ease-spring);
+}
+.opt-card:hover {
+  background: var(--hover);
+  transform: translateY(-1px);
+}
+.opt-card:active {
+  transform: scale(0.97);
+}
+.opt-card.on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.opt-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.opt-preview {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.opt-preview > * {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.opt-title {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.opt-hint {
+  color: var(--s-hint);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.opt-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(0);
+  transition: transform var(--t-base) var(--ease-spring);
+}
+.opt-card.on .opt-check {
+  transform: scale(1);
+}
+/* Compact cards (the search engines) are a row: the logo, then the name. */
+.opt-grid.compact .opt-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.opt-grid.compact .opt-text {
+  flex: 1;
+}
+.opt-logo {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+
+/* Theme pictures: the palette's light and dark, side by side for "System". */
+.pv-theme {
+  display: flex;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pv-half {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--pv-bg);
+}
+.pv-light {
+  --pv-bg: var(--bg);
+  --pv-ink: var(--font);
+  --pv-accent: var(--blue1);
+}
+.pv-dark {
+  --pv-bg: var(--black);
+  --pv-ink: var(--beige);
+  --pv-accent: var(--oppblue1);
+}
+.pv-bar {
+  width: 45%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pv-accent);
+}
+.pv-line {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pv-ink);
+  opacity: 0.22;
+}
+.pv-line.short {
+  width: 60%;
+}
+
+/* Dock picture: the page, with the tools panel on the chosen edge. */
+.pv-dock {
+  display: flex;
+  flex-direction: row;
+  gap: 3px;
+  width: 100%;
+  height: 56px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pv-dock-page {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.pv-dock-panel {
+  flex: 0 0 36%;
+  border-radius: 4px;
+  background: var(--accent);
+  opacity: 0.8;
+}
+.pv-dock[data-side="left"] .pv-dock-panel {
+  order: -1;
+}
+.pv-dock[data-side="bottom"] {
+  flex-direction: column;
+}
+.pv-dock[data-side="bottom"] .pv-dock-panel {
+  flex: 0 0 40%;
+}
+.pv-dock[data-side="top"] {
+  flex-direction: column;
+}
+.pv-dock[data-side="top"] .pv-dock-panel {
+  flex: 0 0 40%;
+  order: -1;
+}
+
+/* Reading font pictures: "Aa" in each face. */
+.pv-aa {
+  min-height: 34px;
+  color: var(--ink);
+  font-size: 26px;
+  line-height: 1;
+}
+.pv-font-serif {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+}
+.pv-font-sans {
+  font-family: var(--f-text);
+}
+.pv-font-mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* ---------- chips for several picks: a tick box and a label, quiet until chosen ---------- */
+.chip-set {
+  padding: 14px 0 0;
+}
+.chip-set .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    background var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+.chip-set .chip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.chip-set .chip.on {
+  border-color: color-mix(in srgb, var(--space) 55%, var(--line-2));
+  background: color-mix(in srgb, var(--space) 12%, transparent);
+  color: var(--ink);
+}
+.chip-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  color: var(--accent-ink);
+  transition:
+    background var(--t-base),
+    border-color var(--t-base);
+}
+.chip-box svg {
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--t-base),
+    transform var(--t-base) var(--ease-spring);
+}
+.chip-set .chip.on .chip-box {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.chip-set .chip.on .chip-box svg {
+  opacity: 1;
+  transform: none;
+}
+.chip-set .chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- touch: a finger needs room ---------- */
+@media (pointer: coarse) {
+  .step-range {
+    height: 34px;
+  }
+  .step-tick {
+    padding: 6px 8px;
+  }
+  .opt-card {
+    padding: 12px;
+  }
+}
+
+/* A narrow panel keeps the two ends of a stepped slider and the chosen stop, so labels never collide. */
+@container panel (max-width: 460px) {
+  .step-tick:not(.on):not(:first-child):not(:last-child) {
+    display: none;
+  }
+}

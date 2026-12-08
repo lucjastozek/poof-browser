@@ -1,56 +1,62 @@
-/* Settings: sections, rows, switches and the controls inside them. */
+/* Settings: sections, cards, rows, switches, status rows and the controls inside them. */
 
-/* ---------- sections and rows ---------- */
+/* ---------- sections: a label over a rounded card of rows ---------- */
 .settings-panel .fl {
+  display: flex;
+  flex-direction: column;
   gap: 0;
 }
 .settings-panel .fl > .label {
-  padding: 0 0 8px;
-  color: var(--ink);
-  font: 600 14px/1.3 var(--f-display);
-  letter-spacing: -0.01em;
+  padding: 0 4px 8px;
+  color: var(--ink-2);
+  font: 600 12px/1.3 var(--f-text);
+  letter-spacing: 0.01em;
 }
 .sgroup {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow: hidden;
+  padding: 0 16px;
+  background: var(--s-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
 }
 .sgroup > :empty,
 .sgroup > [hidden] {
   display: none;
 }
+/* Hairlines between the rows of a card. */
+.sgroup > * + * {
+  border-top: 1px solid var(--line);
+}
 .sgroup > .note,
 .sgroup > .panel-note {
   max-width: 62ch;
   margin: 0;
-  padding: 0 0 8px;
+  padding: 12px 0;
+  border-top: 0;
   color: var(--s-hint);
   font-size: 12px;
   line-height: 1.5;
 }
-/* Sections are told apart by one hairline and the space around it; inside a section the rows
-   sit close together (proximity), with no lines of their own. */
-.settings-panel .fl + .fl,
-.settings-panel > .sc > .sc-group + .sc-group {
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-}
 .panel-foot {
   margin: 0;
-  padding: 0;
+  padding: 0 4px;
   color: var(--s-hint);
   font-size: 12px;
   line-height: 1.55;
 }
 
-/* Row text: the same two lines in switches, rows and the default-browser row. */
+/* Row text: the same two lines in switches, rows and the status rows. */
 .srow-name,
 .retention-name,
 .switch .t > span:first-child,
 .default-browser .t > span:first-child {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 550;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -69,16 +75,17 @@
   min-width: 0;
 }
 
+/* ---------- rows ---------- */
 .sgroup > .default-browser,
 .sgroup > .srow {
-  padding: 9px 0;
+  padding: 12px 0;
 }
-/* A switch row is one big target: its hover tint bleeds a little past the text edge. */
+/* A switch row is one big target across the card, so touch and trackpad hits are easy. */
 .sgroup > .switch {
-  width: calc(100% + 20px);
-  margin: 0 -10px;
-  padding: 9px 10px;
-  border-radius: var(--r-sm);
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  padding: 12px 16px;
+  border-radius: 0;
   cursor: pointer;
   transition: background var(--t-fast);
 }
@@ -95,20 +102,6 @@
   flex: 1;
   min-width: 0;
 }
-.settings-modal .switch:hover .track {
-  background: color-mix(in srgb, var(--ink) 30%, transparent);
-}
-.settings-modal .switch[aria-checked="true"]:hover .track {
-  background: var(--accent);
-}
-.settings-modal .switch:focus-visible .track {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-.settings-modal .switch[aria-checked="true"]:focus-visible .track {
-  box-shadow:
-    0 0 0 2px var(--stage),
-    0 0 0 4px var(--focus);
-}
 
 .srow {
   display: flex;
@@ -116,21 +109,30 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 20px;
-  min-height: 44px;
+  min-height: 52px;
 }
 .srow-t {
   display: flex;
+  flex: 1 1 220px;
   flex-direction: column;
   gap: 2px;
-  flex: 1 1 220px;
   min-width: 0;
 }
 .srow-c {
   display: flex;
-  justify-content: flex-end;
   flex: 0 1 auto;
+  justify-content: flex-end;
   min-width: 0;
   max-width: 100%;
+}
+/* A wide control (a slider, a set of cards) takes the full width under its text. */
+.srow.stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.srow.stacked .srow-t {
+  flex: none;
 }
 .srow.stacked .srow-c {
   flex: 1 1 100%;
@@ -142,10 +144,13 @@
 }
 .srow-actions {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 12px;
-  padding: 10px 0 0;
+  padding: 14px 0 18px;
+}
+.boost-add .btn {
+  height: 32px;
 }
 .srow-actions .note {
   margin: 0;
@@ -154,18 +159,65 @@
 .srow-actions .note.error {
   color: var(--danger);
 }
+
+/* ---------- status rows: default browser, version and updates ---------- */
 .default-browser {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 20px;
+  gap: 12px 14px;
+  flex-wrap: wrap;
 }
 .default-browser .t {
   display: flex;
+  flex: 1 1 200px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
+.status-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink-2);
+  transition:
+    background var(--t-base),
+    color var(--t-base),
+    transform var(--t-base) var(--ease-spring);
+}
+.status-row[data-tone="ok"] .status-mark {
+  background: color-mix(in srgb, var(--tone-ok) 18%, transparent);
+  color: var(--tone-ok);
+  transform: scale(1.06);
+}
+.status-row[data-tone="info"] .status-mark {
+  background: color-mix(in srgb, var(--tone-info) 18%, transparent);
+  color: var(--tone-info);
+}
+.status-row[data-tone="bad"] .status-mark {
+  background: color-mix(in srgb, var(--tone-bad) 18%, transparent);
+  color: var(--tone-bad);
+}
+.status-row[data-busy] .status-mark svg {
+  animation: settings-spin 1.1s linear infinite;
+}
+@keyframes settings-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+.status-actions[hidden],
 .default-browser .btn[hidden] {
   display: none;
 }
@@ -198,17 +250,55 @@
   background: var(--hover);
 }
 
+/* The switch: a little larger than the shared one, and it squashes when pressed. */
+.settings-modal .switch .track {
+  width: 42px;
+  height: 24px;
+}
+.settings-modal .switch .track::after {
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  transition:
+    transform var(--t-base) var(--ease-spring),
+    width var(--t-fast) var(--ease);
+}
+.settings-modal .switch:active .track::after {
+  width: 23px;
+}
+.settings-modal .switch[aria-checked="true"] .track::after {
+  transform: translateX(18px);
+}
+.settings-modal .switch[aria-checked="true"]:active .track::after {
+  transform: translateX(13px);
+}
+.settings-modal .switch:hover .track {
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+.settings-modal .switch[aria-checked="true"]:hover .track {
+  background: var(--accent);
+}
+.settings-modal .switch:focus-visible .track {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.settings-modal .switch[aria-checked="true"]:focus-visible .track {
+  box-shadow:
+    0 0 0 2px var(--s-card),
+    0 0 0 4px var(--focus);
+}
+
 .settings-modal .seg {
   flex-wrap: wrap;
   max-width: 100%;
-  padding: 2px;
-  border-radius: var(--r-sm);
+  padding: 3px;
+  border-radius: var(--r-md);
 }
 .settings-modal .seg button {
   flex: none;
-  height: 24px;
-  padding: 0 11px;
-  border-radius: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -219,56 +309,13 @@
     var(--shadow-sm);
 }
 
-/* Retention: the same segmented look, with a fixed pill width so rows line up. */
-.retention-options {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 2px;
-  max-width: 100%;
-  padding: 2px;
-  border-radius: var(--r-sm);
-  background: var(--hover);
-}
-.retention-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  transition:
-    background var(--t-base),
-    color var(--t-base),
-    box-shadow var(--t-base);
-}
-.retention-pill:hover {
-  color: var(--ink);
-}
-.retention-pill.selected {
-  color: var(--ink);
-  background: var(--s-thumb);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--shadow-sm);
-}
-.retention-pill:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-
 /* Drop-downs: native menu, our own chevron. */
 .engine-select {
   appearance: none;
   -webkit-appearance: none;
   min-width: 140px;
   max-width: 100%;
-  height: 28px;
+  height: 32px;
   padding: 0 28px 0 10px;
   border: 1px solid var(--line-2);
   border-radius: var(--r-sm);
@@ -298,7 +345,7 @@
 }
 
 .settings-panel .inp {
-  height: 28px;
+  height: 32px;
   padding: 0 10px;
   border-radius: var(--r-sm);
   font-size: 12px;
@@ -352,4 +399,26 @@ input[type="time"].inp::-webkit-calendar-picker-indicator:hover {
 .preset-row .inp {
   flex: 1 1 180px;
   min-width: 0;
+}
+
+/* Touch screens and big trackpads get bigger targets. */
+@media (pointer: coarse) {
+  .settings-modal .btn.sm {
+    height: 36px;
+  }
+  .sgroup > .switch {
+    padding: 14px 16px;
+  }
+  .settings-modal .switch .track {
+    width: 48px;
+    height: 28px;
+  }
+  .settings-modal .switch .track::after {
+    width: 22px;
+    height: 22px;
+    top: 3px;
+  }
+  .settings-modal .switch[aria-checked="true"] .track::after {
+    transform: translateX(20px);
+  }
 }

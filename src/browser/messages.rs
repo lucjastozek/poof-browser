@@ -202,6 +202,8 @@ pub(super) enum Cmd {
     /// The user answered the update prompt: install now, or later (when the browser closes).
     UpdateAccept,
     UpdateLater,
+    /// "Restart now" once an update is downloaded: poof closes, installs and starts again.
+    UpdateRestart,
     ListHistory {
         #[serde(default)]
         query: String,

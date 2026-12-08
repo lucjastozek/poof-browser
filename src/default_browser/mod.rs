@@ -24,7 +24,9 @@ use linux as platform;
 #[cfg(windows)]
 use win as platform;
 
+use crate::UserEvent;
 use anyhow::Result;
+use tao::event_loop::EventLoopProxy;
 
 /// Name the browser registers under (also the Windows "registered app" name).
 const APP_NAME: &str = "poof";
@@ -91,5 +93,18 @@ pub fn spawn_refresh() {
         if let Err(error) = spawned {
             log::warn!("could not start the default-browser refresh: {error}");
         }
+    }
+}
+
+/// Asks the system on a short-lived thread (the registry and `xdg-settings` are slow to answer)
+/// and sends the answer back as `UserEvent::DefaultBrowserChecked`.
+pub fn spawn_status(proxy: EventLoopProxy<UserEvent>) {
+    let spawned = std::thread::Builder::new()
+        .name("default-browser-status".into())
+        .spawn(move || {
+            let _ = proxy.send_event(UserEvent::DefaultBrowserChecked(status()));
+        });
+    if let Err(error) = spawned {
+        log::warn!("could not start the default-browser check: {error}");
     }
 }

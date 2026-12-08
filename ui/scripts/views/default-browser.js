@@ -1,7 +1,8 @@
 /* ---------- default browser ----------
    Shared by the Settings row and the welcome tour. The native side answers `default_browser_status`
-   with `window.__setDefaultBrowser({supported, is_default})`. On Windows the user confirms the change
-   in the system settings, so the status is asked again whenever this window gets focus back. */
+   with `window.__setDefaultBrowser({supported, is_default})`. It sends the same answer again when
+   the browser window gets focus back, because the user has usually just come back from the system's
+   Default apps page. "Check again" asks once more by hand, in case a focus change was missed. */
 
 /* A headline and a hint, in the same two-line style as the other settings rows. */
 const DEFAULT_BROWSER_TEXT = {
@@ -52,26 +53,50 @@ function watchDefaultBrowser(render, isOpen) {
   send({ cmd: "default_browser_status" });
 }
 
+/* The Settings row: a status mark, the words, and the actions the state needs. */
 function defaultBrowserSettingsField() {
+  const mark = el("span", "status-mark");
+  mark.setAttribute("aria-hidden", "true");
+  mark.append(ic("refresh-2", 17));
   const title = el("span", null, DEFAULT_BROWSER_TEXT.checking[0]);
   const hint = el("small", null, DEFAULT_BROWSER_TEXT.checking[1]);
   const text = el("span", "t");
   text.append(title, hint);
-  const action = btn("btn sm", "Make default", () => {
-    action.disabled = true;
+  const makeDefault = btn("sm primary", "Make default", () => {
+    makeDefault.disabled = true;
     send({ cmd: "set_default_browser" });
   });
-  action.hidden = true;
-  const row = el("div", "default-browser");
-  row.append(text, action);
+  makeDefault.hidden = true;
+  const recheck = btn("sm ghost", "Check again", () => {
+    recheck.disabled = true;
+    send({ cmd: "default_browser_status" });
+  });
+  recheck.setAttribute(
+    "aria-label",
+    "Check again whether poof is the default browser",
+  );
+  const buttons = el("div", "status-actions");
+  buttons.append(makeDefault, recheck);
+  const row = el("div", "default-browser status-row");
+  row.dataset.tone = "idle";
+  row.toggleAttribute("data-busy", true);
+  row.append(mark, text, buttons);
   watchDefaultBrowser(
     (status) => {
       if (!row.isConnected) return;
       const view = describeDefaultBrowser(status);
       title.textContent = view.text[0];
       hint.textContent = view.text[1];
-      action.hidden = !view.canMakeDefault;
-      action.disabled = false;
+      row.dataset.tone = view.isDefault
+        ? "ok"
+        : status.supported
+          ? "info"
+          : "idle";
+      row.toggleAttribute("data-busy", false);
+      mark.replaceChildren(ic(view.isDefault ? "check" : "earth", 17));
+      makeDefault.hidden = !view.canMakeDefault;
+      makeDefault.disabled = false;
+      recheck.disabled = false;
     },
     () => row.isConnected,
   );

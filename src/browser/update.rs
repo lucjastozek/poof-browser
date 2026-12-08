@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// What the settings view shows about update checks.
+/// What the settings view shows about updates.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum UpdateStatus {
     /// Updates are not available in this build.
@@ -19,6 +19,18 @@ pub(super) enum UpdateStatus {
     },
     Failed {
         checked_at: u64,
+    },
+    /// The user chose to update, and the installer is downloading in the background.
+    Downloading {
+        version: String,
+    },
+    /// The installer is verified. It installs when poof closes, or at once on "Restart now".
+    Ready {
+        version: String,
+    },
+    /// The download failed. "Try again" checks once more and offers the update again.
+    DownloadFailed {
+        version: String,
     },
 }
 
@@ -45,6 +57,28 @@ impl UpdateStatus {
                 checked_at,
             } => json!({ "state": "available", "version": version, "checked_at": checked_at }),
             Self::Failed { checked_at } => json!({ "state": "failed", "checked_at": checked_at }),
+            Self::Downloading { version } => json!({ "state": "downloading", "version": version }),
+            Self::Ready { version } => json!({ "state": "ready", "version": version }),
+            Self::DownloadFailed { version } => {
+                json!({ "state": "download_failed", "version": version })
+            }
+        }
+    }
+
+    /// A manual check is pointless now: the updates are off, one is running, or an update is
+    /// already downloaded or downloading and waiting for its answer.
+    fn checks_are_paused(&self) -> bool {
+        matches!(
+            self,
+            Self::Off | Self::Checking | Self::Downloading { .. } | Self::Ready { .. }
+        )
+    }
+
+    /// The version being downloaded, if a download is running.
+    fn downloading_version(&self) -> Option<String> {
+        match self {
+            Self::Downloading { version } => Some(version.clone()),
+            _ => None,
         }
     }
 }
@@ -66,7 +100,7 @@ impl Browser {
     }
 
     /// "Update now" downloads, installs and restarts; "Later" downloads quietly and installs
-    /// when the browser closes.
+    /// when the browser closes. Either way the settings view shows the download.
     pub(super) fn answer_update(&mut self, now: bool) {
         let Some(update) = self.offered_update.take() else {
             return;
@@ -75,16 +109,44 @@ impl Browser {
         if now {
             self.toast("Downloading the update…");
         }
+        self.update_status = UpdateStatus::Downloading {
+            version: update.version.to_string(),
+        };
         updater::spawn_download(update, self.root.clone(), self.proxy.clone());
         self.push_update_offer();
+        self.push_update_status();
     }
 
     pub(super) fn on_update_ready(&mut self, installer: PathBuf) {
         self.pending_update = Some(installer);
+        if let Some(version) = self.update_status.downloading_version() {
+            self.update_status = UpdateStatus::Ready { version };
+        }
+        self.push_update_status();
         if self.update_now {
             // `shutdown` saves everything, then starts the installer and the new version.
             let _ = self.proxy.send_event(UserEvent::CloseWindow);
         }
+    }
+
+    /// The download failed: the settings view says so, and "Try again" offers it once more.
+    pub(super) fn on_update_failed(&mut self) {
+        self.update_now = false;
+        if let Some(version) = self.update_status.downloading_version() {
+            self.update_status = UpdateStatus::DownloadFailed { version };
+        }
+        self.push_update_status();
+        self.toast("Couldn’t download the update. Try again in settings.");
+    }
+
+    /// "Restart now" in settings, once the update is ready: poof closes, the installer runs and
+    /// the new version starts. Nothing happens before the download is ready.
+    pub(super) fn restart_for_update(&mut self) {
+        if self.pending_update.is_none() {
+            return;
+        }
+        self.update_now = true;
+        let _ = self.proxy.send_event(UserEvent::CloseWindow);
     }
 
     /// Sends the installed version and the update checker's status to the settings view.
@@ -97,12 +159,9 @@ impl Browser {
     }
 
     /// "Check for updates" in settings: one check now, unless the browser is not checking or a
-    /// check is already running.
+    /// check is already running, or an update is already in hand.
     pub(super) fn check_for_updates(&mut self) {
-        if matches!(
-            self.update_status,
-            UpdateStatus::Off | UpdateStatus::Checking
-        ) {
+        if self.update_status.checks_are_paused() {
             self.push_update_status();
             return;
         }
@@ -150,5 +209,30 @@ mod tests {
     #[test]
     fn a_build_without_updates_never_claims_to_check() {
         assert_eq!(UpdateStatus::Off.to_json(), json!({ "state": "off" }));
+    }
+
+    #[test]
+    fn a_downloaded_update_says_so() {
+        let status = UpdateStatus::Ready {
+            version: "1.2.0".into(),
+        };
+        assert_eq!(
+            status.to_json(),
+            json!({ "state": "ready", "version": "1.2.0" })
+        );
+    }
+
+    #[test]
+    fn checks_wait_while_an_update_is_in_hand_but_retry_after_a_failure() {
+        let downloading = UpdateStatus::Downloading {
+            version: "1.2.0".into(),
+        };
+        assert!(downloading.checks_are_paused());
+        let failed = UpdateStatus::DownloadFailed {
+            version: "1.2.0".into(),
+        };
+        assert!(!failed.checks_are_paused());
+        assert_eq!(downloading.downloading_version().as_deref(), Some("1.2.0"));
+        assert_eq!(failed.downloading_version(), None);
     }
 }
