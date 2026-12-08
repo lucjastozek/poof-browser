@@ -180,6 +180,12 @@ pub struct Persisted {
     /// `false`; a state file written before the tour existed reads as `true`, so it never shows.
     #[serde(default = "yes")]
     pub welcome_done: bool,
+    /// Extensions pinned to the toolbar, by folder name.
+    #[serde(default)]
+    pub pinned_exts: Vec<String>,
+    /// Extensions turned off, by folder name. They are not loaded until the next start.
+    #[serde(default)]
+    pub disabled_exts: Vec<String>,
 }
 
 impl Default for Persisted {
@@ -241,6 +247,8 @@ impl Default for Persisted {
             dev_space: None,
             dev_offer_dismissed: false,
             welcome_done: false,
+            pinned_exts: vec![],
+            disabled_exts: vec![],
         }
     }
 }

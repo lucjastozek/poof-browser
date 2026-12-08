@@ -15,6 +15,14 @@ pub fn normalize(input: &str, engine: &str) -> String {
         if matches!(u.scheme(), "http" | "https") || s == "about:blank" {
             return s.to_string();
         }
+        // An extension's own page (its popup or options), opened from its pinned icon or menu: addressed with
+        // the ID WebView2 gave the extension.
+        if u.scheme() == "chrome-extension"
+            && u.host_str()
+                .is_some_and(crate::extensions::store::is_extension_id)
+        {
+            return crate::extensions::with_real_id(s);
+        }
     }
     if !s.contains(char::is_whitespace) {
         if s.starts_with("localhost") || s.starts_with("127.0.0.1") {
@@ -132,5 +140,50 @@ mod tests {
             "https://x/{}",
             "a".repeat(EXTERNAL_URL_MAX)
         )));
+    }
+}
+
+#[cfg(test)]
+mod extension_address_tests {
+    use super::*;
+
+    const ID: &str = "abcdefghijklmnopabcdefghijklmnop";
+
+    #[test]
+    fn an_installed_extensions_own_page_is_kept_as_it_is() {
+        let popup = format!("chrome-extension://{ID}/popup.html");
+        assert_eq!(normalize(&popup, "ecosia"), popup);
+        let options = format!("chrome-extension://{ID}/options.html?tab=1");
+        assert_eq!(normalize(&options, "ecosia"), options);
+    }
+
+    #[test]
+    fn an_extensions_page_uses_the_id_webview2_gave_it() {
+        let folder = "ponmlkjihgfedcbaponmlkjihgfedcba";
+        let real = "abcdefghijklmnopabcdefghijklmnop";
+        crate::extensions::record_id(folder, real);
+        assert_eq!(
+            normalize(&format!("chrome-extension://{folder}/popup.html"), "ecosia"),
+            format!("chrome-extension://{real}/popup.html")
+        );
+    }
+
+    #[test]
+    fn other_extension_addresses_are_not_opened_as_pages() {
+        // Not an extension ID: it becomes a web address, as any text with a dot would.
+        let other = normalize("chrome-extension://not-an-id/popup.html", "ecosia");
+        assert!(other.starts_with("https://"), "{other}");
+    }
+
+    #[test]
+    fn web_addresses_and_searches_are_unchanged() {
+        assert_eq!(
+            normalize("https://example.com/a", "ecosia"),
+            "https://example.com/a"
+        );
+        assert_eq!(
+            normalize("how to", "ecosia"),
+            "https://www.ecosia.org/search?q=how+to"
+        );
     }
 }

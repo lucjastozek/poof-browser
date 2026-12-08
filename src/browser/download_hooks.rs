@@ -59,6 +59,16 @@ mod windows_impl {
             };
             let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
                 let Some(args) = args else { return Ok(()) };
+                // Chrome Web Store packages are installed by poof (see js/store-button.js).
+                if cancel_store_package(&args) {
+                    let _ = proxy.send_event(UserEvent::ExtResult {
+                        ok: false,
+                        msg: "Add it with the Add to poof button on the Web Store page.".into(),
+                        dir: None,
+                        id: None,
+                    });
+                    return Ok(());
+                }
                 if let Err(error) = begin_download(&proxy, &tab, &args) {
                     log::warn!("tracking a download failed: {error}");
                 }
@@ -91,6 +101,28 @@ mod windows_impl {
             log::warn!("download control failed: {error}");
         }
         result.is_ok()
+    }
+
+    /// Cancels the download when it is a Chrome Web Store package (.crx); true when it did.
+    /// The store saves its package under a blob: address as well, so the file name counts too.
+    unsafe fn cancel_store_package(args: &ICoreWebView2DownloadStartingEventArgs) -> bool {
+        let Ok(op) = args.DownloadOperation() else {
+            return false;
+        };
+        let url = read_string(|out| op.Uri(out))
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let proposed = read_string(|out| args.ResultFilePath(out)).unwrap_or_default();
+        let by_name = Path::new(&proposed)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("crx"));
+        let path = url.split('?').next().unwrap_or_default();
+        let by_url = url.contains("/service/update2/crx") || path.ends_with(".crx");
+        let package = by_name || by_url;
+        if package {
+            let _ = args.SetCancel(true);
+        }
+        package
     }
 
     unsafe fn begin_download(

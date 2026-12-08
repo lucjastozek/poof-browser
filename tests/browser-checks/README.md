@@ -17,6 +17,7 @@ Run, from this folder:
     python palette.py                # the command palette and the empty stage, which replace the start page (43 checks)
     python compact.py                # the favicon rail, light and dark (20 checks)
     python toast_contrast.py         # toast and resume-card text contrast, both themes (AA)
+    python extensions.py             # the extensions manager, pins, installing, the Web Store button (39 checks)
     python narrow.py                 # tour layout at narrow window sizes
 
 Screenshots are written to `shots/`. If the icon package lives somewhere else, set `MINGCUTE_SVG`

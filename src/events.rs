@@ -120,6 +120,23 @@ pub enum UserEvent {
     OpenMini {
         url: String,
     },
+    /// The popup of an extension could not load (its page failed): it is opened again after a short wait, and
+    /// closed with a message if the last try fails too.
+    ExtPopupFailed,
+    /// The popup's page loaded: it is shown.
+    ExtPopupReady,
+    /// The wait after a failed load is over: the popup is opened again (if it is still wanted).
+    ExtPopupRetry {
+        url: String,
+        anchor_right: f64,
+        attempt: u8,
+        epoch: u64,
+    },
+    /// The popup's page reports its size (window pixels): the bubble takes it.
+    ExtPopupSize {
+        w: f64,
+        h: f64,
+    },
     /// A button on the link-peek overlay's bar (UNTRUSTED text: matched exactly).
     PeekCmd {
         cmd: String,

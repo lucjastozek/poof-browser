@@ -192,7 +192,12 @@ window.__copyLink = copyLink;
 $("copyLink").onclick = () => {
   if (S && S.url) copyLink(S.url, "Link copied");
 };
-$("pageToolbar").append(ib("plugin-2", "Extensions", () => openView("ext")));
+const pinnedExts = el("div", "pinned-exts");
+pinnedExts.id = "pinnedExts";
+$("pageToolbar").append(
+  ib("plugin-2", "Extensions", () => openExtensions()),
+  pinnedExts,
+);
 const pageActionButtons = {
   capture: ib("camera", "Capture (Ctrl+Shift+S)", () =>
     send({ cmd: "capture" }),

@@ -145,3 +145,13 @@ fn welcome_done_command_parses() {
         Ok(Cmd::WelcomeDone)
     ));
 }
+
+#[test]
+fn the_store_button_message_is_a_page_message() {
+    // The Web Store's button reaches the browser through the page channel: if this does not parse,
+    // the click is dropped without any trace (that is how it failed before).
+    assert!(matches!(
+        serde_json::from_str::<PageMsg>(r#"{"t":"store_install"}"#),
+        Ok(PageMsg::StoreInstall)
+    ));
+}

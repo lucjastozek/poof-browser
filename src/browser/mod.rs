@@ -66,6 +66,7 @@ mod downloads;
 mod editor;
 mod error_page;
 mod events;
+mod ext_popup;
 mod extensions_ui;
 mod external;
 mod files;
@@ -213,8 +214,13 @@ pub struct Browser {
     vid_tabs: HashSet<String>,
     /// Problems counted per tab by `js/problems.js` (red dot on the tab row).
     tab_errors: HashMap<String, u32>,
-    /// The link-peek overlay, when one is open.
+    /// The link-preview overlay, when one is open.
     link_peek: Option<mini::Peek>,
+    /// The popup of a pinned extension, when one is open.
+    ext_popup: Option<ext_popup::ExtPopup>,
+    /// Counts every open and close of the extension popup: a retry that is still waiting does nothing once it
+    /// no longer matches.
+    ext_popup_epoch: u64,
     /// Media a page reported, by tab: (playing, title, artist). Shown as the mini player.
     media: HashMap<String, (bool, String, String)>,
     /// Open popup windows (sign-in, `window.open`), by window id.
@@ -348,6 +354,8 @@ impl Browser {
             vid_tabs: HashSet::new(),
             tab_errors: HashMap::new(),
             link_peek: None,
+            ext_popup: None,
+            ext_popup_epoch: 0,
             media: HashMap::new(),
             popups: HashMap::new(),
             pip_tabs: HashSet::new(),

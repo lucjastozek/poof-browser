@@ -249,37 +249,6 @@ input[type="range"]::-webkit-slider-thumb {
   align-items: center;
   justify-content: space-between;
 }
-.ext {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 52px;
-  border-top: 1px solid var(--line);
-}
-.ext .ico {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--surface);
-}
-.ext .ico img {
-  width: 22px;
-  height: 22px;
-}
-.ext .meta {
-  flex: 1;
-  min-width: 0;
-}
-.ext .meta b {
-  display: block;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ext .meta small {
-  color: var(--ink-3);
-}
 .empty-st {
   display: flex;
   flex-direction: column;

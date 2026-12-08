@@ -100,9 +100,6 @@ body.collapsed .toolbar-sidebar {
   color: var(--ink-3);
 }
 /* The Add button needs room on the right while it is showing. */
-.urlwrap:has(#addExt:not([hidden])) #url {
-  padding-right: 112px;
-}
 /* Copy link lives inside the field, at its right edge. */
 #titlebar #copyLink {
   position: absolute;
@@ -122,9 +119,6 @@ body.collapsed .toolbar-sidebar {
 .urlwrap:focus-within #copyLink,
 #copyLink:focus-visible {
   opacity: 1;
-}
-.urlwrap:has(#addExt:not([hidden])) #copyLink {
-  display: none;
 }
 #url:hover {
   background: var(--surface);

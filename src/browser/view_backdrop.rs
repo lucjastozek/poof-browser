@@ -16,6 +16,7 @@ impl Browser {
         self.overlay = open;
         if open {
             self.close_peek();
+            self.close_ext_popup();
             let _ = self.sidebar.focus();
         }
         self.relayout();
@@ -40,17 +41,17 @@ impl Browser {
         if !self.awaiting_backdrop {
             return;
         }
+        // No picture (none could be taken, or it is too big) is still reported: the sidebar is always told
+        // before the page is hidden, so views waiting for it are not left waiting.
         let picture = png.filter(|p| p.len() <= MAX_SNAPSHOT_BYTES);
-        let Some(picture) = picture else {
-            self.awaiting_backdrop = false;
-            self.apply_overlay(true);
-            return;
+        let argument = match picture {
+            Some(picture) => Value::String(format!(
+                "data:image/png;base64,{}",
+                base64::engine::general_purpose::STANDARD.encode(picture)
+            )),
+            None => Value::Null,
         };
-        let url = format!(
-            "data:image/png;base64,{}",
-            base64::engine::general_purpose::STANDARD.encode(picture)
-        );
-        self.call_sidebar("__pageBackdrop", &Value::String(url));
+        self.call_sidebar("__pageBackdrop", &argument);
     }
 
     /// Persists and applies the shortcut table after any change.

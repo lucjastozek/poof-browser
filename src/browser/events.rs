@@ -11,6 +11,15 @@ impl Browser {
             // `Popup` needs the event-loop target and is handled in main.rs.
             UserEvent::Popup(_) | UserEvent::OpenMini { .. } => {}
             UserEvent::PeekCmd { cmd } => self.on_peek_cmd(&cmd),
+            UserEvent::ExtPopupFailed => self.on_ext_popup_failed(),
+            UserEvent::ExtPopupReady => self.on_ext_popup_ready(),
+            UserEvent::ExtPopupRetry {
+                url,
+                anchor_right,
+                attempt,
+                epoch,
+            } => self.on_ext_popup_retry(&url, anchor_right, attempt, epoch),
+            UserEvent::ExtPopupSize { w, h } => self.on_ext_popup_size(w, h),
             UserEvent::PeekTitle { title } => self.set_peek_title(&title),
             UserEvent::PopupCmd { window, cmd } => self.on_popup_cmd(window, &cmd),
             UserEvent::PopupClose { window } => {
@@ -90,6 +99,16 @@ impl Browser {
             UserEvent::ImportDone(result) => self.finish_arc_import(*result),
             UserEvent::ExtResult { ok, msg, dir, id } => {
                 self.toast(&msg);
+                // A Web Store page's "Add to poof" button shows the result (see js/store-button.js).
+                let script = format!(
+                    "window.__poofExtDone&&window.__poofExtDone({ok},{})",
+                    serde_json::to_string(&msg).unwrap_or_else(|_| "\"\"".into()),
+                );
+                for t in &self.tabs {
+                    if let Some(wv) = &t.webview {
+                        let _ = wv.evaluate_script(&script);
+                    }
+                }
                 if ok {
                     if let Some(id) = id {
                         if !self.p.preinstalled.contains(&id) {
@@ -112,7 +131,9 @@ impl Browser {
                                 .find(|t| &t.profile_id == pid && t.webview.is_some())
                                 .and_then(|t| t.webview.as_ref())
                             {
-                                extensions::add(wv, &dir);
+                                if !self.ext_disabled(&dir) {
+                                    extensions::add(wv, &dir);
+                                }
                             }
                         }
                         self.ext_done.retain(|p| loaded.contains(p));

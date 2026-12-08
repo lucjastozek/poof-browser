@@ -76,26 +76,6 @@ body.collapsed:not(.peek) #side #toast {
 .bar .grow {
   flex: 1;
 }
-#addExt {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  margin-top: -11px;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
-  transition: transform var(--t-fast) var(--ease);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 12px;
-  font-weight: 500;
-}
-#addExt:active {
-  transform: scale(0.95);
-}
-#addExt[hidden] {
-  display: none;
-}
 #favs {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,335 @@
+/* ---------- extensions manager (views/extensions-view.js) and the toolbar pins (views/extensions.js) ----------
+   Floats over the page like the command palette: dimmed picture of the page behind it, or the empty stage. */
+
+.ext-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(32px, 8vh, 96px) 16px 24px;
+}
+#stage.has-backdrop .ext-wrap {
+  background: var(--scrim);
+}
+.ext-panel {
+  width: min(680px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  animation: pal-in var(--t-base) var(--ease-out);
+}
+
+.ext-head-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 12px 10px 20px;
+}
+.ext-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.ext-title {
+  margin: 0;
+  color: var(--ink);
+  font: 600 18px/1.2 var(--f-display);
+}
+.ext-count {
+  color: var(--ink-3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* The restart line: a change to on or off applies at the next start. */
+.ext-notice {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 16px 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ext-notice[hidden] {
+  display: none;
+}
+
+/* The list. */
+.ext-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+.ext-card {
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    background var(--t-base),
+    box-shadow var(--t-base);
+}
+.ext-card.open {
+  background: var(--raised);
+  box-shadow:
+    inset 0 0 0 1px var(--line-2),
+    var(--shadow-sm);
+}
+.ext-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  color: var(--ink);
+  text-align: left;
+}
+.ext-head:hover {
+  background: var(--hover);
+}
+.ext-head:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.ext-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.ext-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.ext-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ext-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ext-sub {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.ext-chevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--t-base) var(--ease-out);
+}
+.ext-card.open .ext-chevron {
+  transform: rotate(90deg);
+}
+.ext-card.off .ext-icon,
+.ext-card.off .ext-name {
+  opacity: 0.6;
+}
+
+.ext-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 14px 14px 58px;
+}
+.ext-body[hidden] {
+  display: none;
+}
+.ext-desc {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ext-body .switch {
+  padding: 6px 0;
+  background: none;
+  border: 0;
+}
+.ext-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ext-perms > b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ext-perm-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ext-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ext-foot .grow {
+  flex: 1;
+}
+.ext-confirm {
+  flex: 1;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+/* Nothing installed yet. */
+.ext-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: center;
+}
+.ext-empty > b {
+  color: var(--ink);
+  font-size: 15px;
+}
+.ext-empty > p {
+  margin: 0;
+  max-width: 40ch;
+}
+
+.ext-foot-note {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 16px 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.ext-note-text {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ext-store {
+  flex: none;
+}
+
+/* The toolbar: the pinned, turned-on extensions, after the puzzle button. */
+.pinned-exts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pinned-exts:empty {
+  display: none;
+}
+.pinned-ext {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-md);
+  transition: background var(--t-fast);
+}
+.pinned-ext:hover {
+  background: var(--hover);
+}
+.pinned-ext:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.pinned-ext .ext-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: none;
+  background: none;
+}
+.pinned-ext .ext-icon img {
+  width: 16px;
+  height: 16px;
+}
+
+.ext-letter {
+  color: var(--ink-2);
+  font: 600 14px/1 var(--f-display);
+}
+.pinned-ext .ext-letter {
+  font-size: 11px;
+}
+
+/* The right-click menu on a pinned icon: the browser's own menu, in the poof look. */
+.ext-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  animation: pal-in var(--t-fast) var(--ease-out);
+}
+.ext-menu-item {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+.ext-menu-item:hover,
+.ext-menu-item:focus-visible {
+  background: var(--hover);
+  outline: none;
+}
+.ext-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}

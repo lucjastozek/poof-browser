@@ -132,6 +132,7 @@ impl Browser {
                 return;
             }
             PageMsg::Focus => self.on_page_focus(tab),
+            PageMsg::StoreInstall => self.on_store_install(tab),
         }
         // The sidebar is a separate WebView and only sees tab changes through pushed state.
         // (Identical states are dropped inside push_state.)

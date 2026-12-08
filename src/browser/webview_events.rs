@@ -27,6 +27,41 @@ pub(super) fn attach_native_handlers(
 }
 
 /// Replaces WebView2's network error document without changing the failed URL in the tab.
+/// Watches a popup's page. When it loads, the popup is shown; when it fails, the browser is told (the error
+/// page is not shown in a popup, and a failed popup is opened again, then closed with a message). A navigation
+/// the popup cancels itself is neither.
+#[cfg(windows)]
+pub(super) fn watch_popup_failure(wv: &WebView, proxy: &EventLoopProxy<UserEvent>) {
+    use webview2_com::{Microsoft::Web::WebView2::Win32::*, NavigationCompletedEventHandler};
+    use windows::core::BOOL;
+    let proxy = proxy.clone();
+    unsafe {
+        let Ok(core) = wv.controller().CoreWebView2() else {
+            return;
+        };
+        let handler = NavigationCompletedEventHandler::create(Box::new(move |_sender, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut succeeded = BOOL::default();
+            if args.IsSuccess(&mut succeeded).is_err() {
+                return Ok(());
+            }
+            if succeeded.as_bool() {
+                let _ = proxy.send_event(UserEvent::ExtPopupReady);
+                return Ok(());
+            }
+            let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+            if args.WebErrorStatus(&mut status).is_ok()
+                && status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED
+            {
+                let _ = proxy.send_event(UserEvent::ExtPopupFailed);
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        let _ = core.add_NavigationCompleted(&handler, &mut token);
+    }
+}
+
 #[cfg(windows)]
 fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -126,8 +161,9 @@ fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
                                 log::warn!("reading WebView2 HTTP status is unsupported: {error}");
                             }
                         }
-                        let http_error = (400..600).contains(&http_status);
-                        if succeeded.as_bool() && !http_error {
+                        // A site's own answer (a 404, or a refusal) is shown as the site sent it. The error page is
+                        // only for navigations that got no answer at all.
+                        if succeeded.as_bool() || http_status != 0 {
                             return Ok(());
                         }
 

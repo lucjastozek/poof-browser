@@ -48,7 +48,8 @@ with sync_playwright() as p:
     check(pg.locator(".tour").count() == 1, "tour opens on first run")
     # Logos are optional: put one in for Arc and one for Google (as the generator would), leave the rest.
     LOGO = "data:image/svg+xml;base64," + base64.b64encode(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#4285f4"/></svg>').decode()
-    pg.evaluate("(v) => { BRAND_LOGOS.arc = v; BRAND_LOGOS.google = v; }", LOGO)
+    # The test decides which logos exist: the shipped bundle may have all of them.
+    pg.evaluate("(v) => { for (const k of Object.keys(BRAND_LOGOS)) delete BRAND_LOGOS[k]; BRAND_LOGOS.arc = v; BRAND_LOGOS.google = v; }", LOGO)
     check(title(pg) == "Hi, welcome to poof.", "step 1 title")
     check(pg.locator("#nt-res, .nt").count() == 0, "start page is not drawn behind the tour")
     check(pg.locator(".tour-back").is_hidden(), "no Back on the first step")

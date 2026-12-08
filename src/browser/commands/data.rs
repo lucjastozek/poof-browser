@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// How many extensions the toolbar can hold.
+const PINNED_EXTS_MAX: usize = 8;
+
 impl Browser {
     /// Runs the commands of this group; any other command is handed back.
     pub(super) fn run_data(&mut self, cmd: Cmd) -> Result<Option<Cmd>> {
@@ -50,11 +53,37 @@ impl Browser {
             },
             Cmd::RemoveExt { dir } => match store::remove(&self.root, &dir) {
                 Ok(()) => {
+                    self.p.pinned_exts.retain(|d| d != &dir);
+                    self.p.disabled_exts.retain(|d| d != &dir);
+                    self.save();
                     self.toast("Removed. Restart the browser to finish unloading it.");
                     self.push_exts();
                 }
                 Err(e) => self.toast(&format!("Couldn’t remove: {e}")),
             },
+            Cmd::ExtPopup { url, right } => self.open_ext_popup(&url, right),
+            Cmd::ExtPopupClose => self.close_ext_popup(),
+            Cmd::PinExt { dir, on } => {
+                self.p.pinned_exts.retain(|d| d != &dir);
+                if on && self.p.pinned_exts.len() < PINNED_EXTS_MAX {
+                    self.p.pinned_exts.push(dir);
+                }
+                self.save();
+                self.push_exts();
+            }
+            Cmd::SetExtEnabled { dir, on } => {
+                self.p.disabled_exts.retain(|d| d != &dir);
+                if !on {
+                    self.p.disabled_exts.push(dir);
+                }
+                self.save();
+                self.toast(if on {
+                    "Turns on after a restart."
+                } else {
+                    "Turns off after a restart."
+                });
+                self.push_exts();
+            }
             other => return Ok(Some(other)),
         }
         Ok(None)

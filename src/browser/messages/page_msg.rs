@@ -49,6 +49,9 @@ pub(in crate::browser) enum PageMsg {
     Peek {
         u: String,
     },
+    /// The "Add to poof" button of a Web Store page was clicked. The extension is the one of the
+    /// tab's own address, never one the message names.
+    StoreInstall,
     /// A click on the dimmed page behind the peek overlay.
     PeekClose,
     /// The page started / stopped live capture or a call (see `js/live.js`).

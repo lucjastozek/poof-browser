@@ -330,6 +330,24 @@ pub(super) enum Cmd {
     RemoveExt {
         dir: String,
     },
+    /// Opens an extension's popup (a `chrome-extension://` page) under its toolbar button. `right` is the
+    /// button's right edge in CSS pixels.
+    ExtPopup {
+        url: String,
+        right: f64,
+    },
+    /// Closes the extension popup, if one is open.
+    ExtPopupClose,
+    /// Pins or unpins an extension on the toolbar.
+    PinExt {
+        dir: String,
+        on: bool,
+    },
+    /// Turns an extension on or off. Applies after the next start.
+    SetExtEnabled {
+        dir: String,
+        on: bool,
+    },
     Back,
     Forward,
     Reload,

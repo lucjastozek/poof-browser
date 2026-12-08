@@ -119,6 +119,8 @@ impl Browser {
 
     /// The page took keyboard focus: if it is a split pane, make it the active one.
     pub(super) fn on_page_focus(&mut self, tab: &str) {
+        // A click on the page closes an open extension popup.
+        self.close_ext_popup();
         if self.split_has(tab) && self.visible.as_deref() != Some(tab) {
             let id = tab.to_string();
             if let Err(e) = self.focus_split_pane(&id) {

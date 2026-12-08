@@ -2,6 +2,7 @@ function build(name) {
   const v = $("stage");
   if (name === "palette") buildPalette(v);
   else if (name === "blank") buildBlank(v);
+  else if (name === "extmenu") buildExtMenuView(v);
   else if (name === "ext") buildExt(v);
   else if (name === "settings") buildSettings(v);
   else if (name.startsWith("space")) buildSpace(v, name.split(":")[1]);

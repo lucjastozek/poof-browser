@@ -117,7 +117,6 @@ impl Browser {
             "switching": self.switching_space.get(),
             "url": url,
             "suggestions": sugg,
-            "store_ext": self.store_ext(),
             "theme": self.p.theme,
             "auto_pip": self.p.auto_pip,
             "search_engine": self.p.search_engine,

@@ -93,7 +93,6 @@ window.__setState = (s) => {
     pane.classList.add(idx > prevIdx ? "l" : "r");
   }
   prevIdx = idx;
-  $("addExt").hidden = !s.store_ext;
   syncUrl();
   ensureSpaceIcons(s);
   if (sw) swipeOnState();
@@ -103,4 +102,3 @@ window.__setState = (s) => {
   if (window.__tourSync)
     window.__tourSync(); /* the spotlight follows the sidebar's layout */
 };
-$("addExt").onclick = () => send({ cmd: "install_ext", input: S.store_ext });

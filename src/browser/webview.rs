@@ -37,6 +37,8 @@ impl Browser {
             .with_url(&url)
             // First, so every page script can post through `__poofPost` (see ipc-guard.js).
             .with_initialization_script_for_main_only(include_str!("js/ipc-guard.js"), false)
+            // Web Store detail pages: their "Add to Chrome" button installs into poof (needs ipc-guard).
+            .with_initialization_script_for_main_only(include_str!("js/store-button.js"), false)
             .with_initialization_script_for_main_only(INIT_JS, false)
             .with_initialization_script_for_main_only(boost_js, false)
             .with_initialization_script_for_main_only(MEDIA_JS, false)
@@ -95,7 +97,7 @@ impl Browser {
         }
 
         if self.ext_done.insert(profile_id) {
-            extensions::load_all(&wv, &self.root.join("extensions"));
+            extensions::load_all(&wv, &self.root.join("extensions"), &self.p.disabled_exts);
         }
         self.tabs[idx].webview = Some(wv);
         self.override_applied.remove(&id);
