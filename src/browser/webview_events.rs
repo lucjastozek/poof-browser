@@ -14,7 +14,7 @@ pub(super) fn attach_native_handlers(
 ) {
     register_browser_shortcuts(wv, proxy.clone(), tab.to_string());
     watch_source_changes(wv, proxy, tab);
-    watch_navigation_errors(wv, initial_url);
+    watch_navigation_errors(wv, tab, initial_url);
     watch_favicons(wv, proxy, tab);
     watch_fullscreen(wv, proxy, tab);
     watch_focus(wv, proxy, tab);
@@ -63,7 +63,7 @@ pub(super) fn watch_popup_failure(wv: &WebView, proxy: &EventLoopProxy<UserEvent
 }
 
 #[cfg(windows)]
-fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
+fn watch_navigation_errors(wv: &WebView, tab: &str, initial_url: &str) {
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
     use webview2_com::{
@@ -121,6 +121,7 @@ fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
 
                 let completed_navigation = Arc::clone(&latest_navigation);
                 let completed_url = Arc::clone(&latest_url);
+                let completed_tab = tab.to_string();
                 let completed =
                     NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
                         let (Some(sender), Some(args)) = (sender, args) else {
@@ -173,6 +174,17 @@ fn watch_navigation_errors(wv: &WebView, initial_url: &str) {
                             return Ok(());
                         }
                         if status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
+                            return Ok(());
+                        }
+                        // A link to a file: WebView2 turns the navigation into a download and reports the page as an
+                        // aborted connection. The download is the result, so no error page is shown for it.
+                        if status.0 == super::quiet_failures::WEB_ERROR_CONNECTION_ABORTED
+                            && super::quiet_failures::is_file_address(&address)
+                        {
+                            return Ok(());
+                        }
+                        // A link to a file: the navigation became a download, and the download is the result.
+                        if super::quiet_failures::take_failure(&completed_tab, &address) {
                             return Ok(());
                         }
 

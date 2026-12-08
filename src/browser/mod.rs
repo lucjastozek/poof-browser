@@ -92,6 +92,7 @@ mod platform;
 mod popup;
 mod popup_watch;
 mod profile_cleanup;
+mod quiet_failures;
 mod sanitize;
 mod scripts;
 pub mod search;

@@ -59,11 +59,15 @@ mod windows_impl {
             };
             let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
                 let Some(args) = args else { return Ok(()) };
-                // A download ends the page's load in its tab: nothing will finish loading there.
+                // A download ends the page's load in its tab: nothing will finish loading there. The navigation that
+                // became the download fails as a page, which is expected, not an error (see quiet_failures).
                 let _ = proxy.send_event(UserEvent::PageLoading {
                     tab: tab.clone(),
                     loading: false,
                 });
+                if let Some(address) = download_address(&args) {
+                    super::quiet_failures::expect_failure(&tab, Some(address.as_str()));
+                }
                 // Chrome Web Store packages are installed by poof (see js/store-button.js).
                 if cancel_store_package(&args) {
                     let _ = proxy.send_event(UserEvent::ExtResult {
@@ -106,6 +110,12 @@ mod windows_impl {
             log::warn!("download control failed: {error}");
         }
         result.is_ok()
+    }
+
+    /// The address a download comes from, as WebView2 reports it.
+    unsafe fn download_address(args: &ICoreWebView2DownloadStartingEventArgs) -> Option<String> {
+        let op = args.DownloadOperation().ok()?;
+        read_string(|out| op.Uri(out)).ok()
     }
 
     /// Cancels the download when it is a Chrome Web Store package (.crx); true when it did.

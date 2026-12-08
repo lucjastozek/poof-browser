@@ -100,11 +100,15 @@ impl Browser {
             entry.total = entry.received;
         }
         let name = clip(&entry.name, 60);
+        let tab = entry.tab.clone();
         if was != status {
             match status {
                 DownloadStatus::Completed => self.toast(&format!("Downloaded {name}")),
                 DownloadStatus::Failed => self.toast(&format!("Download failed: {name}")),
                 _ => {}
+            }
+            if matches!(status, DownloadStatus::Completed | DownloadStatus::Failed) {
+                self.close_file_tab(&tab);
             }
         }
         if !status.is_live() {
@@ -112,6 +116,22 @@ impl Browser {
         }
         self.persist_downloads();
         self.push_downloads();
+    }
+
+    /// A tab that only opened a file link shows nothing but the download, so it closes when that download is over.
+    /// It is closed only while it still shows the file: a tab that has moved on to another page is left alone.
+    /// (It closes after the download, not before: closing the tab could cut the download off.)
+    fn close_file_tab(&mut self, tab: &str) {
+        let only_a_file = self
+            .tabs
+            .iter()
+            .find(|t| t.id == tab)
+            .is_some_and(|t| super::quiet_failures::is_file_address(&t.url));
+        if only_a_file {
+            if let Err(error) = self.close_tab(tab) {
+                log::warn!("closing the tab of a finished download failed: {error:#}");
+            }
+        }
     }
 
     /// Keeps the list bounded: the oldest finished downloads go first.
