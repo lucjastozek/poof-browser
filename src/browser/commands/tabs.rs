@@ -43,7 +43,12 @@ impl Browser {
                 } else {
                     self.new_tab(&url)?;
                 }
+                // Feedforward: the tab shows that it is loading now, before WebView2 reports the start.
+                if let Some(id) = self.visible.clone() {
+                    self.set_tab_loading(&id, true);
+                }
             }
+            Cmd::StopLoading => self.stop_loading(),
             Cmd::SelectTab { id } => self.activate(&id)?,
             Cmd::CloseTab { id } => self.close_tab_undoable(&id)?,
             Cmd::UnloadTab { id } => self.unload_tab(&id)?,

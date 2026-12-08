@@ -16,6 +16,7 @@ pub struct Tab {
     pub keep_awake: bool,             // never put to sleep automatically
     pub favicon: Option<String>,
     pub webview: Option<WebView>, // None = not loaded yet (lazy) or put to sleep
+    pub loading: bool,            // a page is loading in it (from WebView2's load events)
     pub last_active: SystemTime,
 }
 
@@ -85,6 +86,7 @@ impl Tab {
             keep_awake: self.keep_awake,
             favicon: self.favicon.clone(),
             webview: None,
+            loading: false,
             last_active: self.last_active,
         }
     }
@@ -105,6 +107,7 @@ impl Tab {
             keep_awake: saved.keep_awake,
             favicon: saved.favicon.clone(),
             webview: None,
+            loading: false,
             last_active: SystemTime::now(),
         }
     }

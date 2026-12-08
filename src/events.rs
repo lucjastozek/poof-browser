@@ -132,6 +132,12 @@ pub enum UserEvent {
         attempt: u8,
         epoch: u64,
     },
+    /// A tab's page started (`loading`) or finished loading (WebView2's load events, or a navigation that was
+    /// refused or became a download).
+    PageLoading {
+        tab: String,
+        loading: bool,
+    },
     /// The popup's page reports its size (window pixels): the bubble takes it.
     ExtPopupSize {
         w: f64,

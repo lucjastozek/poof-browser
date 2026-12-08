@@ -92,6 +92,7 @@ impl Browser {
             keep_awake: false,
             favicon: None,
             webview: None,
+            loading: false,
             last_active: SystemTime::now(),
         });
         self.activate(&id)
@@ -310,6 +311,7 @@ impl Browser {
             keep_awake: false,
             favicon: None,
             webview: None,
+            loading: false,
             last_active: SystemTime::now(),
         };
         let pos = match opener {

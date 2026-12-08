@@ -215,6 +215,16 @@ const pageActionButtons = {
 $("pageToolbar").append(...Object.values(pageActionButtons));
 window.__syncPageControls = (s) => {
   const active = !!s.active;
+  // While the page loads, the reload button stops the load.
+  const stopping = active && !!s.loading;
+  const reload = pageNavButtons.reload;
+  reload.title = stopping ? "Stop" : "Reload";
+  reload.setAttribute("aria-label", reload.title);
+  reload.replaceChildren(ic(stopping ? "stop" : "refresh-1"));
+  reload.onclick = (e) => {
+    e.stopPropagation();
+    send(stopping ? { cmd: "stop_loading" } : { cmd: "reload" });
+  };
   let pdf = false;
   try {
     const url = new URL(s.url || "");

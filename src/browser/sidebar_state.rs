@@ -32,6 +32,7 @@ impl Browser {
                 "id": t.id, "title": t.display_title(), "url": t.url,
                 "favicon": t.favicon, "loaded": t.webview.is_some(), "folder_id": t.folder_id,
                 "awake": t.keep_awake,
+                "loading": t.loading && t.webview.is_some(),
                 "dev": is_dev_url(&t.url),
                 "errors": self.tab_errors.get(&t.id).copied().unwrap_or(0)
             })
@@ -166,6 +167,12 @@ impl Browser {
             fields.extend(view);
             // Kept out of the big `json!` above, which is at the macro recursion limit.
             fields.insert("ui_scale".into(), json!(self.p.ui_scale));
+            let loading = self
+                .visible
+                .as_ref()
+                .and_then(|id| self.tabs.iter().find(|t| &t.id == id))
+                .is_some_and(|t| t.loading);
+            fields.insert("loading".into(), json!(loading));
             fields.insert("high_contrast".into(), json!(self.p.high_contrast));
             fields.insert("reading".into(), json!(self.p.reading));
             fields.insert("site_zoom".into(), json!(self.p.site_zoom));

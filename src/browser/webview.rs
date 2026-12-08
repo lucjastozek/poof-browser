@@ -26,6 +26,7 @@ impl Browser {
         let (p1, p2, p3) = (self.proxy.clone(), self.proxy.clone(), self.proxy.clone());
         let (id1, id2) = (id.clone(), id.clone());
         let (nav_proxy, nav_tab) = (self.proxy.clone(), id.clone());
+        let (load_proxy, load_tab) = (self.proxy.clone(), id.clone());
 
         let builder = WebViewBuilder::new_with_web_context(ctx)
             .with_bounds(bounds)
@@ -52,8 +53,23 @@ impl Browser {
             .with_initialization_script_for_main_only(SWIPE_NAV_JS, false)
             .with_initialization_script_for_main_only(FULLSCREEN_JS, false)
             .with_initialization_script_for_main_only(PASSWORDS_JS, true)
+            // WebView2's load events: a page that starts loading, and one that finishes.
+            .with_on_page_load_handler(move |event, _address| {
+                let _ = load_proxy.send_event(UserEvent::PageLoading {
+                    tab: load_tab.clone(),
+                    loading: matches!(event, wry::PageLoadEvent::Started),
+                });
+            })
             .with_navigation_handler(move |address| {
-                pdf_viewer::allow_navigation(&address, &nav_tab, &nav_proxy)
+                let allowed = pdf_viewer::allow_navigation(&address, &nav_tab, &nav_proxy);
+                if !allowed {
+                    // A refused navigation never loads: nothing is loading in the tab after it.
+                    let _ = nav_proxy.send_event(UserEvent::PageLoading {
+                        tab: nav_tab.clone(),
+                        loading: false,
+                    });
+                }
+                allowed
             })
             .with_ipc_handler(move |req| {
                 let _ = p1.send_event(UserEvent::Page {

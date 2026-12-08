@@ -13,6 +13,7 @@ impl Browser {
             UserEvent::PeekCmd { cmd } => self.on_peek_cmd(&cmd),
             UserEvent::ExtPopupFailed => self.on_ext_popup_failed(),
             UserEvent::ExtPopupReady => self.on_ext_popup_ready(),
+            UserEvent::PageLoading { tab, loading } => self.set_tab_loading(&tab, loading),
             UserEvent::ExtPopupRetry {
                 url,
                 anchor_right,

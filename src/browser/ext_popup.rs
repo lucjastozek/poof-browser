@@ -160,6 +160,8 @@ impl Browser {
         if let Some(popup) = &self.ext_popup {
             if popup.view.set_visible(true).is_ok() {
                 let _ = popup.view.focus();
+                // The sidebar's pinned icon stops showing that the popup is on its way.
+                self.call_sidebar("__extPopupReady", &Value::Null);
             }
         }
     }

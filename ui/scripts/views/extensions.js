@@ -186,16 +186,26 @@ send({ cmd: "list_ext" });
 /* The popup of a pinned icon: a bubble under the toolbar. The icon toggles it; a click on the page or the
    sidebar, or Escape, closes it. An extension with no popup shows its details instead. */
 let extPopupDir = null; // the extension whose popup is open, or null
+let extPopupButton = null; // its pinned icon, while the popup is on its way (it shows busy until then)
+function clearPopupBusy() {
+  if (extPopupButton) extPopupButton.classList.remove("busy");
+  extPopupButton = null;
+}
 function togglePinnedPopup(x, button) {
   if (extPopupDir === x.dir) return closeExtPopup();
   if (!x.popup_url) return openExtensions(x.dir);
   const r = button.getBoundingClientRect();
   extPopupDir = x.dir;
+  // Feedforward: the icon is busy from the click until the popup is shown.
+  clearPopupBusy();
+  extPopupButton = button;
+  button.classList.add("busy");
   send({ cmd: "ext_popup", url: x.popup_url, right: r.right });
 }
 function closeExtPopup() {
   if (!extPopupDir) return;
   extPopupDir = null;
+  clearPopupBusy();
   send({ cmd: "ext_popup_close" });
 }
 // A press anywhere in the sidebar closes the popup, except on a pinned icon (its own click toggles it).
@@ -213,4 +223,7 @@ document.addEventListener("keydown", (e) => {
 // The browser closes the popup itself on a click in the page, or when a view opens over the page.
 window.__extPopupClosed = () => {
   extPopupDir = null;
+  clearPopupBusy();
 };
+// The popup is shown: the icon is no longer busy (it stays the open popup's icon until closed).
+window.__extPopupReady = () => clearPopupBusy();

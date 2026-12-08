@@ -59,6 +59,11 @@ mod windows_impl {
             };
             let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
                 let Some(args) = args else { return Ok(()) };
+                // A download ends the page's load in its tab: nothing will finish loading there.
+                let _ = proxy.send_event(UserEvent::PageLoading {
+                    tab: tab.clone(),
+                    loading: false,
+                });
                 // Chrome Web Store packages are installed by poof (see js/store-button.js).
                 if cancel_store_package(&args) {
                     let _ = proxy.send_event(UserEvent::ExtResult {

@@ -330,6 +330,8 @@ pub(super) enum Cmd {
     RemoveExt {
         dir: String,
     },
+    /// Stops the page that is loading in the visible tab.
+    StopLoading,
     /// Opens an extension's popup (a `chrome-extension://` page) under its toolbar button. `right` is the
     /// button's right edge in CSS pixels.
     ExtPopup {

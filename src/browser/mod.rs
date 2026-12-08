@@ -82,6 +82,7 @@ mod maintenance;
 mod messages;
 mod mini;
 mod page_background;
+mod page_load;
 mod page_messages;
 mod page_shortcuts;
 mod passwords;
