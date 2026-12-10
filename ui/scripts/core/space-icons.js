@@ -4,6 +4,7 @@
    Anything unknown falls back to "house". */
 const spaceIconName = (n) => {
   if (typeof n !== "string") return "house";
+  if (n.startsWith("emoji:")) return n;
   const k = n
     .toLowerCase()
     .replace(/_line$/, "")
@@ -62,6 +63,7 @@ function ensureSpaceIcons(s) {
   const lacking = (sp) =>
     typeof sp.icon === "string" &&
     !sp.icon.startsWith("svg:") &&
+    !sp.icon.startsWith("emoji:") &&
     sp.icon !== "house" &&
     !unknownIcons.has(sp.icon) &&
     spaceIconName(sp.icon) === "house";

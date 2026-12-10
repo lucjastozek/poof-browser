@@ -30,6 +30,9 @@ impl Browser {
     /// Mini player close button: pauses the tab's media and takes its row away. The row comes back
     /// only when that tab's media starts playing again.
     pub(super) fn media_close(&mut self, id: &str) {
+        if self.pip_card.as_deref() == Some(id) {
+            self.end_pip();
+        }
         if self.media.remove(id).is_some() {
             self.push_state();
         }

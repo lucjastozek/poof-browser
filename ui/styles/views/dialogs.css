@@ -81,6 +81,15 @@
   flex: none;
   transition: background var(--t-base);
 }
+.emoji-space-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 1;
+  font-family:
+    "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+}
 .icons {
   display: grid;
   grid-template-columns: repeat(8, 1fr);

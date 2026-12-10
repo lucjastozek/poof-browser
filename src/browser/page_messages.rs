@@ -115,6 +115,70 @@ impl Browser {
             } => {
                 self.on_page_media(tab, on, playing, title, artist);
             }
+            PageMsg::PipOpen => {
+                if self.pip_card.as_deref() == Some(tab) {
+                    if let Err(error) = self.activate(tab) {
+                        log::warn!("could not return from picture in picture: {error:#}");
+                    }
+                }
+            }
+            PageMsg::PipClose => {
+                if self.pip_card.as_deref() == Some(tab) {
+                    self.media_close(tab);
+                }
+            }
+            PageMsg::PipRequest => self.pip_request(tab),
+            PageMsg::PipInfo {
+                width,
+                height,
+                hidden,
+                video,
+                paused,
+            } => {
+                log::info!(
+                    "picture in picture: tab {tab} shows its video ({video}, paused: {paused}) in a {width:.0}x{height:.0} card; {hidden} page parts hidden; card frame {:?}",
+                    self.pip_frame.get()
+                );
+            }
+            PageMsg::PipCheck {
+                presented,
+                dropped,
+                playing,
+                visibility,
+                ready,
+                width,
+                height,
+            } => {
+                log::info!(
+                    "picture in picture: tab {tab} after 1.5 s: {presented} new frames, {dropped} dropped, playing: {playing}, page {visibility}, ready state {ready}, card {width:.0}x{height:.0}"
+                );
+                if playing && presented == 0 && self.pip_card.as_deref() == Some(tab) {
+                    log::warn!("picture in picture: the card shows no frames; showing it again");
+                    if let Some(wv) = self.pip_webview() {
+                        let _ = wv.set_visible(false);
+                        let _ = wv.set_visible(true);
+                    }
+                    self.relayout();
+                }
+            }
+            PageMsg::PipError { message } => {
+                log::warn!("picture in picture: the page script failed on tab {tab}: {message}");
+                self.pip_failed(tab);
+            }
+            PageMsg::PipNone { reason, videos } => {
+                log::info!("picture in picture: no card for tab {tab}: {reason} ({videos} video elements on the page)");
+                self.pip_failed(tab);
+            }
+            PageMsg::PipDrag => {
+                if self.pip_card.as_deref() == Some(tab) {
+                    self.pip_drag();
+                }
+            }
+            PageMsg::PipResize { edge } => {
+                if self.pip_card.as_deref() == Some(tab) {
+                    self.pip_resize(&edge);
+                }
+            }
             PageMsg::PeekClose => {
                 if self.visible.as_deref() == Some(tab) {
                     self.close_peek();

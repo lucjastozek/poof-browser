@@ -54,6 +54,46 @@ pub(in crate::browser) enum PageMsg {
     StoreInstall,
     /// A click on the dimmed page behind the peek overlay.
     PeekClose,
+    /// The picture-in-picture card's "Open tab" button.
+    PipOpen,
+    /// The picture-in-picture card's close button: stops the video and takes the card away.
+    PipClose,
+    /// The card is dragged from its picture: its window moves with the pointer.
+    PipDrag,
+    /// The page asked for picture-in-picture (its own button, its code, or a window that opened on its
+    /// own). The browser shows the video as its card instead.
+    PipRequest,
+    /// The card's script is up: what the page showed, for the log.
+    PipInfo {
+        width: f64,
+        height: f64,
+        hidden: u32,
+        video: String,
+        paused: bool,
+    },
+    /// The card's video, 1.5 s after the card came up: frames presented since then, and its state.
+    PipCheck {
+        presented: u32,
+        dropped: u32,
+        playing: bool,
+        visibility: String,
+        ready: u32,
+        width: f64,
+        height: f64,
+    },
+    /// The card's script stopped with an error; the page was put back.
+    PipError {
+        message: String,
+    },
+    /// No card: nothing that qualifies was playing.
+    PipNone {
+        reason: String,
+        videos: u32,
+    },
+    /// The card is resized from this edge: "east", "south" or "southeast".
+    PipResize {
+        edge: String,
+    },
     /// The page started / stopped live capture or a call (see `js/live.js`).
     Live {
         on: bool,

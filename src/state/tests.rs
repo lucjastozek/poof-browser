@@ -249,3 +249,14 @@ fn an_old_state_file_skips_the_welcome_tour_but_a_new_profile_shows_it() {
 fn a_new_profile_searches_with_ecosia() {
     assert_eq!(Persisted::default().search_engine, "ecosia");
 }
+
+#[test]
+fn emoji_icons_are_text_only() {
+    use super::valid_icon;
+    assert!(valid_icon("emoji:🏠"));
+    assert!(valid_icon("emoji:🏳️‍🌈"));
+    assert!(!valid_icon("emoji:"));
+    assert!(!valid_icon("emoji:<img src=x>"));
+    assert!(!valid_icon("emoji:ab"));
+    assert!(!valid_icon(&format!("emoji:{}", "🏠".repeat(20))));
+}

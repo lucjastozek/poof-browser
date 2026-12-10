@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 /// Everything that can wake the event loop from a webview callback thread.
 pub enum UserEvent {
+    /// The picture-in-picture card's own window is to be made (on the event loop).
+    PipWindow,
     /// Raw JSON command from the (trusted) sidebar UI.
     Ui(String),
     /// Raw JSON from a content page. UNTRUSTED: validated in browser/page_messages.rs.

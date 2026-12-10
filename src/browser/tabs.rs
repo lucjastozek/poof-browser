@@ -181,24 +181,24 @@ impl Browser {
         let Some(id) = self.visible.take() else {
             return;
         };
-        // Only wake the page for auto-PIP when the user actually started a video on it.
-        let try_pip = self.p.auto_pip && self.vid_tabs.contains(&id);
+        // A user-started video that is playing when its tab is left stays on screen as a card.
+        let card = self.p.auto_pip && self.media_playing(&id);
         let mut trimmed = false;
         if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
             // The idle clock (for sleeping the tab) starts when the user leaves it.
             t.last_active = SystemTime::now();
             if let Some(wv) = t.webview.as_ref() {
-                if try_pip {
-                    pip::on_leave(wv);
-                }
-                let _ = wv.set_visible(false);
-                // A page that may be about to pop out a video keeps its memory budget until
-                // the next maintenance pass (`trim_hidden_tabs`) knows whether PIP started.
-                if !try_pip && !is_playing_audio(wv) {
-                    set_memory_level(wv, true);
-                    trimmed = true;
+                if !card {
+                    let _ = wv.set_visible(false);
+                    if !is_playing_audio(wv) {
+                        set_memory_level(wv, true);
+                        trimmed = true;
+                    }
                 }
             }
+        }
+        if card {
+            self.start_pip(&id);
         }
         if trimmed {
             self.low_mem.insert(id);
@@ -212,6 +212,9 @@ impl Browser {
         let Some(idx) = self.tabs.iter().position(|t| t.id == id) else {
             return Ok(());
         };
+        if self.pip_card.as_deref() == Some(id) {
+            self.end_pip();
+        }
         self.tabs[idx].last_active = SystemTime::now();
         self.mru.retain(|x| x != id);
         self.mru.insert(0, id.to_string());
@@ -257,9 +260,6 @@ impl Browser {
         self.sync_scrollbar();
         if let Some(wv) = &self.tabs[idx].webview {
             wv.focus()?;
-            if self.p.auto_pip && self.vid_tabs.contains(id) {
-                pip::on_enter(wv);
-            }
         }
         if self.p.restore_tabs {
             self.save();

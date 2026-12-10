@@ -1,82 +1,3 @@
-/* Shown first in the icon picker, and embedded so they are there before the pack unpacks. */
-const FEATURED_ICONS = [
-  "house",
-  "home-1",
-  "home-2",
-  "home-3",
-  "home-4",
-  "home-5",
-  "home-6",
-  "home-7",
-  "building-1",
-  "building-2",
-  "store",
-  "briefcase",
-  "book-2",
-  "calendar-1",
-  "camera",
-  "video",
-  "film",
-  "music",
-  "headphone",
-  "game-1",
-  "palette",
-  "brush",
-  "pen",
-  "pencil",
-  "code",
-  "terminal",
-  "server",
-  "laptop",
-  "computer",
-  "phone",
-  "cloud",
-  "sun",
-  "moon",
-  "star",
-  "heart",
-  "gift",
-  "trophy",
-  "rocket",
-  "flag-1",
-  "compass",
-  "map",
-  "earth",
-  "globe",
-  "flask",
-  "bug",
-  "leaf",
-  "tree",
-  "sparkles",
-  "magic-1",
-  "fire",
-  "mail",
-  "chat-1",
-  "bell",
-  "user-1",
-  "group",
-  "shopping-cart-1",
-  "wallet",
-  "bike",
-  "car",
-  "walk",
-  "shield",
-  "lock",
-  "tool",
-  "settings-3",
-  "layers",
-  "box",
-  "folder",
-  "file",
-  "link",
-  "clock-1",
-  "eye",
-  "bird",
-  "cat",
-  "dog",
-  "fish",
-  "rabbit",
-];
 /* ---------- space editor ---------- */
 function buildSpace(v, mode) {
   const sp = curSpace(),
@@ -103,56 +24,16 @@ function buildSpace(v, mode) {
   const nrow = el("div", "namerow");
   nrow.append(chip, name);
 
-  const grid = el("div", "icons");
-  const iconSearch = el("input", "inp");
-  iconSearch.placeholder = "Search icons";
-  iconSearch.setAttribute("aria-label", "Search icons");
+  // The icon chooser: MingCute icons and emoji, each in thematic sections, searchable by name.
+  const iconChooser = spaceIconChooser(icn, (value) => {
+    icn = value;
+    sync();
+  });
   const upload = el("input");
   upload.type = "file";
   upload.accept = ".svg,image/svg+xml";
   upload.hidden = true;
   const uploadBtn = btn("sm ghost", "Upload SVG", () => upload.click());
-  // Thousands of inline SVG nodes are expensive; show the first batch and let search narrow it.
-  const ICON_GRID_MAX = 300;
-  const paintIcons = () => {
-    const q = iconSearch.value.trim().toLowerCase();
-    const all = [
-      ...new Set([...FEATURED_ICONS, ...Object.keys(ICONS).sort()]),
-    ].filter((n) => ICONS[n] && !n.endsWith("-fill") && n.includes(q));
-    const names = all.slice(0, ICON_GRID_MAX);
-    if (
-      icn &&
-      !icn.startsWith("svg:") &&
-      ICONS[icn] &&
-      !names.includes(icn) &&
-      !q
-    )
-      names.unshift(icn);
-    grid.replaceChildren(
-      ...names.map((n) => {
-        const b = el("button", n === icn ? "on" : "");
-        b.type = "button";
-        b.title = n.replace(/-/g, " ");
-        b.setAttribute("aria-label", n);
-        b.append(sic(n, 18));
-        b.onclick = () => {
-          icn = n;
-          sync();
-        };
-        return b;
-      }),
-      ...(all.length > names.length
-        ? [
-            el(
-              "div",
-              "note",
-              `Showing ${names.length} of ${all.length}. Search to find more.`,
-            ),
-          ]
-        : []),
-    );
-  };
-  iconSearch.addEventListener("input", paintIcons);
   uploadBtn.onclick = () => upload.click();
   upload.addEventListener("change", async () => {
     const f = upload.files && upload.files[0];
@@ -225,9 +106,7 @@ function buildSpace(v, mode) {
     [...sw.children].forEach((b, i) =>
       b.classList.toggle("on", PRESETS[i] === color),
     );
-    [...grid.children].forEach((b) =>
-      b.classList.toggle("on", b.getAttribute("aria-label") === icn),
-    );
+    iconChooser.select(icn);
   }
   PRESETS.forEach((c) => {
     const b = el("button");
@@ -297,10 +176,10 @@ function buildSpace(v, mode) {
   hexRow.append(hex);
 
   const iconTools = el("div", "row2");
-  iconTools.append(iconSearch, uploadBtn);
+  iconTools.append(uploadBtn);
   const body = [
     nrow,
-    field("Icon", iconTools, grid),
+    field("Icon", iconChooser.el, iconTools),
     field("Color", picker, hexRow),
   ];
   let prof, np;
@@ -378,14 +257,14 @@ function buildSpace(v, mode) {
   name.onkeydown = (e) => {
     if (e.key === "Enter") save();
   };
-  paintIcons();
   sync();
-  // The full icon set is fetched from the native side only while this editor is open.
+  // The full icon set is fetched from the native side only while this editor is open. A saved
+  // name that is spelled differently from the embedded one is resolved once the set is in.
   window.__loadSpaceIcons().then(() => {
     if (ov && ov.startsWith("space")) {
       if (!add && !icn.startsWith("svg:") && ICONS[spaceIconName(sp.icon)])
         icn = spaceIconName(sp.icon);
-      paintIcons();
+      iconChooser.select(icn);
       sync();
     }
   });

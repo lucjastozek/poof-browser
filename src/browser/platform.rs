@@ -40,6 +40,51 @@ pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, scale: f64) -> Re
     Ok(())
 }
 
+/// Puts a WebView on top of the other views of the window (the picture-in-picture card).
+#[cfg(windows)]
+pub(super) fn raise_webview(wv: &WebView) {
+    use windows::Win32::{
+        Foundation::HWND,
+        UI::WindowsAndMessaging::{SetWindowPos, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE},
+    };
+    let mut hwnd = HWND::default();
+    unsafe {
+        if wv.controller().ParentWindow(&mut hwnd).is_err() || hwnd.0.is_null() {
+            return;
+        }
+        let _ = SetWindowPos(
+            hwnd,
+            Some(HWND_TOP),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+pub(super) fn raise_webview(_wv: &WebView) {}
+
+/// Moves a tab's page into another window: its host window becomes a child of `parent`, a window
+/// handle as tao reports it (`WindowExtWindows::hwnd`). The page keeps its state, nothing is reloaded.
+#[cfg(windows)]
+pub(super) fn move_host_to(wv: &WebView, parent: isize) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::SetParent;
+    if parent == 0 {
+        return;
+    }
+    let mut host = HWND::default();
+    unsafe {
+        if wv.controller().ParentWindow(&mut host).is_err() || host.0.is_null() {
+            return;
+        }
+        let _ = SetParent(host, Some(HWND(parent as *mut std::ffi::c_void)));
+    }
+}
+
 #[cfg(not(windows))]
 pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, _scale: f64) -> Result<()> {
     wv.set_bounds(bounds)?;

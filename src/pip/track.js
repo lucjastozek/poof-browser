@@ -116,15 +116,29 @@
     };
   } catch (e) {}
 
-  // Lets the host keep a page that is showing a PIP window alive and untrimmed.
+  // Picture-in-picture is the browser's card, not a separate window. A page that asks for it (a
+  // player's own button, or its code) gets the card instead: the request is refused, and the host is
+  // asked to show the video in its card.
+  try {
+    HTMLVideoElement.prototype.requestPictureInPicture = function () {
+      post({ t: "pip_request" });
+      return Promise.reject(
+        new DOMException(
+          "Picture-in-picture is shown in the browser",
+          "NotAllowedError",
+        ),
+      );
+    };
+  } catch (e) {}
+  // A window that opened anyway is closed, and the card shows the video instead.
   document.addEventListener(
     "enterpictureinpicture",
-    () => post({ t: "pip", active: true }),
-    opts,
-  );
-  document.addEventListener(
-    "leavepictureinpicture",
-    () => post({ t: "pip", active: false }),
+    () => {
+      try {
+        document.exitPictureInPicture().catch(() => {});
+      } catch (e) {}
+      post({ t: "pip_request" });
+    },
     opts,
   );
 })();

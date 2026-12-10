@@ -66,6 +66,10 @@ fn main() -> anyhow::Result<()> {
     let mut next_maintenance = Instant::now() + MAINTENANCE_EVERY;
     event_loop.run(move |event, target, flow| {
         match event {
+            // The card's own window first: the rules below would take its close for the whole app.
+            Event::WindowEvent {
+                window_id, event, ..
+            } if browser.is_pip_window(window_id) => browser.on_pip_window_event(&event),
             Event::NewEvents(StartCause::ResumeTimeReached { .. }) => {
                 browser.flush_save();
                 if Instant::now() >= next_maintenance {
@@ -105,6 +109,7 @@ fn main() -> anyhow::Result<()> {
                 browser.open_popup_window(request, target)
             }
             Event::UserEvent(UserEvent::OpenMini { url }) => browser.open_mini_window(&url, target),
+            Event::UserEvent(UserEvent::PipWindow) => browser.open_pip_window(target),
             Event::UserEvent(ev) => browser.on_user_event(ev),
             _ => {}
         }

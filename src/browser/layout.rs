@@ -182,6 +182,8 @@ impl Browser {
             }
         }
 
+        self.layout_pip(layout.page, scale);
+
         if let Some(devtools) = self.devtools.as_ref() {
             match layout.tools {
                 Some(bounds) => {

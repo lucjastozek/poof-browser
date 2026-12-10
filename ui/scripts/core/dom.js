@@ -22,6 +22,15 @@ const ic = (n, s = 16) => {
   return e;
 };
 const sic = (n, s) => {
+  if (typeof n === "string" && n.startsWith("emoji:")) {
+    // An emoji is text, so it goes in with textContent, never as markup.
+    const e = el("span", "emoji-space-icon", n.slice(6));
+    e.style.width = s + "px";
+    e.style.height = s + "px";
+    e.style.fontSize = Math.round(s * 0.82) + "px";
+    e.setAttribute("aria-hidden", "true");
+    return e;
+  }
   if (typeof n === "string" && n.startsWith("svg:")) {
     const i = el("img", "custom-space-icon");
     i.src = "data:image/svg+xml;base64," + n.slice(4);

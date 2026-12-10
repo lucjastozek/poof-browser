@@ -129,6 +129,12 @@ pub struct Saved {
 }
 
 /// Space icons are ids of the built-in icon set (e.g. "house"), never emoji.
+/// An emoji chosen as a space's icon (a few characters, e.g. a flag or a ZWJ sequence). ASCII and
+/// control characters are refused, so markup or a command can never pass as an icon.
+fn valid_emoji(text: &str) -> bool {
+    !text.is_empty() && text.len() <= 32 && text.chars().all(|c| !c.is_ascii() && !c.is_control())
+}
+
 pub fn valid_icon(s: &str) -> bool {
     let builtin = !s.is_empty()
         && s.len() <= 32
@@ -136,6 +142,9 @@ pub fn valid_icon(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     if builtin {
         return true;
+    }
+    if let Some(text) = s.strip_prefix("emoji:") {
+        return valid_emoji(text);
     }
     let Some(encoded) = s.strip_prefix("svg:") else {
         return false;

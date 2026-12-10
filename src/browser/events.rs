@@ -9,7 +9,7 @@ impl Browser {
         match ev {
             UserEvent::CloseWindow => {}
             // `Popup` needs the event-loop target and is handled in main.rs.
-            UserEvent::Popup(_) | UserEvent::OpenMini { .. } => {}
+            UserEvent::Popup(_) | UserEvent::OpenMini { .. } | UserEvent::PipWindow => {}
             UserEvent::PeekCmd { cmd } => self.on_peek_cmd(&cmd),
             UserEvent::ExtPopupFailed => self.on_ext_popup_failed(),
             UserEvent::ExtPopupReady => self.on_ext_popup_ready(),

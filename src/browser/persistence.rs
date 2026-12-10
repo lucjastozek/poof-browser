@@ -37,6 +37,9 @@ impl Browser {
 
     /// Final, unconditional write on exit.
     pub fn shutdown(&mut self) {
+        // Out of sight first. While the state is written a window that stops answering is drawn by
+        // Windows as a faded "not responding" placeholder, so the window is hidden before any work.
+        self.window.set_visible(false);
         self.save_dirty = true;
         self.flush_history(true);
         self.flush_downloads();
