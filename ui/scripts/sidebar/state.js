@@ -6,14 +6,11 @@ function favTile(s, t) {
   );
   d.dataset.id = t.id;
   d.title = (t.title || t.url) + "\nRight-click to remove";
-  if (t.loading) d.classList.add("loading");
-  if (pendingWake === t.id && !t.loaded) d.classList.add("waking");
   d.append(icon(t));
   d.onclick = () => {
     if (noClick) return;
     if (!t.loaded) {
       pendingWake = t.id;
-      d.classList.add("waking");
     }
     go({ cmd: "select_tab", id: t.id });
   };
@@ -34,7 +31,6 @@ window.__setState = (s) => {
   // The native side already drops identical states, so nothing is compared here.
   S = s;
   if (window.__syncPageControls) window.__syncPageControls(s);
-  document.body.classList.toggle("page-loading", !!s.loading);
   if (pendingWake) {
     const woke = rowOf(s, pendingWake);
     if (!woke || woke.loaded) pendingWake = null;

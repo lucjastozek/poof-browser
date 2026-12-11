@@ -23,6 +23,7 @@ impl Browser {
         } else {
             self.state_dirty.set(true);
         }
+        self.refresh_load_bar();
     }
 
     /// Stops the page loading in the visible tab. The tab is not loading after this, whatever WebView2 reports

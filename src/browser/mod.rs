@@ -78,6 +78,7 @@ mod launch;
 mod layout;
 mod link_routing;
 mod live_folders;
+mod load_bar;
 mod maintenance;
 mod messages;
 mod mini;
@@ -239,6 +240,8 @@ pub struct Browser {
     pip_frame: Cell<Option<pip_view::CardFrame>>,
     /// The card's own window, while it is on screen.
     pip_window: Option<Window>,
+    /// The loading line over the top of the page, made the first time a page loads.
+    load_bar: Option<load_bar::LoadBar>,
     /// Tabs whose page reported live capture or a call: never slept, never memory-trimmed.
     live_tabs: HashSet<String>,
     /// Tabs holding unsent form input or a long scroll position: never auto-slept.
@@ -375,6 +378,7 @@ impl Browser {
             pip_card: None,
             pip_frame: Cell::new(None),
             pip_window: None,
+            load_bar: None,
             live_tabs: HashSet::new(),
             sleep_hold: HashSet::new(),
             sleep_snaps: HashMap::new(),

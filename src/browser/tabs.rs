@@ -256,6 +256,7 @@ impl Browser {
                 set_memory_level(wv, false);
             }
         }
+        self.refresh_load_bar();
         self.relayout();
         self.sync_scrollbar();
         if let Some(wv) = &self.tabs[idx].webview {

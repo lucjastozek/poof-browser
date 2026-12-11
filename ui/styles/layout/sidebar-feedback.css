@@ -289,59 +289,10 @@ body.compact .ghost-hint {
   display: none;
 }
 
-/* Loading: a line under the address bar while the page loads (the reload button stops it), and a ring on a
-   tab, or a pinned icon, that is loading or waking up. Nothing here polls or times out: the state says when. */
-.toolbar-content {
-  position: relative;
-}
-.page-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--t-fast) ease-out;
-}
-.page-progress::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 35%;
-  border-radius: 2px;
-  background: var(--accent);
-  transform: translateX(-100%);
-}
-body.page-loading .page-progress {
-  opacity: 1;
-}
-body.page-loading .page-progress::after {
-  animation: page-sweep 1.2s ease-in-out infinite;
-}
-@keyframes page-sweep {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-
-.row.loading .ico,
-.row.waking .ico,
-.tile.loading .ico,
-.tile.waking .ico,
+/* A pinned extension that is busy: a ring on its icon. Tabs show their loading on the page itself. */
 .pinned-ext.busy {
   position: relative;
 }
-.row.loading .ico::after,
-.row.waking .ico::after,
-.tile.loading .ico::after,
-.tile.waking .ico::after,
 .pinned-ext.busy::after {
   content: "";
   position: absolute;
@@ -360,16 +311,6 @@ body.page-loading .page-progress::after {
 
 /* Reduced motion: the same state, drawn still (a half-filled line, a ring that does not turn). */
 @media (prefers-reduced-motion: reduce) {
-  body.page-loading .page-progress::after {
-    animation: none;
-    transform: none;
-    width: 100%;
-    opacity: 0.5;
-  }
-  .row.loading .ico::after,
-  .row.waking .ico::after,
-  .tile.loading .ico::after,
-  .tile.waking .ico::after,
   .pinned-ext.busy::after {
     animation: none;
   }

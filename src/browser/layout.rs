@@ -183,6 +183,7 @@ impl Browser {
         }
 
         self.layout_pip(layout.page, scale);
+        self.layout_load_bar(layout.page, scale);
 
         if let Some(devtools) = self.devtools.as_ref() {
             match layout.tools {

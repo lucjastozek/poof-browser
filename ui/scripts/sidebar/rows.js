@@ -37,8 +37,6 @@ function row(t, kind) {
     "row" +
       (S.active === t.id ? " on" : "") +
       (t.loaded ? "" : " idle") +
-      (t.loading ? " loading" : "") +
-      (pendingWake === t.id && !t.loaded ? " waking" : "") +
       (t.dev ? " dev" : "") +
       (S.split && (S.split.a === t.id || S.split.b === t.id) ? " split" : ""),
   );
@@ -68,7 +66,6 @@ function row(t, kind) {
     // An idle tab takes a moment to wake: it shows that from here, not from when its page is up.
     if (!t.loaded) {
       pendingWake = t.id;
-      r.classList.add("waking");
     }
     go({ cmd: "select_tab", id: t.id });
   };
