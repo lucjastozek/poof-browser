@@ -33,32 +33,34 @@ const ElementsTools = (() => {
         }),
     );
 
-  /** A CSS selector that finds `node`: stops at the first id on the way up. */
-  function cssPath(node) {
-    const parts = [];
-    for (let at = node; at && at.type === 1; at = at.parent) {
-      const id = (at.attrs.find((pair) => pair[0] === "id") || [])[1];
-      if (id && /^[A-Za-z][\w-]*$/.test(id)) {
-        parts.unshift("#" + id);
-        break;
-      }
-      let part = at.local;
-      const classes = (
-        (at.attrs.find((pair) => pair[0] === "class") || [])[1] || ""
-      ).split(/\s+/);
-      for (const name of classes
-        .filter((c) => /^[A-Za-z_][\w-]*$/.test(c))
-        .slice(0, 2))
-        part += "." + name;
-      const same =
-        at.parent && at.parent.kids
-          ? at.parent.kids.filter((k) => k.local === at.local)
-          : [];
-      if (same.length > 1)
-        part += ":nth-of-type(" + (same.indexOf(at) + 1) + ")";
-      parts.unshift(part);
+  /** How many elements in the page each selector matches (-1 for one the page cannot parse). */
+  const COUNT_MATCHES =
+    "(list => list.map(s => { try { return document.querySelectorAll(s).length; } catch (e) { return -1; } }))";
+
+  async function countMatches(selectors) {
+    const reply = await cdp.send("Runtime.evaluate", {
+      expression: COUNT_MATCHES + "(" + JSON.stringify(selectors) + ")",
+      returnByValue: true,
+    });
+    if (reply.exceptionDetails) throw new Error("counting matches failed");
+    return reply.result && Array.isArray(reply.result.value)
+      ? reply.result.value
+      : null;
+  }
+
+  /** Copies the shortest selector that picks out this element and no other on the page. */
+  async function copySelector(node) {
+    const found = CssSelector.plan(node);
+    let counts = null;
+    try {
+      counts = await countMatches(found.candidates);
+    } catch (error) {
+      Console.add({
+        level: "warning",
+        text: "Copy selector: " + errorText(error),
+      });
     }
-    return parts.join(" > ");
+    copyText(CssSelector.pick(found, counts));
   }
 
   /* ----- breadcrumbs ----- */
@@ -310,7 +312,7 @@ const ElementsTools = (() => {
           );
         },
       ],
-      ["Copy selector", isElement, () => copyText(cssPath(node))],
+      ["Copy selector", isElement && !node.pseudo, () => copySelector(node)],
       [
         "Scroll into view",
         isElement,
@@ -393,7 +395,7 @@ const ElementsTools = (() => {
     edit,
     remove,
     menu,
-    cssPath,
+    copySelector,
     createPickerButton,
     setAiming,
   };

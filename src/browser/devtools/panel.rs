@@ -22,6 +22,7 @@ const SCRIPTS: &[&str] = &[
     include_str!("../../../ui/devtools/js/dt-console-input.js"),
     include_str!("../../../ui/devtools/js/dt-dom-model.js"),
     include_str!("../../../ui/devtools/js/dt-elements.js"),
+    include_str!("../../../ui/devtools/js/dt-selector.js"),
     include_str!("../../../ui/devtools/js/dt-elements-tools.js"),
     include_str!("../../../ui/devtools/js/dt-styles-rules.js"),
     include_str!("../../../ui/devtools/js/dt-styles.js"),
