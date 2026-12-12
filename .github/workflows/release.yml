@@ -58,11 +58,12 @@ jobs:
         run: cargo build --release
 
       - name: Diagnostics
+        continue-on-error: true
         shell: pwsh
         run: |
           rustc -Vv
           cargo tree -i webview2-com
-          cargo tree -i windows
+          cargo tree -i windows@0.61.3
           Get-ChildItem target\release\build -Recurse -Filter icons.js | Select-Object FullName, Length | Format-List
 
       - name: Name release executable
