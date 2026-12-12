@@ -3,8 +3,12 @@
 use super::APP_NAME;
 use std::path::Path;
 
-/// File name of the entry, as `xdg-settings` wants it.
-pub const FILE_NAME: &str = "poof.desktop";
+/// File name of the entry, as `xdg-settings` wants it. A `cargo run` build has its own entry.
+pub const FILE_NAME: &str = if cfg!(debug_assertions) {
+    "poof-dev.desktop"
+} else {
+    "poof.desktop"
+};
 
 /// An `Exec` argument: quoted when needed, with the characters the spec reserves escaped.
 fn exec_arg(arg: &str) -> String {

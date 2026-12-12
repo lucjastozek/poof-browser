@@ -5,6 +5,10 @@
 //! capabilities (links, `.html` files) under the current user and sends the user to the
 //! "Default apps" settings page to confirm. Linux can switch directly through
 //! `xdg-settings`. macOS needs an app bundle, which this binary does not know about.
+//!
+//! The registration belongs to the installed browser. A `cargo run` build uses its own names
+//! (`poof-dev`, `PoofDevHTML`, ...), so it can never take over, or repoint, the registration of the
+//! installed one. The installed build repairs its registration whenever it starts.
 
 // The text builders are pure and tested everywhere, but only one platform uses each of them.
 #![cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
@@ -28,8 +32,13 @@ use crate::UserEvent;
 use anyhow::Result;
 use tao::event_loop::EventLoopProxy;
 
-/// Name the browser registers under (also the Windows "registered app" name).
-const APP_NAME: &str = "poof";
+/// Name the browser registers under (also the Windows "registered app" name). A `cargo run`
+/// build has its own, so it never overwrites the installed browser's registration.
+const APP_NAME: &str = if cfg!(debug_assertions) {
+    "poof-dev"
+} else {
+    "poof"
+};
 
 /// Whether poof can be the default browser here, and whether it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

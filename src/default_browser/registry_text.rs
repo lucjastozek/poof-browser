@@ -4,10 +4,21 @@
 use super::APP_NAME;
 use std::path::Path;
 
-/// Identifier of the document/URL handler class (the "ProgId") poof registers.
-pub const PROG_ID: &str = "PoofHTML";
-/// Key under `HKCU\Software\Clients\StartMenuInternet` that lists poof as a browser.
-pub const CLIENT_KEY: &str = "Poof";
+/// Identifier of the document/URL handler class (the "ProgId") poof registers. Windows keeps one
+/// per name for the whole user, so a `cargo run` build uses its own: a registration that points at
+/// the dev executable would send every link to it.
+pub const PROG_ID: &str = if cfg!(debug_assertions) {
+    "PoofDevHTML"
+} else {
+    "PoofHTML"
+};
+/// Key under `HKCU\Software\Clients\StartMenuInternet` that lists poof as a browser (per build,
+/// for the same reason as `PROG_ID`).
+pub const CLIENT_KEY: &str = if cfg!(debug_assertions) {
+    "PoofDev"
+} else {
+    "Poof"
+};
 
 /// File types poof offers to open.
 const FILE_TYPES: &[&str] = &[".htm", ".html", ".xhtml", ".pdf"];
@@ -117,6 +128,13 @@ pub fn utf16_le_with_bom(text: &str) -> Vec<u8> {
     bytes
 }
 
+/// Whether a command line such as `"C:\...\poof.exe" "%1"` starts the given executable. Windows
+/// paths are compared without case, and the closing quote makes `poof.exe.old` a different file.
+pub fn command_starts_with_exe(command: &str, exe: &Path) -> bool {
+    let wanted = format!("\"{}\"", exe.display()).to_lowercase();
+    command.trim_start().to_lowercase().starts_with(&wanted)
+}
+
 /// The data of the named value in `reg query` output (`name  REG_SZ  data`).
 pub fn query_value<'a>(output: &'a str, name: &str) -> Option<&'a str> {
     output.lines().find_map(|line| {
@@ -140,13 +158,32 @@ mod tests {
     fn registration_covers_links_and_files() {
         let text = reg_file(Path::new(r"C:\Apps\poof\poof.exe"));
         assert!(text.starts_with("Windows Registry Editor Version 5.00\r\n"));
-        assert!(text.contains(r#""https"="PoofHTML""#));
-        assert!(text.contains(r#"".html"="PoofHTML""#));
+        assert!(text.contains(&format!("\"https\"=\"{PROG_ID}\"")));
+        assert!(text.contains(&format!("\".html\"=\"{PROG_ID}\"")));
         assert!(text.contains(r#"@="\"C:\\Apps\\poof\\poof.exe\" \"%1\"""#));
         assert!(text.contains(r"[HKEY_CURRENT_USER\Software\RegisteredApplications]"));
-        assert!(
-            text.contains(r#""poof"="Software\\Clients\\StartMenuInternet\\Poof\\Capabilities""#)
-        );
+        let capabilities =
+            format!(r"Software\\Clients\\StartMenuInternet\\{CLIENT_KEY}\\Capabilities");
+        assert!(text.contains(&format!("\"{APP_NAME}\"=\"{capabilities}\"")));
+    }
+
+    #[test]
+    fn a_command_must_start_this_executable() {
+        let exe = Path::new(r"C:\Apps\Poof\poof.exe");
+        assert!(command_starts_with_exe(&open_command(exe), exe));
+        assert!(command_starts_with_exe(
+            r#""c:\apps\poof\POOF.EXE" "%1""#,
+            exe
+        ));
+        assert!(!command_starts_with_exe(
+            r#""C:\proj\target\debug\poof-dev.exe" "%1""#,
+            exe
+        ));
+        assert!(!command_starts_with_exe(
+            r#""C:\Apps\Poof\poof.exe.old" "%1""#,
+            exe
+        ));
+        assert!(!command_starts_with_exe("", exe));
     }
 
     #[test]

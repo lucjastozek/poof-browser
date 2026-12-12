@@ -2,7 +2,7 @@
 //! administrator rights) and sends the user to "Default apps" to confirm.
 
 use super::{
-    registry_text::{self, CLIENT_KEY, PROG_ID},
+    registry_text::{self, CLIENT_KEY},
     Outcome, APP_NAME,
 };
 use anyhow::{bail, Context, Result};
@@ -31,10 +31,33 @@ fn chosen_prog_id(scheme: &str) -> Option<String> {
     registry_text::query_value(&output, "ProgId").map(str::to_string)
 }
 
+/// The command Windows runs for a ProgId, from the current user's classes.
+fn handler_command(prog_id: &str) -> Option<String> {
+    let key = format!(r"HKCU\Software\Classes\{prog_id}\shell\open\command");
+    let output = reg(&["query", &key, "/ve"]).ok()?;
+    registry_text::query_default_value(&output).map(str::to_string)
+}
+
+/// Whether Windows sends the scheme to this executable. The handler the user chose must start
+/// this very file: a choice that names poof but runs another copy (a dev build, a moved install)
+/// is not this copy being the default.
+fn sends_to_this_exe(scheme: &str, exe: &Path) -> bool {
+    let Some(prog_id) = chosen_prog_id(scheme) else {
+        log::debug!("{scheme}: no browser chosen in the registry");
+        return false;
+    };
+    let command = handler_command(&prog_id);
+    log::debug!("{scheme}: opened by {prog_id}: {command:?}");
+    command.is_some_and(|command| registry_text::command_starts_with_exe(&command, exe))
+}
+
 pub fn is_default() -> bool {
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
     ["http", "https"]
         .iter()
-        .all(|scheme| chosen_prog_id(scheme).as_deref() == Some(PROG_ID))
+        .all(|scheme| sends_to_this_exe(scheme, &exe))
 }
 
 /// Writes the registration and opens the page where the user picks poof.
