@@ -144,6 +144,7 @@ pub(super) fn sidebar_html() -> String {
         .collect();
     PAGE.replace("/*STYLES*/", &styles)
         .replace("/*SCRIPTS*/", &scripts)
+        .replace("\r\n", "\n")
 }
 
 /// Creates the sidebar WebView. It is our own trusted UI, living in its own data folder.

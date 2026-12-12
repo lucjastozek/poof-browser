@@ -30,7 +30,7 @@ jobs:
       - name: Install icon package
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      # - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@v2
 
       - name: Read package version
         id: meta
@@ -57,24 +57,9 @@ jobs:
           POOF_UPDATE_REPO: ${{ github.repository }}
         run: cargo build --release
 
-      - name: Diagnostics
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          rustc -Vv
-          cargo tree -i webview2-com
-          cargo tree -i windows@0.61.3
-          Get-ChildItem target\release\build -Recurse -Filter icons.js | Select-Object FullName, Length | Format-List
-
       - name: Name release executable
         shell: pwsh
         run: Copy-Item target\release\poof-dev.exe target\release\poof.exe
-
-      - name: Upload raw executable
-        uses: actions/upload-artifact@v4
-        with:
-          name: poof-exe
-          path: target/release/poof.exe
 
       - name: Install Inno Setup if the runner lacks it
         shell: pwsh
