@@ -28,17 +28,48 @@ use tao::{
 
 const MAINTENANCE_EVERY: Duration = Duration::from_secs(60);
 
+/// Writes this run's log to `startup.log` in the data folder (replaced on every launch). A Windows
+/// build has no console, so without this a failure at startup or a shutdown leaves no trace.
+fn start_log(root: &std::path::Path) {
+    match std::fs::File::create(root.join("startup.log")) {
+        Ok(file) => {
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+                .target(env_logger::Target::Pipe(Box::new(file)))
+                .init();
+        }
+        Err(error) => {
+            eprintln!("could not create startup.log: {error}");
+            env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
+                .init();
+        }
+    }
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!("panic: {info}");
+        default_hook(info);
+    }));
+}
+
 fn main() -> anyhow::Result<()> {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    let root = browser::prepare_data_dir()?;
+    start_log(&root);
+    log::info!(
+        "startup: poof {} launched from {:?}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::current_exe().ok()
+    );
 
     // A link or file this launch was asked to open goes to the browser that is already
     // running, if there is one; this process then exits before it creates a window.
-    let root = browser::prepare_data_dir()?;
     let target = instance::startup_target();
     let listener = match instance::claim(&root, target.as_deref()) {
-        instance::Claim::Forwarded => return Ok(()),
+        instance::Claim::Forwarded => {
+            log::info!("startup: another poof holds the single-instance lock; this launch is handed over and exits");
+            return Ok(());
+        }
         instance::Claim::Primary(listener) => listener,
     };
+    log::info!("startup: this process is the running browser");
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let builder = WindowBuilder::new()
@@ -51,9 +82,23 @@ fn main() -> anyhow::Result<()> {
         use tao::platform::windows::WindowBuilderExtWindows;
         builder.with_taskbar_icon(app_icon::taskbar_icon())
     };
-    let window = builder.build(&event_loop)?;
+    let window = match builder.build(&event_loop) {
+        Ok(window) => window,
+        Err(error) => {
+            log::error!("startup: the window could not be made: {error}");
+            return Err(error.into());
+        }
+    };
+    log::info!("startup: window made");
 
-    let mut browser = browser::Browser::new(window, event_loop.create_proxy(), root)?;
+    let mut browser = match browser::Browser::new(window, event_loop.create_proxy(), root) {
+        Ok(browser) => browser,
+        Err(error) => {
+            log::error!("startup: the browser could not start: {error:#}");
+            return Err(error);
+        }
+    };
+    log::info!("startup: browser made");
     if let Some(listener) = listener {
         listener.spawn(event_loop.create_proxy());
     }
@@ -65,6 +110,23 @@ fn main() -> anyhow::Result<()> {
 
     let mut next_maintenance = Instant::now() + MAINTENANCE_EVERY;
     event_loop.run(move |event, target, flow| {
+        if let Event::WindowEvent {
+            window_id,
+            event: window_event,
+            ..
+        } = &event
+        {
+            if browser.is_main_window(*window_id) {
+                match window_event {
+                    WindowEvent::Destroyed
+                    | WindowEvent::Focused(_)
+                    | WindowEvent::CloseRequested => {
+                        log::info!("main window event: {window_event:?}");
+                    }
+                    _ => {}
+                }
+            }
+        }
         match event {
             // The card's own window first: the rules below would take its close for the whole app.
             Event::WindowEvent {
@@ -96,11 +158,13 @@ fn main() -> anyhow::Result<()> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                log::info!("exit: CloseRequested reached the main loop; shutting down");
                 browser.shutdown();
                 *flow = ControlFlow::Exit;
                 return;
             }
             Event::UserEvent(UserEvent::CloseWindow) => {
+                log::info!("exit: a page or the sidebar asked to close the window; shutting down");
                 browser.shutdown();
                 *flow = ControlFlow::Exit;
                 return;
