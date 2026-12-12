@@ -70,6 +70,12 @@ jobs:
         shell: pwsh
         run: Copy-Item target\release\poof-dev.exe target\release\poof.exe
 
+      - name: Upload raw executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: poof-exe
+          path: target/release/poof.exe
+
       - name: Install Inno Setup if the runner lacks it
         shell: pwsh
         run: |
