@@ -62,7 +62,8 @@ Learn these terms; the code and UI use them everywhere.
   Settings if set, else it is found from the program listening on the page's port);
   on any other site the same button keeps it as a Boost. Pure logic: `tools/design-model.test.js`.
 - **Also**: extensions (unpacked, plus Chrome Web Store install), history view, new-tab page with
-  suggestions, auto Picture-in-Picture when leaving a tab with a playing video, HTML fullscreen,
+  suggestions, auto Picture-in-Picture when leaving a tab with a playing video or when the browser goes to another
+  app, HTML fullscreen,
   light/dark theme with per-space accent colour.
 
 Arc is the reference for behaviour questions. When unsure how something should behave, do what Arc

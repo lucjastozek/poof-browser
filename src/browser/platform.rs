@@ -40,7 +40,7 @@ pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, scale: f64) -> Re
     Ok(())
 }
 
-/// Puts a WebView on top of the other views of the window (the picture-in-picture card).
+/// Puts a WebView on top of the other views of the window, so a strip drawn over the page stays visible.
 #[cfg(windows)]
 pub(super) fn raise_webview(wv: &WebView) {
     use windows::Win32::{
@@ -66,24 +66,6 @@ pub(super) fn raise_webview(wv: &WebView) {
 
 #[cfg(not(windows))]
 pub(super) fn raise_webview(_wv: &WebView) {}
-
-/// Moves a tab's page into another window: its host window becomes a child of `parent`, a window
-/// handle as tao reports it (`WindowExtWindows::hwnd`). The page keeps its state, nothing is reloaded.
-#[cfg(windows)]
-pub(super) fn move_host_to(wv: &WebView, parent: isize) {
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::SetParent;
-    if parent == 0 {
-        return;
-    }
-    let mut host = HWND::default();
-    unsafe {
-        if wv.controller().ParentWindow(&mut host).is_err() || host.0.is_null() {
-            return;
-        }
-        let _ = SetParent(host, Some(HWND(parent as *mut std::ffi::c_void)));
-    }
-}
 
 #[cfg(not(windows))]
 pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, _scale: f64) -> Result<()> {
@@ -271,4 +253,19 @@ pub(super) fn reveal_in_file_manager(path: &Path) {
     spawn_quietly("open", &["-R".as_ref(), path.as_os_str()]);
     #[cfg(all(not(windows), not(target_os = "macos")))]
     spawn_quietly("xdg-open", &[path.parent().unwrap_or(path).as_os_str()]);
+}
+
+/// Whether the browser window is the one the user is working in. Focus moving between its own views
+/// (the sidebar, a page) keeps it in front, so a focus loss is checked against the system's foreground
+/// window. Elsewhere the focus event alone decides.
+#[cfg(windows)]
+pub(super) fn main_window_in_front(window: &Window) -> bool {
+    use tao::platform::windows::WindowExtWindows;
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    unsafe { GetForegroundWindow().0 as isize == window.hwnd() }
+}
+
+#[cfg(not(windows))]
+pub(super) fn main_window_in_front(_window: &Window) -> bool {
+    false
 }

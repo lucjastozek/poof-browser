@@ -89,7 +89,7 @@ mod page_shortcuts;
 mod passwords;
 mod pdf_viewer;
 mod persistence;
-mod pip_view;
+mod pip_app;
 mod platform;
 mod popup;
 mod popup_watch;
@@ -234,12 +234,8 @@ pub struct Browser {
     popups: HashMap<tao::window::WindowId, popup::Popup>,
     /// Tabs currently showing a Picture-in-Picture window: never slept or memory-trimmed.
     pip_tabs: HashSet<String>,
-    /// The tab whose picture-in-picture card is on screen, if any.
-    pip_card: Option<String>,
-    /// Where the card is and how big, as the user left it (kept across cards).
-    pip_frame: Cell<Option<pip_view::CardFrame>>,
-    /// The card's own window, while it is on screen.
-    pip_window: Option<Window>,
+    /// The tab whose video went to picture-in-picture because the browser window went to another app.
+    pip_for_app: Option<String>,
     /// The loading line over the top of the page, made the first time a page loads.
     load_bar: Option<load_bar::LoadBar>,
     /// Tabs whose page reported live capture or a call: never slept, never memory-trimmed.
@@ -375,9 +371,7 @@ impl Browser {
             media: HashMap::new(),
             popups: HashMap::new(),
             pip_tabs: HashSet::new(),
-            pip_card: None,
-            pip_frame: Cell::new(None),
-            pip_window: None,
+            pip_for_app: None,
             load_bar: None,
             live_tabs: HashSet::new(),
             sleep_hold: HashSet::new(),

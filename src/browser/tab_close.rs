@@ -11,9 +11,6 @@ impl Browser {
             self.end_split();
             self.relayout();
         }
-        if self.pip_card.as_deref() == Some(id) {
-            self.end_pip();
-        }
         self.saved_splits.retain(|s| s.a != id && s.b != id);
         let was_visible = self.visible.as_deref() == Some(id);
         if was_visible {

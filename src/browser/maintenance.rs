@@ -52,7 +52,6 @@ impl Browser {
                 continue;
             }
             let busy = self.pip_tabs.contains(&t.id)
-                || self.pip_card.as_deref() == Some(t.id.as_str())
                 || self.live_tabs.contains(&t.id)
                 || is_playing_audio(wv);
             let low = self.low_mem.contains(&t.id);
@@ -87,7 +86,6 @@ impl Browser {
             .flat_map(|s| [s.a.clone(), s.b.clone()])
             .collect();
         let pip_tabs = &self.pip_tabs;
-        let pip_card = self.pip_card.clone();
         let live_tabs = &self.live_tabs;
         let sleep_hold = &self.sleep_hold;
         let downloading = self.tabs_with_live_downloads();
@@ -99,7 +97,6 @@ impl Browser {
                 || devtools_tab.as_deref() == Some(t.id.as_str())
                 || split_ids.contains(&t.id)
                 || pip_tabs.contains(&t.id)
-                || pip_card.as_deref() == Some(t.id.as_str())
                 || live_tabs.contains(&t.id)
                 || sleep_hold.contains(&t.id)
                 || t.keep_awake
@@ -131,7 +128,6 @@ impl Browser {
             .tabs
             .iter()
             .filter(|t| t.kind == Kind::Normal && self.visible.as_deref() != Some(t.id.as_str()))
-            .filter(|t| self.pip_card.as_deref() != Some(t.id.as_str()))
             .filter(|t| {
                 let hours = self
                     .p

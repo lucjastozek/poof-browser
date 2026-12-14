@@ -16,6 +16,8 @@
       el &&
       el.isConnected &&
       !el.ended &&
+      !el.muted &&
+      el.volume > 0 &&
       !(isFinite(el.duration) && el.duration < 3)
     );
   }

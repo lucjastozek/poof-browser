@@ -1,28 +1,28 @@
-//! Picture-in-picture. When you leave a tab whose video is playing, the video is shown in a small
-//! window of its own, kept above other windows (`browser/pip_view.rs`), with the card's controls over
-//! it. The page moves into that window and back again; it keeps playing.
+//! Auto Picture-in-Picture: when you leave a tab that is playing video, or the browser goes to another
+//! app, pop it out.
 //!
-//! `track.js` runs in every page: it turns the page's own requests for picture-in-picture into requests
-//! for the card, and closes a native window if one opens anyway.
-
+//! `requestPictureInPicture()` needs a user gesture. We can't get one from the page, so on
+//! Windows `gesture::eval_with_gesture` supplies one through the DevTools protocol.
+use crate::gesture::eval_with_gesture;
 use wry::WebView;
 
-/// Injected into every page (main frame). Remembers which videos the user started or follows.
+/// Injected into every page (main frame). Remembers which videos the user started or follows,
+/// so autoplaying stories, feed previews and ads are never popped out, while the next episode
+/// of a show the user is watching is.
 pub const TRACK_JS: &str = include_str!("track.js");
 
-/// Shows the page's playing video as the whole picture of its card. Does nothing when no video qualifies.
-const ENTER_JS: &str = concat!(include_str!("card-icons.js"), include_str!("enter.js"));
+/// Pops the largest user-started, playing video out into a Picture-in-Picture window.
+const ENTER_JS: &str = include_str!("enter.js");
 
-/// Puts the page back the way it was before its card was shown.
+/// Brings a popped-out video back into the page.
 const EXIT_JS: &str = include_str!("exit.js");
 
-/// The page's video fills the card (see `enter.js`), with the browser's accent for its seek bar.
-pub fn enter(wv: &WebView, accent: &str) {
-    let look = serde_json::json!({ "accent": accent }).to_string();
-    let _ = wv.evaluate_script(&format!("window.__poofPipLook = {look};\n{ENTER_JS}"));
+/// Called when the visible tab stops being in front: a tab switch, or the browser going to another app.
+pub fn on_leave(wv: &WebView) {
+    eval_with_gesture(wv, ENTER_JS);
 }
 
-/// The page leaves its card: its own look comes back (see `exit.js`).
-pub fn exit(wv: &WebView) {
+/// Called when the tab is in front again: bring the video back into the page.
+pub fn on_enter(wv: &WebView) {
     let _ = wv.evaluate_script(EXIT_JS);
 }
