@@ -1,0 +1,247 @@
+/* The downloads popover over the live page, and its rows: the file icons, progress bars and buttons. */
+#downloads-panel {
+  position: fixed;
+  z-index: 50;
+  top: 44px;
+  right: 12px;
+  width: min(300px, calc(30vw - 24px));
+  max-height: calc(50vh - 44px - 12px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  font-family: var(--f-text);
+  transform-origin: top right;
+  animation: pop var(--t-base) var(--ease-out);
+}
+#downloads-panel[hidden] {
+  display: none;
+}
+#downloads-panel .d-top {
+  flex: none;
+  padding: 14px 14px 4px 16px;
+}
+#downloads-panel .d-wrap {
+  width: 100%;
+}
+#downloads-panel .d-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#downloads-panel h1 {
+  flex: 1;
+  margin: 0;
+  font: 600 16px/1.2 var(--f-display);
+  letter-spacing: -0.01em;
+}
+
+#downloads-panel .btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+#downloads-panel .d-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+#downloads-panel .d-day {
+  padding: 12px 8px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.01em;
+}
+#downloads-panel .d-card {
+  padding: 4px;
+}
+
+#downloads-panel .d-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 4px 8px 4px 4px;
+  transition: background var(--t-fast);
+}
+
+#downloads-panel .d-row:not(:last-child) {
+  border-bottom: 1px solid var(--line);
+}
+
+#downloads-panel .d-row.done {
+  cursor: pointer;
+}
+#downloads-panel .d-row:hover,
+#downloads-panel .d-row:focus-visible {
+  background: var(--hover);
+}
+#downloads-panel .d-row:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--space) 65%, var(--ink));
+}
+#downloads-panel .d-row.done:active {
+  background: var(--pressed);
+}
+#downloads-panel .d-ico {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--ink-2);
+  flex-direction: column;
+  gap: 1px;
+}
+
+#downloads-panel .d-ico svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+#downloads-panel .d-ico .d-ext {
+  max-width: 34px;
+  overflow: hidden;
+  color: currentColor;
+  font: 400 8px/1 var(--f-text);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* A file's kind colours the icon in the popover and on file tabs (the same kinds in both). */
+#downloads-panel .d-ico-pdf,
+.ico.file-icon.d-ico-pdf {
+  color: var(--kind-pdf);
+}
+#downloads-panel .d-ico-image,
+.ico.file-icon.d-ico-image {
+  color: var(--kind-image);
+}
+#downloads-panel .d-ico-video,
+.ico.file-icon.d-ico-video {
+  color: var(--kind-video);
+}
+#downloads-panel .d-ico-audio,
+.ico.file-icon.d-ico-audio {
+  color: var(--kind-audio);
+}
+#downloads-panel .d-ico-archive,
+.ico.file-icon.d-ico-archive {
+  color: var(--kind-archive);
+}
+#downloads-panel .d-ico-document,
+#downloads-panel .d-ico-ebook,
+.ico.file-icon.d-ico-document,
+.ico.file-icon.d-ico-ebook {
+  color: var(--kind-document);
+}
+#downloads-panel .d-ico-spreadsheet,
+.ico.file-icon.d-ico-spreadsheet {
+  color: var(--kind-spreadsheet);
+}
+#downloads-panel .d-ico-presentation,
+.ico.file-icon.d-ico-presentation {
+  color: var(--kind-presentation);
+}
+#downloads-panel .d-ico-code,
+.ico.file-icon.d-ico-code {
+  color: var(--kind-code);
+}
+#downloads-panel .d-ico-executable,
+.ico.file-icon.d-ico-executable {
+  color: var(--kind-executable);
+}
+#downloads-panel .d-ico-font,
+.ico.file-icon.d-ico-font {
+  color: var(--kind-font);
+}
+.ico.file-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+#downloads-panel .d-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#downloads-panel .d-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+#downloads-panel .d-row.gone .d-name {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+#downloads-panel .d-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+#downloads-panel .d-meta.err {
+  color: var(--danger);
+}
+#downloads-panel .d-bar {
+  height: 4px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: var(--pressed);
+  overflow: hidden;
+}
+#downloads-panel .d-bar[hidden] {
+  display: none;
+}
+#downloads-panel .d-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: var(--space);
+  transition: width var(--t-slow) var(--ease-out);
+}
+#downloads-panel .d-bar.paused i {
+  background: var(--ink-3);
+}
+#downloads-panel .d-bar.unknown i {
+  width: 30%;
+  transition: none;
+  animation: dl-slide 1.2s ease-in-out infinite;
+}
+#downloads-panel .d-actions {
+  display: flex;
+  gap: 2px;
+}
+/* Finished rows keep their buttons out of the way until the row is hovered or focused. */
+#downloads-panel .d-row:not(.live) .ib {
+  display: none;
+}
+#downloads-panel .d-row:hover .ib,
+#downloads-panel .d-row:focus-within .ib {
+  display: flex;
+}
+#downloads-panel .d-empty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: reduce) {
+  #downloads-panel .d-bar.unknown i {
+    animation: none;
+  }
+}

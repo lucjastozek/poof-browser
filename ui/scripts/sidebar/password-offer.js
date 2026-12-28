@@ -1,18 +1,9 @@
-/* ---------- "Save password?" card ----------
-   The browser calls __passwordOffer({origin, username, update}) after the user submits a login,
-   and __passwordOffer(null) once it was answered. The password itself never reaches this page. */
+/* "Save password?" card. The browser calls __passwordOffer({origin, username, update}) after a login is
+   submitted, and __passwordOffer(null) once it was answered. The password itself never reaches this page. */
 (() => {
   const GIVE_UP_MS = 2 * 60 * 1000; // an unanswered offer is dropped, and the browser forgets it
   let card = null;
   let giveUp = 0;
-
-  const hostOf = (origin) => {
-    try {
-      return new URL(origin).host.replace(/^www\./, "");
-    } catch (_) {
-      return origin;
-    }
-  };
 
   function hide() {
     clearTimeout(giveUp);
@@ -30,18 +21,9 @@
     const title =
       (update ? "Update password for " : "Save password for ") + host + "?";
     const who = username || "No username";
+    const offer = offerCard("pw-offer", title, who, "lock");
+    card = offer.card;
 
-    card = el("div");
-    card.id = "pw-offer";
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-label", title);
-
-    const text = el("div", "pw-text");
-    text.append(el("div", "pw-title", title), el("div", "pw-user", who));
-    const head = el("div", "pw-head");
-    head.append(ic("lock", 18), text);
-
-    const actions = el("div", "pw-actions");
     const yes = btn("primary sm", update ? "Update" : "Save", () =>
       answer({ cmd: "password_offer_accept" }),
     );
@@ -55,16 +37,12 @@
     // The compact rail shows icons only; the tooltip carries the details.
     yes.title = title + " (" + who + ")";
     no.title = "Not now";
-    actions.append(yes, no, never);
-
-    card.append(head, actions);
-    $("side").append(card);
+    offer.actions.append(yes, no, never);
+    showOfferCard(card);
     giveUp = setTimeout(
       () => answer({ cmd: "password_offer_dismiss", never: false }),
       GIVE_UP_MS,
     );
-    // A collapsed sidebar is hidden: peek it open so the question can't go unseen.
-    if (S && S.sidebar_collapsed) send({ cmd: "sidebar_peek", open: true });
   }
 
   window.__passwordOffer = (info) => {

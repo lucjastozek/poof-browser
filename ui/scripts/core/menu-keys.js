@@ -1,6 +1,4 @@
-/* The keys that move between the rows of a menu. `key` is the key pressed, `count` the rows that can take focus,
-   and `at` the index of the row that has focus (-1 for none). Returns the row to focus, or -1 when the key does
-   not move the focus. Shared by the sidebar's float menu and the native page tools menu. */
+/* Row to focus for a menu key (-1 when the key does not move focus). Shared with the native tools menu. */
 function menuKeyTarget(key, count, at) {
   if (count === 0) return -1;
   const last = count - 1;

@@ -1,10 +1,10 @@
-//! Capturing a chosen area, an element or the whole page, and screenshots made with the system
-//! (they show up in Downloads by themselves).
+//! Capturing an area, an element or the whole page, and saving the picture to Downloads.
 //!
-//! The overlay (`js/capture.js`) runs in the page and only reports a rectangle. The picture is
-//! taken here with the DevTools protocol, so nothing the page draws can alter or read it. The page
-//! is untrusted: a report counts only with the one-time token generated for this capture.
+//! The overlay (`js/capture.js`) only reports a rectangle; the picture is taken natively, so the
+//! page cannot alter or read it. The page is untrusted: a report counts only with the one-time
+//! token generated for this capture.
 
+use super::capture_shot::capture_region;
 use super::*;
 use base64::Engine;
 use std::sync::Mutex;
@@ -17,9 +17,9 @@ const CAPTURE_JS: &str = include_str!("js/capture.js");
 /// Longest side of a picture (Chromium refuses more).
 const MAX_SIDE: f64 = 16_000.0;
 const MAX_PIXELS: f64 = 120_000_000.0;
-/// (tab, token) of the capture waiting for a rectangle.
 /// File-name time of the capture in progress, from the page (sanitized).
 pub(super) static STAMP: Mutex<String> = Mutex::new(String::new());
+/// (tab, token) of the capture waiting for a rectangle.
 static PENDING: Mutex<Option<(String, String)>> = Mutex::new(None);
 /// Options of the last capture (the overlay starts with them) and of the one being delivered.
 static LAST: Mutex<Option<Options>> = Mutex::new(None);
@@ -154,27 +154,12 @@ impl Browser {
         region: Option<Region>,
         opts: Options,
     ) {
-        let taken = match PENDING.lock() {
-            Ok(mut pending) => match pending.as_ref() {
-                Some((t, n)) if t == tab && n == token => pending.take(),
-                _ => None,
-            },
-            Err(_) => None,
-        };
-        if taken.is_none() {
+        if !take_pending(tab, token) {
             return;
         }
-        let Some(mut region) = region.filter(Region::valid) else {
+        let Some(mut region) = region.filter(Region::valid).map(within_engine_limits) else {
             return;
         };
-        // Keep the picture within what the browser engine can make.
-        region.dpr = region.dpr.clamp(0.5, 4.0);
-        region.w = region.w.min(MAX_SIDE / region.dpr);
-        region.h = region.h.min(MAX_SIDE / region.dpr);
-        let pixels = region.w * region.h * region.dpr * region.dpr;
-        if pixels > MAX_PIXELS {
-            region.dpr = (MAX_PIXELS / (region.w * region.h)).sqrt().max(0.25);
-        }
         let Some(wv) = self.visible_webview() else {
             return;
         };
@@ -312,6 +297,29 @@ impl Browser {
     }
 }
 
+/// Clears the pending capture if `tab` and `token` match it; `false` when nothing matched.
+fn take_pending(tab: &str, token: &str) -> bool {
+    match PENDING.lock() {
+        Ok(mut pending) => match pending.as_ref() {
+            Some((t, n)) if t == tab && n == token => pending.take().is_some(),
+            _ => false,
+        },
+        Err(_) => false,
+    }
+}
+
+/// Keeps the picture within what the browser engine can make.
+fn within_engine_limits(mut region: Region) -> Region {
+    region.dpr = region.dpr.clamp(0.5, 4.0);
+    region.w = region.w.min(MAX_SIDE / region.dpr);
+    region.h = region.h.min(MAX_SIDE / region.dpr);
+    let pixels = region.w * region.h * region.dpr * region.dpr;
+    if pixels > MAX_PIXELS {
+        region.dpr = (MAX_PIXELS / (region.w * region.h)).sqrt().max(0.25);
+    }
+    region
+}
+
 fn unique_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
     let mut path = dir.join(format!("{stem}.{ext}"));
     let mut n = 2;
@@ -320,85 +328,4 @@ fn unique_path(dir: &Path, stem: &str, ext: &str) -> PathBuf {
         n += 1;
     }
     path
-}
-
-#[cfg(windows)]
-fn decode_shot(reply: Option<String>) -> Option<Vec<u8>> {
-    let value: Value = serde_json::from_str(&reply?).ok()?;
-    base64::engine::general_purpose::STANDARD
-        .decode(value["data"].as_str()?)
-        .ok()
-}
-
-/// Takes the picture. With a `preset` the page is first laid out at that screen size and put
-/// back afterwards, so a phone or browser frame looks the same in any window.
-#[cfg(windows)]
-fn capture_region(
-    wv: &WebView,
-    r: Region,
-    preset: Option<(f64, f64)>,
-    proxy: &EventLoopProxy<UserEvent>,
-) -> bool {
-    let Ok(core) = (unsafe { wv.controller().CoreWebView2() }) else {
-        return false;
-    };
-    let shot = json!({
-        "format": "png",
-        "captureBeyondViewport": true,
-        "fromSurface": true,
-        "clip": { "x": r.x, "y": r.y, "width": r.w, "height": r.h, "scale": r.dpr },
-    })
-    .to_string();
-    let proxy = proxy.clone();
-    let Some((w, h)) = preset else {
-        return cdp(&core, "Page.captureScreenshot", shot, move |reply| {
-            let _ = proxy.send_event(UserEvent::CaptureDone(decode_shot(reply)));
-        });
-    };
-    let size = json!({
-        "width": w, "height": h, "deviceScaleFactor": r.dpr, "mobile": false,
-    })
-    .to_string();
-    let next = core.clone();
-    cdp(
-        &core,
-        "Emulation.setDeviceMetricsOverride",
-        size,
-        move |ok| {
-            if ok.is_none() {
-                let _ = proxy.send_event(UserEvent::CaptureDone(None));
-                return;
-            }
-            let restore = next.clone();
-            let done = proxy.clone();
-            let sent = cdp(&next, "Page.captureScreenshot", shot, move |reply| {
-                let png = decode_shot(reply);
-                let finish = done.clone();
-                let cleared = cdp(
-                    &restore,
-                    "Emulation.clearDeviceMetricsOverride",
-                    "{}".into(),
-                    move |_| {
-                        let _ = finish.send_event(UserEvent::CaptureDone(png));
-                    },
-                );
-                if !cleared {
-                    let _ = done.send_event(UserEvent::CaptureDone(None));
-                }
-            });
-            if !sent {
-                let _ = proxy.send_event(UserEvent::CaptureDone(None));
-            }
-        },
-    )
-}
-
-#[cfg(not(windows))]
-fn capture_region(
-    _wv: &WebView,
-    _r: Region,
-    _preset: Option<(f64, f64)>,
-    _proxy: &EventLoopProxy<UserEvent>,
-) -> bool {
-    false
 }

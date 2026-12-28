@@ -3,20 +3,27 @@
 //! page the user stopped. A failure is expected only for a tab that was told to expect one, and only once.
 
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// The most expectations kept. Old ones are dropped first; a page load in the tab drops its own (see `forget`).
 const MAX_EXPECTED: usize = 32;
+
+/// How long an expectation waits for its failure. A download fails within moments of starting, and an
+/// unmet expectation must not hide a real error later.
+const EXPECT_WINDOW: Duration = Duration::from_secs(10);
 
 struct Expected {
     tab: String,
     /// The address the failure is for, or None for any address in the tab.
     url: Option<String>,
+    /// When the expectation was made.
+    at: Instant,
 }
 
 static EXPECTED: Mutex<Vec<Expected>> = Mutex::new(Vec::new());
 
-/// The address without its query or fragment, in lower case: a download's and its page's addresses are compared
-/// without the parts that a site adds to a file link.
+/// The address without query, fragment or trailing slash, in lower case, so a file link and its
+/// page compare equal.
 fn bare(address: &str) -> String {
     address
         .split(['?', '#'])
@@ -37,8 +44,8 @@ const FILE_EXTENSIONS: &[&str] = &[
     "json", "xml",
 ];
 
-/// Whether an address is a link to a file (by its extension, or by a `download` in it): a navigation to one
-/// becomes a download, which WebView2 reports as a connection that was aborted.
+/// Whether an address links to a file (by its extension, or a `download` in it). Following one becomes
+/// a download, which WebView2 reports as an aborted connection.
 pub fn is_file_address(address: &str) -> bool {
     let lower = address.to_ascii_lowercase();
     if lower.contains("download") {
@@ -64,17 +71,24 @@ pub fn expect_failure(tab: &str, url: Option<&str>) {
     expected.push(Expected {
         tab: tab.to_string(),
         url: url.map(str::to_string),
+        at: Instant::now(),
     });
     if expected.len() > MAX_EXPECTED {
         expected.remove(0);
     }
 }
 
-/// Whether a failed navigation in `tab` to `failed_url` was expected. An expectation is used up by this.
+/// Whether a failed navigation in `tab` to `failed_url` was expected. Using an expectation consumes
+/// it; one older than `EXPECT_WINDOW` no longer counts.
 pub fn take_failure(tab: &str, failed_url: &str) -> bool {
+    take_failure_at(tab, failed_url, Instant::now())
+}
+
+fn take_failure_at(tab: &str, failed_url: &str, now: Instant) -> bool {
     let Ok(mut expected) = EXPECTED.lock() else {
         return false;
     };
+    expected.retain(|e| now.saturating_duration_since(e.at) <= EXPECT_WINDOW);
     let Some(at) = expected
         .iter()
         .position(|e| e.tab == tab && e.url.as_deref().is_none_or(|u| bare(u) == bare(failed_url)))
@@ -142,6 +156,13 @@ mod tests {
         assert!(!is_file_address("https://example.com/article.html"));
         assert!(!is_file_address("https://api.example.com/v1.0/search"));
         assert!(!is_file_address("https://example.com/.jpg"));
+    }
+
+    #[test]
+    fn an_expectation_that_waited_too_long_no_longer_hides_a_failure() {
+        expect_failure("q-late", None);
+        let later = Instant::now() + EXPECT_WINDOW * 2;
+        assert!(!take_failure_at("q-late", "https://late.example/", later));
     }
 
     #[test]

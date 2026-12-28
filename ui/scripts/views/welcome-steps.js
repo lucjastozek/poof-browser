@@ -1,9 +1,7 @@
-/* ---------- welcome tour: the steps about the browser itself ----------
-   Hello, look and feel, and the last step. Each step draws into `page` and sets the forward button
-   with tourSetNext. Import, spaces and the default browser are in welcome-setup.js. */
+/* Welcome tour steps about the browser itself: hello, look and feel, and the last step. Each step draws into
+   `page` and sets the forward button with tourSetNext. The other steps are in welcome-setup.js and welcome-spaces.js. */
 
-/* A small square tile showing the brand logo for `key` (from BRAND_LOGOS, see brand-logos.js), or
-   `fallback` (a letter or an icon) when there is no logo. `extra` is an extra class for the caller's styling. */
+/* A square tile with the brand logo for `key` (BRAND_LOGOS), or `fallback` when there is no logo. */
 function brandTile(key, fallback, extra) {
   const tile = el("span", "tour-tile " + (extra || ""));
   tile.setAttribute("aria-hidden", "true");
@@ -29,8 +27,6 @@ function tourHead(page, eyebrow, title, lede) {
   if (lede) head.append(el("p", "tour-lede", lede));
   page.append(head);
 }
-
-/* ---- 1. hello ---- */
 
 function drawTourHello(page) {
   page.classList.add("tour-centred");
@@ -69,8 +65,6 @@ function tourTab(color) {
   );
   return tab;
 }
-
-/* ---- 2. look and feel ---- */
 
 const TOUR_THEMES = [
   ["system", "System", "computer"],
@@ -141,9 +135,7 @@ function themeArt(kind) {
   return art;
 }
 
-/* ---- 6. ready ---- */
-
-/* Shortcuts shown on the last step. Each chord is read from the user's own bindings. */
+/* Shortcuts shown on the last step; each chord comes from the user's own bindings (chordFor). */
 const TOUR_TIPS = [
   ["new_tab", "Open a tab. Type to search tabs, history and commands."],
   ["tab_next", "Move to the next tab."],

@@ -125,7 +125,6 @@ const Lens = (() => {
           w: Math.round(box.width),
           h: Math.round(box.height),
           up: chain.length - 1 - depth,
-          padding: style.padding,
           font:
             style.fontFamily.split(",")[0].replace(/["']/g, "") +
             " " +

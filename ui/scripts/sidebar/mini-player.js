@@ -1,6 +1,4 @@
-/* ---------- mini player ----------
-   Media still playing (or paused) in a tab you left gets a small strip above the footer:
-   play/pause, and a click on the title returns to that tab. Fed by S.media. */
+/* Media still playing or paused in a tab you left gets a strip above the footer (from S.media). */
 (() => {
   const box = el("div");
   box.id = "mini";

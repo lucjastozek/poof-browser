@@ -1,8 +1,5 @@
-/* ---------- springs ----------
-   One small integrator behind every bit of motion that should feel physical: it carries the
-   velocity of a gesture into the settle, so a flick keeps going and a slow drag just lands.
-   Presets: SNAP (quick, a hair of overshoot), BOUNCE (playful), CRITICAL (no overshoot).
-   With "reduce motion" a spring jumps straight to its target. */
+/* One integrator behind every physical motion: a gesture's velocity carries into the settle, so a
+   flick keeps going and a slow drag just lands. With "reduce motion" a spring jumps to its target. */
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const SNAP = { k: 520, c: 34 };
 const BOUNCE = { k: 380, c: 20 };

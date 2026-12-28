@@ -1,16 +1,14 @@
-/* DevTools panel: the scrollbars of its scrolling areas, drawn the way the browser draws its own
-   in pages: a thin thumb in the space's accent colour that shows while scrolling, widens under the
-   pointer and fades out. The native bars are hidden in devtools.css, so this is the only one. */
+/* DevTools panel: scrollbars for its scrolling areas, drawn like the browser's own in pages: a thin
+   accent thumb that shows while scrolling, widens under the pointer and fades out. The native bars
+   are hidden in devtools.css. */
 "use strict";
 
-const DtScrollbars = (() => {
+(() => {
   const HIDE_MS = 900;
   const MIN_THUMB = 40;
-  const THIN = 6;
-  const WIDE = 10;
   const INSET = 2;
 
-  /** One bar per axis; `target` is the scrolling element it currently follows. */
+  /** One bar per axis; `target` is the element it currently follows. */
   const bars = { y: makeBar("y"), x: makeBar("x") };
   const pending = new Set();
   const flush = perFrame(() => {
@@ -50,7 +48,7 @@ const DtScrollbars = (() => {
     }, HIDE_MS);
   }
 
-  /** Where the thumb of `axis` sits inside `target`: its length and offset along the track. */
+  /** The thumb's length and offset along the track for `target` (null when nothing scrolls). */
   function measure(target, vertical) {
     const view = vertical ? target.clientHeight : target.clientWidth;
     const total = vertical ? target.scrollHeight : target.scrollWidth;
@@ -118,7 +116,7 @@ const DtScrollbars = (() => {
     };
   }
 
-  /** Dragging the thumb moves the content by the same share of its length as the thumb moved. */
+  /** The content moves by the same share of its length as the thumb moved. */
   function moveDrag(event) {
     if (!drag || drag.id !== event.pointerId) return;
     const { bar } = drag;
@@ -140,7 +138,7 @@ const DtScrollbars = (() => {
     fadeLater(bar);
   }
 
-  /** Scroll events of any element do not bubble, so they are caught in the capture phase. */
+  /** Scroll events do not bubble, so they are caught in the capture phase. */
   document.addEventListener(
     "scroll",
     (event) => {
@@ -155,6 +153,4 @@ const DtScrollbars = (() => {
       if (bar.target) pending.add(bar.target);
     flush();
   });
-
-  return {};
 })();

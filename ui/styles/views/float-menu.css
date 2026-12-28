@@ -1,7 +1,5 @@
-/* ---------- floating menu ----------
-   A short list over the picture of the page (float-menu.js). It springs open and its rows follow one
-   after another, so it reads as something tossed up rather than dropped down. Reduced motion is covered
-   by the global rule in base.css. */
+/* A short list over the picture of the page (float-menu.js). It springs open and its rows follow one
+   after another. Reduced motion is covered by the global rule in base.css. */
 .float-menu {
   position: fixed;
   z-index: 200;
@@ -56,7 +54,7 @@
   background: var(--hover);
   outline: none;
 }
-/* Dimmed on the children: the row's own animation fill would win over an opacity set on the row. */
+/* Dims the children, not the row: the row's own animation fill would win over an opacity set on it. */
 .float-menu-item:disabled {
   cursor: default;
 }
@@ -64,7 +62,7 @@
   opacity: 0.4;
 }
 
-/* The coloured chip behind an icon. Its tint is a palette token set per item (theme.css). */
+/* The coloured chip behind an item's icon; its tint is a token set per item. */
 .float-menu-chip {
   width: 24px;
   height: 24px;

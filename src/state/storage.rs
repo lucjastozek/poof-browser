@@ -1,11 +1,17 @@
-//! Crash-safe JSON file writes shared by state.json and history.json.
+//! Crash-safe JSON writes, and the matching reads, for the state files.
 
-use serde::Serialize;
+use serde::{de::DeserializeOwned, Serialize};
 use std::{
     fs,
-    io::{BufWriter, Write},
+    io::{BufReader, BufWriter, Write},
     path::Path,
 };
+
+/// Parses the JSON file at `path`; `None` when it is missing or does not parse.
+pub(super) fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
+    let file = fs::File::open(path).ok()?;
+    serde_json::from_reader(BufReader::new(file)).ok()
+}
 
 /// Streams `value` as compact JSON into a temp file, fsyncs it, optionally keeps the previous
 /// file as `.bak`, then swaps the new one in. Returns whether the write succeeded.

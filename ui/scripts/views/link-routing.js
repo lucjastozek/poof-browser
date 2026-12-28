@@ -1,7 +1,5 @@
-/* ---------- settings: Air Traffic Control (link routing) ----------
-   Rules for links opened from other apps: the first rule that matches decides which space
-   (or profile) the link opens in. The native side owns the rules; this panel only edits them
-   and repaints when the state it receives has different rules, spaces or profiles. */
+/* Link routing (Settings): the first rule that matches a link from another app decides its space or profile.
+   The native side owns the rules; this panel edits them and repaints when the rules, spaces or profiles change. */
 const LINK_MATCHES = [
   ["domain", "Domain is"],
   ["contains", "Address contains"],
@@ -50,7 +48,7 @@ function linkTargetSelect(label, current, withKeep) {
 }
 
 function linkRuleRow(rule, index, count) {
-  const kind = segmentedSelect(LINK_MATCHES, rule.matches, "Match type");
+  const kind = choiceSelect(LINK_MATCHES, rule.matches, "Match type");
   const pattern = el("input", "inp link-pattern");
   pattern.value = rule.pattern;
   pattern.setAttribute("aria-label", "Text to match");
@@ -93,8 +91,8 @@ function linkRuleRow(rule, index, count) {
   return row;
 }
 
-/* A drop-down for the match type; shares the select styling of the search-engine row. */
-function segmentedSelect(options, current, label) {
+/* A drop-down of [value, text] options; shares the select styling of the search-engine row. */
+function choiceSelect(options, current, label) {
   const select = el("select", "engine-select link-kind");
   select.setAttribute("aria-label", label);
   options.forEach(([value, text]) => {
@@ -107,7 +105,7 @@ function segmentedSelect(options, current, label) {
 }
 
 function linkAddForm() {
-  const kind = segmentedSelect(LINK_MATCHES, "domain", "Match type");
+  const kind = choiceSelect(LINK_MATCHES, "domain", "Match type");
   const pattern = el("input", "inp link-pattern");
   pattern.placeholder = LINK_PATTERN_HINT.domain;
   pattern.setAttribute("aria-label", "Text to match");
@@ -139,59 +137,53 @@ function linkAddForm() {
   return row;
 }
 
+function paintLinkRules(list) {
+  const rules = S.link_rules || [];
+  if (!rules.length) {
+    list.replaceChildren(
+      el(
+        "p",
+        "note link-empty",
+        "No rules yet. Links from other apps open in the space that is showing.",
+      ),
+    );
+    return;
+  }
+  list.replaceChildren(...rules.map((r, i) => linkRuleRow(r, i, rules.length)));
+}
+
+function paintLinkFallback(fallback) {
+  const select = linkTargetSelect(
+    "Open other links in",
+    targetValue(S.link_fallback),
+    true,
+  );
+  select.onchange = () =>
+    send({
+      cmd: "set_link_fallback",
+      target:
+        select.value === LINK_KEEP_CURRENT
+          ? null
+          : parseTargetValue(select.value),
+    });
+  fallback.replaceChildren(
+    settingRow("Everything else", "Links that match none of the rules", select),
+  );
+}
+
 function linkRoutingPanel() {
   const list = el("div", "link-list");
   const fallback = el("div", "link-fallback");
-
-  const paintRules = () => {
-    const rules = S.link_rules || [];
-    if (!rules.length) {
-      list.replaceChildren(
-        el(
-          "p",
-          "note link-empty",
-          "No rules yet. Links from other apps open in the space that is showing.",
-        ),
-      );
-      return;
-    }
-    list.replaceChildren(
-      ...rules.map((r, i) => linkRuleRow(r, i, rules.length)),
-    );
-  };
-  const paintFallback = () => {
-    const select = linkTargetSelect(
-      "Open other links in",
-      targetValue(S.link_fallback),
-      true,
-    );
-    select.onchange = () =>
-      send({
-        cmd: "set_link_fallback",
-        target:
-          select.value === LINK_KEEP_CURRENT
-            ? null
-            : parseTargetValue(select.value),
-      });
-    fallback.replaceChildren(
-      settingRow(
-        "Everything else",
-        "Links that match none of the rules",
-        select,
-      ),
-    );
-  };
   const signature = () =>
     JSON.stringify([S.link_rules, S.link_fallback, S.spaces, S.profiles]);
   let painted = "";
   const paint = () => {
     painted = signature();
-    paintRules();
-    paintFallback();
+    paintLinkRules(list);
+    paintLinkFallback(fallback);
   };
   paint();
-  /* Called after every state push: tab titles change all the time and must not rebuild
-     a row the user is typing in, so only different rules or spaces repaint. */
+  // Tab titles change all the time and must not rebuild a row the user is typing in: repaint only on a real change.
   window.__repaintLinkRules = () => {
     if (list.isConnected && signature() !== painted) paint();
   };

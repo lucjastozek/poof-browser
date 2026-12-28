@@ -1,14 +1,9 @@
-/* Redaction that really removes things. Marked areas are not covered with a box on top of the
-   text: when the file is saved, every page that has a marked area is drawn to a picture, the
-   areas are painted in their chosen color, and the page is replaced by the picture. The text and
-   vector drawing underneath no longer exist in the saved file. The file is rebuilt from scratch
-   (so nothing left over from the old pages travels along), the document info is cleared, and a
-   check reads the result back to confirm that none of the covered text survives. */
+/* Redaction removes content for real: marked pages become pictures, the file is rebuilt and read back to check. */
 "use strict";
 
+const REDACT_JPEG_QUALITY = 0.92;
 const Redact = { last: null }; // the report of the latest save with redactions
 
-/* ---------- before saving ---------- */
 async function askRedactOptions() {
   const marks = Ann.items.filter((i) => i.type === "redact");
   const pages = new Set(marks.map((i) => i.page)).size;
@@ -52,7 +47,6 @@ async function askRedactOptions() {
   return { dpi: +dpi.value, ocr: ocr.input.checked, scrub: info.input.checked };
 }
 
-/* ---------- the redaction itself ---------- */
 /* Strings of the text that lies under the marked areas (read before they are painted over). */
 async function textUnder(page, rects) {
   const viewport = page.getViewport({ scale: 1 });
@@ -110,32 +104,15 @@ async function redactDocument(lib, marks, opts) {
       out.addPage(copies[ci++]);
       continue;
     }
-    const rects = byPage.get(i + 1);
-    const {
-      canvas,
-      ctx,
-      scale,
-      page: jsPage,
-      pts,
-    } = await renderForOcr(pdf, i + 1, opts.dpi);
-    for (const s of await textUnder(jsPage, rects)) report.forbidden.add(s);
-    for (const r of rects) {
-      ctx.fillStyle = r.color || "#000000";
-      ctx.fillRect(
-        Math.floor(r.x * scale) - 1,
-        Math.floor(r.y * scale) - 1,
-        Math.ceil(r.w * scale) + 2,
-        Math.ceil(r.h * scale) + 2,
-      );
-    }
-    const image = await out.embedJpg(await canvasJpeg(canvas, 0.92));
-    const page = out.addPage([pts.w, pts.h]);
-    page.drawImage(image, { x: 0, y: 0, width: pts.w, height: pts.h });
-    if (opts.ocr) {
-      const { words } = await ocrCanvas(canvas);
-      addOcrWords(page, words, scale, font);
-    }
-    canvas.width = canvas.height = 0;
+    await pictureRedactedPage(
+      out,
+      pdf,
+      i + 1,
+      byPage.get(i + 1),
+      opts,
+      font,
+      report,
+    );
   }
   if (opts.ocr) await ocrStop();
   out.setProducer("poof");
@@ -150,7 +127,35 @@ async function redactDocument(lib, marks, opts) {
   return out;
 }
 
-/* ---------- the check: read the saved file back ---------- */
+/* Adds page `num` to `out` as a picture with its marked areas painted over; records the text they hid. */
+async function pictureRedactedPage(out, pdf, num, rects, opts, font, report) {
+  const { canvas, ctx, scale, page: jsPage, pts } = await renderForOcr(
+    pdf,
+    num,
+    opts.dpi,
+  );
+  for (const s of await textUnder(jsPage, rects)) report.forbidden.add(s);
+  for (const r of rects) {
+    ctx.fillStyle = r.color || "#000000";
+    ctx.fillRect(
+      Math.floor(r.x * scale) - 1,
+      Math.floor(r.y * scale) - 1,
+      Math.ceil(r.w * scale) + 2,
+      Math.ceil(r.h * scale) + 2,
+    );
+  }
+  const image = await out.embedJpg(
+    await canvasJpeg(canvas, REDACT_JPEG_QUALITY),
+  );
+  const page = out.addPage([pts.w, pts.h]);
+  page.drawImage(image, { x: 0, y: 0, width: pts.w, height: pts.h });
+  if (opts.ocr) {
+    const { words } = await ocrCanvas(canvas);
+    addOcrWords(page, words, scale, font);
+  }
+  canvas.width = canvas.height = 0;
+}
+
 async function verifyRedaction(bytes, report) {
   const pdf = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
   const redacted = new Set(report.pages);

@@ -65,6 +65,32 @@ pub(super) struct Split {
 }
 
 impl Tab {
+    /// A new tab showing `url`, without a WebView yet.
+    pub(super) fn new_blank(
+        profile_id: String,
+        space_id: Option<String>,
+        folder_id: Option<String>,
+        url: &str,
+    ) -> Self {
+        Self {
+            id: new_id(),
+            profile_id,
+            space_id,
+            kind: Kind::Normal,
+            folder_id,
+            home: url.to_string(),
+            url: url.to_string(),
+            host: String::new(),
+            title: String::new(),
+            custom_title: None,
+            keep_awake: false,
+            favicon: None,
+            webview: None,
+            loading: false,
+            last_active: SystemTime::now(),
+        }
+    }
+
     /// The name the sidebar shows: the user's own name when there is one, else the page title.
     pub(super) fn display_title(&self) -> &str {
         self.custom_title.as_deref().unwrap_or(self.title.as_str())

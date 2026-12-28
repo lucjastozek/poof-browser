@@ -15,8 +15,7 @@ pub fn normalize(input: &str, engine: &str) -> String {
         if matches!(u.scheme(), "http" | "https") || s == "about:blank" {
             return s.to_string();
         }
-        // An extension's own page (its popup or options), opened from its pinned icon or menu: addressed with
-        // the ID WebView2 gave the extension.
+        // An installed extension's own page, addressed with the ID WebView2 gave the extension.
         if u.scheme() == "chrome-extension"
             && u.host_str()
                 .is_some_and(crate::extensions::store::is_extension_id)
@@ -56,6 +55,7 @@ pub(super) fn same_origin(a: &str, b: &str) -> bool {
     bare(&a) == bare(&b)
 }
 
+/// A web address no longer than `max`; image data URIs too when `allow_data` is set.
 pub(super) fn ok_url(s: &str, max: usize, allow_data: bool) -> bool {
     s.len() <= max
         && (s.starts_with("http://")
@@ -67,13 +67,11 @@ pub(super) fn ok_url(s: &str, max: usize, allow_data: bool) -> bool {
 pub(super) fn ok_external_url(s: &str) -> bool {
     let s = s.trim();
     s.len() <= EXTERNAL_URL_MAX
-        && [("http://", 7), ("https://", 8), ("file://", 7)]
-            .iter()
-            .any(|(scheme, len)| {
-                s.len() > *len
-                    && s.get(..*len)
-                        .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
-            })
+        && ["http://", "https://", "file://"].iter().any(|scheme| {
+            s.len() > scheme.len()
+                && s.get(..scheme.len())
+                    .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
+        })
 }
 
 pub(super) fn clip(s: &str, n: usize) -> String {

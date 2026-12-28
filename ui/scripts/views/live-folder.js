@@ -1,4 +1,4 @@
-/* ---------- live folder dialog: create or edit a folder fed by a feed or a GitHub search ---------- */
+/* The dialog that creates or edits a live folder, fed by a feed or a GitHub search. */
 const LIVE_INTERVALS = [
   [15, "15 minutes"],
   [30, "30 minutes"],
@@ -16,6 +16,65 @@ const GITHUB_EXAMPLES = [
 /* A typed address without a scheme means https. */
 const withScheme = (s) => (/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s);
 
+function liveNameInput(folder) {
+  const name = el("input", "inp");
+  name.maxLength = 40;
+  name.placeholder = "Name (optional)";
+  name.setAttribute("aria-label", "Folder name");
+  name.value = folder ? folder.name : "";
+  return name;
+}
+
+function liveAddressInput(live) {
+  const address = el("input", "inp");
+  address.placeholder = "https://example.com/feed.xml";
+  address.setAttribute("aria-label", "Feed address");
+  address.value = live && live.source.kind === "feed" ? live.source.url : "";
+  return address;
+}
+
+/* The GitHub search box, with the example searches that fill it. */
+function liveQueryInput(live) {
+  const query = el("input", "inp");
+  query.maxLength = 256;
+  query.placeholder = "is:pr is:open repo:owner/name";
+  query.setAttribute("aria-label", "GitHub search");
+  query.value = live && live.source.kind === "github" ? live.source.query : "";
+  return query;
+}
+
+function liveExamples(query) {
+  const examples = el("div", "live-examples");
+  GITHUB_EXAMPLES.forEach(([label, text]) =>
+    examples.append(
+      btn("sm ghost", label, () => {
+        query.value = text;
+        query.focus();
+      }),
+    ),
+  );
+  return examples;
+}
+
+/* The refresh interval; an interval saved by an older version that is not in the list is kept. */
+function liveIntervalSelect(live) {
+  const interval = el("select", "engine-select");
+  interval.setAttribute("aria-label", "Refresh interval");
+  LIVE_INTERVALS.forEach(([minutes, text]) => {
+    const o = el("option", null, text);
+    o.value = String(minutes);
+    o.selected = minutes === (live ? live.interval_minutes : 30);
+    interval.append(o);
+  });
+  if (live && !LIVE_INTERVALS.some(([m]) => m === live.interval_minutes)) {
+    const o = el("option", null, live.interval_minutes + " minutes");
+    o.value = String(live.interval_minutes);
+    o.selected = true;
+    interval.append(o);
+  }
+  return interval;
+}
+
 function buildLiveFolder(v, target) {
   const add = target === "add";
   const folder = add
@@ -27,33 +86,10 @@ function buildLiveFolder(v, target) {
   }
   const live = folder && folder.live;
   let kind = live ? live.source.kind : "feed";
-
-  const name = el("input", "inp");
-  name.maxLength = 40;
-  name.placeholder = "Name (optional)";
-  name.setAttribute("aria-label", "Folder name");
-  name.value = folder ? folder.name : "";
-
-  const address = el("input", "inp");
-  address.placeholder = "https://example.com/feed.xml";
-  address.setAttribute("aria-label", "Feed address");
-  address.value = live && kind === "feed" ? live.source.url : "";
-
-  const query = el("input", "inp");
-  query.maxLength = 256;
-  query.placeholder = "is:pr is:open repo:owner/name";
-  query.setAttribute("aria-label", "GitHub search");
-  query.value = live && kind === "github" ? live.source.query : "";
-
-  const examples = el("div", "live-examples");
-  GITHUB_EXAMPLES.forEach(([label, text]) =>
-    examples.append(
-      btn("sm ghost", label, () => {
-        query.value = text;
-        query.focus();
-      }),
-    ),
-  );
+  const name = liveNameInput(folder);
+  const address = liveAddressInput(live);
+  const query = liveQueryInput(live);
+  const interval = liveIntervalSelect(live);
   const feedBox = field(
     "Feed address",
     address,
@@ -66,29 +102,13 @@ function buildLiveFolder(v, target) {
   const githubBox = field(
     "GitHub search",
     query,
-    examples,
+    liveExamples(query),
     el(
       "div",
       "note",
       "Searches public GitHub. Replace words like owner/name and username with real ones.",
     ),
   );
-
-  const interval = el("select", "engine-select");
-  interval.setAttribute("aria-label", "Refresh interval");
-  LIVE_INTERVALS.forEach(([minutes, text]) => {
-    const o = el("option", null, text);
-    o.value = String(minutes);
-    o.selected = minutes === (live ? live.interval_minutes : 30);
-    interval.append(o);
-  });
-  // An interval saved by an older version may not be in the list.
-  if (live && !LIVE_INTERVALS.some(([m]) => m === live.interval_minutes)) {
-    const o = el("option", null, live.interval_minutes + " minutes");
-    o.value = String(live.interval_minutes);
-    o.selected = true;
-    interval.append(o);
-  }
 
   const show = () => {
     feedBox.hidden = kind !== "feed";

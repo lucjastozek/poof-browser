@@ -1,10 +1,3 @@
-# Builds the Windows installer and publishes it as a GitHub release.
-#
-#   Release:  bump `version` in Cargo.toml, commit, then
-#             git tag v1.2.3 && git push origin v1.2.3
-#   Dry run:  Actions > Release > Run workflow (builds the installer, publishes nothing)
-#
-# The app checks this repository's latest release and installs newer versions when it closes.
 name: Release
 
 on:
@@ -26,7 +19,6 @@ jobs:
           node-version: 24
           cache: npm
 
-      # The MingCute icons: the build script reads them from node_modules.
       - name: Install icon package
         run: npm ci --ignore-scripts --no-audit --no-fund
 
@@ -53,7 +45,6 @@ jobs:
 
       - name: Build
         env:
-          # Baked into the binary: where the auto-updater looks for new releases.
           POOF_UPDATE_REPO: ${{ github.repository }}
         run: cargo build --release
 

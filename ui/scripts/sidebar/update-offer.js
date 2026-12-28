@@ -1,6 +1,5 @@
-/* ---------- "Update available" card ----------
-   The browser calls __updateOffer({version}) when a newer release exists at startup, and
-   __updateOffer(null) once it was answered. Shares its look with the password card. */
+/* "Update available" card. The browser calls __updateOffer({version}) when a newer release exists at
+   startup, and __updateOffer(null) once it was answered. */
 (() => {
   let card = null;
 
@@ -16,30 +15,14 @@
 
   function show({ version }) {
     const title = "poof " + version + " is available";
-    card = el("div");
-    card.id = "update-offer";
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-label", title);
-
-    const text = el("div", "pw-text");
-    text.append(
-      el("div", "pw-title", title),
-      el("div", "pw-user", "Restarts poof to update"),
-    );
-    const head = el("div", "pw-head");
-    head.append(ic("download-2", 18), text);
-
-    const actions = el("div", "pw-actions");
+    const offer = offerCard("update-offer", title, "Restarts poof to update", "download-2");
+    card = offer.card;
     const now = btn("primary sm", "Update now", () => answer("update_accept"));
     const later = btn("ghost sm", "Later", () => answer("update_later"));
     now.title = title + ": download, install and restart";
     later.title = "Install when poof closes";
-    actions.append(now, later);
-
-    card.append(head, actions);
-    $("side").append(card);
-    // A collapsed sidebar is hidden: peek it open so the prompt can't go unseen.
-    if (S && S.sidebar_collapsed) send({ cmd: "sidebar_peek", open: true });
+    offer.actions.append(now, later);
+    showOfferCard(card);
   }
 
   window.__updateOffer = (info) => {

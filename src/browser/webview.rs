@@ -12,88 +12,13 @@ impl Browser {
         let profile_id = self.tabs[idx].profile_id.clone();
         let url = self.tabs[idx].url.clone();
         let bounds = self.content_rect();
-        let accent = self.cur_space().color.clone();
+        let scripts = self.init_scripts(&id);
         let dir = self.root.join("profiles").join(&profile_id);
-        let sb_on = self.scrollbar_visible;
-        let peek_js = mini::peek_script(self.p.peek_links);
-        let boost_js = boosts::boost_script(&self.p.boosts);
-        let guard_js = sleep_guard_script(self.sleep_snaps.get(&id));
         let ctx = self
             .contexts
             .entry(profile_id.clone())
             .or_insert_with(|| WebContext::new(Some(dir)));
-
-        let (p1, p2, p3) = (self.proxy.clone(), self.proxy.clone(), self.proxy.clone());
-        let (id1, id2) = (id.clone(), id.clone());
-        let (nav_proxy, nav_tab) = (self.proxy.clone(), id.clone());
-        let (load_proxy, load_tab) = (self.proxy.clone(), id.clone());
-
-        let builder = WebViewBuilder::new_with_web_context(ctx)
-            .with_bounds(bounds)
-            .with_visible(false)
-            .with_devtools(false)
-            // Pinch (touchpad / touch screen) and Ctrl+wheel zoom; pages such as Figma still
-            // receive the wheel events first and can handle them themselves.
-            .with_hotkeys_zoom(true)
-            .with_url(&url)
-            // First, so every page script can post through `__poofPost` (see ipc-guard.js).
-            .with_initialization_script_for_main_only(include_str!("js/ipc-guard.js"), false)
-            // Web Store detail pages: their "Add to Chrome" button installs into poof (needs ipc-guard).
-            .with_initialization_script_for_main_only(include_str!("js/store-button.js"), false)
-            .with_initialization_script_for_main_only(INIT_JS, false)
-            .with_initialization_script_for_main_only(boost_js, false)
-            .with_initialization_script_for_main_only(MEDIA_JS, false)
-            .with_initialization_script_for_main_only(peek_js, false)
-            .with_initialization_script_for_main_only(scrollbar_script(&accent, sb_on), false)
-            .with_initialization_script_for_main_only(pdf_theme_script(&accent), false)
-            .with_initialization_script_for_main_only(pip::TRACK_JS, false)
-            .with_initialization_script_for_main_only(LIVE_JS, false)
-            .with_initialization_script_for_main_only(PROBLEMS_JS, false)
-            .with_initialization_script_for_main_only(guard_js, false)
-            .with_initialization_script_for_main_only(SWIPE_NAV_JS, false)
-            .with_initialization_script_for_main_only(FULLSCREEN_JS, false)
-            .with_initialization_script_for_main_only(PASSWORDS_JS, true)
-            // WebView2's load events: a page that starts loading, and one that finishes.
-            .with_on_page_load_handler(move |event, _address| {
-                let _ = load_proxy.send_event(UserEvent::PageLoading {
-                    tab: load_tab.clone(),
-                    loading: matches!(event, wry::PageLoadEvent::Started),
-                });
-            })
-            .with_navigation_handler(move |address| {
-                let allowed = pdf_viewer::allow_navigation(&address, &nav_tab, &nav_proxy);
-                if !allowed {
-                    // A refused navigation never loads: nothing is loading in the tab after it.
-                    let _ = nav_proxy.send_event(UserEvent::PageLoading {
-                        tab: nav_tab.clone(),
-                        loading: false,
-                    });
-                }
-                allowed
-            })
-            .with_ipc_handler(move |req| {
-                let _ = p1.send_event(UserEvent::Page {
-                    tab: id1.clone(),
-                    body: req.into_body(),
-                });
-            })
-            .with_document_title_changed_handler(move |title| {
-                let _ = p2.send_event(UserEvent::Title {
-                    tab: id2.clone(),
-                    title,
-                });
-            })
-            // target=_blank opens a new tab; popups and sign-in windows open as a poof popup window.
-            .with_new_window_req_handler(move |url, features| {
-                let is_popup = features.size.is_some() || features.position.is_some();
-                match new_window_decision(url, is_popup, &p3) {
-                    // `popup::watch_popups` creates the poof window; the default popup stays only
-                    // where that cannot run.
-                    NewWindowResponse::Allow if cfg!(windows) => NewWindowResponse::Deny,
-                    other => other,
-                }
-            });
-
+        let builder = tab_builder(ctx, &self.proxy, &id, &url, bounds, scripts);
         let builder = pdf_viewer::register(builder);
 
         #[cfg(windows)]
@@ -120,6 +45,100 @@ impl Browser {
         self.apply_site_override(&id, true);
         Ok(())
     }
+
+    /// The scripts every page of a tab gets, in load order, each with whether it runs in the main
+    /// frame only.
+    fn init_scripts(&self, id: &str) -> Vec<(String, bool)> {
+        let accent = self.cur_space().color.clone();
+        vec![
+            // First, so every page script can post through `__poofPost` (see ipc-guard.js).
+            (include_str!("js/ipc-guard.js").into(), false),
+            // Web Store detail pages: their "Add to Chrome" button installs into poof (needs ipc-guard).
+            (include_str!("js/store-button.js").into(), false),
+            (INIT_JS.into(), false),
+            (boosts::boost_script(&self.p.boosts), false),
+            (MEDIA_JS.into(), false),
+            (mini::peek_script(self.p.peek_links), false),
+            (scrollbar_script(&accent, self.scrollbar_visible), false),
+            (pdf_theme_script(&accent), false),
+            (pip::TRACK_JS.into(), false),
+            (LIVE_JS.into(), false),
+            (PROBLEMS_JS.into(), false),
+            (sleep_guard_script(self.sleep_snaps.get(id)), false),
+            (SWIPE_NAV_JS.into(), false),
+            (FULLSCREEN_JS.into(), false),
+            (PASSWORDS_JS.into(), true),
+        ]
+    }
+}
+
+/// The builder of a tab's WebView: its bounds, page scripts, and the handlers that report what the
+/// page does (loads, navigations, messages, title, new windows) to the main loop.
+fn tab_builder<'a>(
+    ctx: &'a mut WebContext,
+    proxy: &EventLoopProxy<UserEvent>,
+    id: &str,
+    url: &str,
+    bounds: Rect,
+    scripts: Vec<(String, bool)>,
+) -> WebViewBuilder<'a> {
+    let (p1, p2, p3) = (proxy.clone(), proxy.clone(), proxy.clone());
+    let (id1, id2) = (id.to_string(), id.to_string());
+    let (nav_proxy, nav_tab) = (proxy.clone(), id.to_string());
+    let (load_proxy, load_tab) = (proxy.clone(), id.to_string());
+
+    let mut builder = WebViewBuilder::new_with_web_context(ctx)
+        .with_bounds(bounds)
+        .with_visible(false)
+        .with_devtools(false)
+        // Pinch (touchpad / touch screen) and Ctrl+wheel zoom; pages such as Figma still
+        // receive the wheel events first and can handle them themselves.
+        .with_hotkeys_zoom(true)
+        .with_url(url)
+        // WebView2's load events: a page that starts loading, and one that finishes.
+        .with_on_page_load_handler(move |event, _address| {
+            let _ = load_proxy.send_event(UserEvent::PageLoading {
+                tab: load_tab.clone(),
+                loading: matches!(event, wry::PageLoadEvent::Started),
+            });
+        })
+        .with_navigation_handler(move |address| {
+            let allowed = pdf_viewer::allow_navigation(&address, &nav_tab, &nav_proxy);
+            if !allowed {
+                // A refused navigation never loads: nothing is loading in the tab after it.
+                let _ = nav_proxy.send_event(UserEvent::PageLoading {
+                    tab: nav_tab.clone(),
+                    loading: false,
+                });
+            }
+            allowed
+        })
+        .with_ipc_handler(move |req| {
+            let _ = p1.send_event(UserEvent::Page {
+                tab: id1.clone(),
+                body: req.into_body(),
+            });
+        })
+        .with_document_title_changed_handler(move |title| {
+            let _ = p2.send_event(UserEvent::Title {
+                tab: id2.clone(),
+                title,
+            });
+        })
+        // target=_blank opens a new tab; popups and sign-in windows open as a poof popup window.
+        .with_new_window_req_handler(move |url, features| {
+            let is_popup = features.size.is_some() || features.position.is_some();
+            match new_window_decision(url, is_popup, &p3) {
+                // `popup::watch_popups` creates the poof window; the default popup stays only
+                // where that cannot run.
+                NewWindowResponse::Allow if cfg!(windows) => NewWindowResponse::Deny,
+                other => other,
+            }
+        });
+    for (script, main_frame_only) in scripts {
+        builder = builder.with_initialization_script_for_main_only(script, main_frame_only);
+    }
+    builder
 }
 
 /// Decides what to do with a `target=_blank` / `window.open` request from a page.

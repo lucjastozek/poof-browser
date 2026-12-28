@@ -1,7 +1,7 @@
 //! Unit tests for state defaults, migration and link rules.
 
 use super::link_rules::{
-    clean_pattern, first_match, resolve_space, LinkRule, RuleMatch, RuleTarget,
+    clean_pattern, first_rule, resolve_space, LinkRule, RuleMatch, RuleTarget,
 };
 use super::{model::Site, *};
 
@@ -122,6 +122,15 @@ fn space_of(profile: &Profile, name: &str) -> Space {
         icon: "house".into(),
         color: "#6dc5e2".into(),
     }
+}
+
+fn first_match<'a>(
+    rules: &'a [LinkRule],
+    url: &str,
+    spaces: &[Space],
+    profiles: &[Profile],
+) -> Option<&'a RuleTarget> {
+    first_rule(rules, url, spaces, profiles).map(|rule| &rule.target)
 }
 
 #[test]

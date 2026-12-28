@@ -1,8 +1,6 @@
-/* ---------- the empty stage ----------
-   What the page area shows when no page is open: the wordmark and one way in to the command palette. */
+/* The empty stage: the wordmark and one way in to the command palette. */
 
-/* No page is open. The first time in a run that is the command palette, as the start page used to be;
-   after that it is the blank stage, and the palette opens when asked (Ctrl+T, the New tab row). */
+/* The first time in a run the palette shows, as the start page used to; after that the blank stage. */
 let emptyStageShown = false;
 function showEmptyStage() {
   if (emptyStageShown) {
@@ -13,7 +11,7 @@ function showEmptyStage() {
   openView("palette");
 }
 
-/* The chord the user has for a browser action (the default unless they changed it), or "". */
+/* The chord the user has for a browser action, or "". */
 function chordFor(id) {
   const item = (S.shortcuts || []).find((x) => x.id === id);
   return item ? item.chord : "";

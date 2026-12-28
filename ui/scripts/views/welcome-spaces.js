@@ -1,4 +1,4 @@
-/* ---------- welcome tour: make a space ---------- */
+/* Welcome tour step: make a space. */
 
 const TOUR_SPACE_ICONS = [
   "briefcase",

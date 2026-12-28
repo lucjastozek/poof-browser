@@ -1,5 +1,4 @@
-/* ---------- the wordmark and the empty stage (views/blank-stage.js) ----------
-   The wordmark is also used by the welcome tour (welcome.css overrides its size there). */
+/* The wordmark and the empty stage (blank-stage.js). The welcome tour sets its own size (welcome-scenes.css). */
 
 .mark {
   font: 600 52px/1 var(--f-display);

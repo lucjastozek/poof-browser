@@ -1,4 +1,3 @@
-/* ---------- text formatting shared by the history and downloads views ---------- */
 /* Host of an address without a leading "www."; the input itself when it is not an address. */
 function hostOf(u) {
   try {

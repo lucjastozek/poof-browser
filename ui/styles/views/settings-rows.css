@@ -1,6 +1,6 @@
 /* Settings: sections, cards, rows, switches, status rows and the controls inside them. */
 
-/* ---------- sections: a label over a rounded card of rows ---------- */
+/* A section is a label over a rounded card of rows. */
 .settings-panel .fl {
   display: flex;
   flex-direction: column;
@@ -31,8 +31,7 @@
 .sgroup > * + * {
   border-top: 1px solid var(--line);
 }
-.sgroup > .note,
-.sgroup > .panel-note {
+.sgroup > .note {
   max-width: 62ch;
   margin: 0;
   padding: 12px 0;
@@ -62,20 +61,12 @@
 }
 .srow small,
 .switch small,
-.default-browser .t small,
-.retention-copy small {
+.default-browser .t small {
   color: var(--s-hint);
   font-size: 12px;
   line-height: 1.45;
 }
-.retention-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 
-/* ---------- rows ---------- */
 .sgroup > .default-browser,
 .sgroup > .srow {
   padding: 12px 0;
@@ -160,7 +151,7 @@
   color: var(--danger);
 }
 
-/* ---------- status rows: default browser, version and updates ---------- */
+/* Status rows: default browser, version and updates. */
 .default-browser {
   display: flex;
   align-items: center;
@@ -220,205 +211,4 @@
 .status-actions[hidden],
 .default-browser .btn[hidden] {
   display: none;
-}
-
-/* ---------- controls ---------- */
-.settings-modal .btn:disabled {
-  opacity: 0.45;
-  pointer-events: none;
-}
-.settings-modal .btn.sm {
-  flex: none;
-  background: var(--surface);
-  white-space: nowrap;
-}
-.settings-modal .btn.sm:hover {
-  background: var(--hover);
-}
-.settings-modal .btn.sm.primary {
-  background: var(--accent);
-}
-.settings-modal .btn.sm.primary:hover {
-  background: color-mix(in srgb, var(--accent) 86%, var(--accent-ink));
-}
-.settings-modal .btn.ghost {
-  background: transparent;
-  color: var(--ink-2);
-}
-.settings-modal .btn.ghost:hover {
-  color: var(--ink);
-  background: var(--hover);
-}
-
-/* The switch: a little larger than the shared one, and it squashes when pressed. */
-.settings-modal .switch .track {
-  width: 42px;
-  height: 24px;
-}
-.settings-modal .switch .track::after {
-  top: 3px;
-  left: 3px;
-  width: 18px;
-  height: 18px;
-  transition:
-    transform var(--t-base) var(--ease-spring),
-    width var(--t-fast) var(--ease);
-}
-.settings-modal .switch:active .track::after {
-  width: 23px;
-}
-.settings-modal .switch[aria-checked="true"] .track::after {
-  transform: translateX(18px);
-}
-.settings-modal .switch[aria-checked="true"]:active .track::after {
-  transform: translateX(13px);
-}
-.settings-modal .switch:hover .track {
-  background: color-mix(in srgb, var(--ink) 30%, transparent);
-}
-.settings-modal .switch[aria-checked="true"]:hover .track {
-  background: var(--accent);
-}
-.settings-modal .switch:focus-visible .track {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-.settings-modal .switch[aria-checked="true"]:focus-visible .track {
-  box-shadow:
-    0 0 0 2px var(--s-card),
-    0 0 0 4px var(--focus);
-}
-
-.settings-modal .seg {
-  flex-wrap: wrap;
-  max-width: 100%;
-  padding: 3px;
-  border-radius: var(--r-md);
-}
-.settings-modal .seg button {
-  flex: none;
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 7px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.settings-modal .seg button.on {
-  background: var(--s-thumb);
-  box-shadow:
-    0 0 0 1px var(--line),
-    var(--shadow-sm);
-}
-
-/* Drop-downs: native menu, our own chevron. */
-.engine-select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 140px;
-  max-width: 100%;
-  height: 32px;
-  padding: 0 28px 0 10px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
-  color: var(--ink);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
-      right 10px center / 10px 6px no-repeat,
-    var(--surface);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition:
-    border-color var(--t-fast),
-    background-color var(--t-fast);
-}
-.engine-select:hover {
-  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
-}
-.engine-select:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.engine-select option,
-.engine-select optgroup {
-  color: var(--ink);
-  background: var(--raised);
-}
-
-.settings-panel .inp {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: var(--r-sm);
-  font-size: 12px;
-  background: var(--surface);
-  border-color: var(--line-2);
-}
-.settings-panel .inp:focus,
-.settings-panel .inp:focus-visible {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
-}
-.settings-panel textarea.inp,
-.srow-c textarea.inp {
-  height: auto;
-  min-height: 64px;
-  padding: 8px 10px;
-  resize: vertical;
-  font:
-    12px/1.5 ui-monospace,
-    "Cascadia Mono",
-    Consolas,
-    monospace;
-}
-.settings-panel textarea.boost-code {
-  height: 96px;
-  min-height: 64px;
-  white-space: pre;
-}
-input[type="time"].inp::-webkit-calendar-picker-indicator {
-  opacity: 0.5;
-  cursor: pointer;
-}
-input[type="time"].inp::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.9;
-}
-
-.preset-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.preset-row .chip {
-  height: 28px;
-  padding: 0 11px;
-  font-size: 12px;
-  background: var(--surface);
-}
-.preset-row .chip:hover {
-  background: var(--hover);
-}
-.preset-row .inp {
-  flex: 1 1 180px;
-  min-width: 0;
-}
-
-/* Touch screens and big trackpads get bigger targets. */
-@media (pointer: coarse) {
-  .settings-modal .btn.sm {
-    height: 36px;
-  }
-  .sgroup > .switch {
-    padding: 14px 16px;
-  }
-  .settings-modal .switch .track {
-    width: 48px;
-    height: 28px;
-  }
-  .settings-modal .switch .track::after {
-    width: 22px;
-    height: 22px;
-    top: 3px;
-  }
-  .settings-modal .switch[aria-checked="true"] .track::after {
-    transform: translateX(20px);
-  }
 }

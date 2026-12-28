@@ -2,26 +2,71 @@
 
 use super::*;
 
+/// Largest message a page may send, in bytes.
+const PAGE_MSG_MAX_BYTES: usize = 700_000;
+/// Longest address a page may ask the browser to open or peek.
+const PAGE_URL_MAX: usize = 4096;
+/// Largest problem count shown for a tab (console errors, failed requests).
+const PROBLEM_COUNT_MAX: u32 = 999;
+/// Longest capture stamp kept, in characters.
+const CAPTURE_STAMP_MAX: usize = 24;
+
+/// Whether handling this message can change the sidebar, so the sidebar must be pushed afterwards.
+fn page_msg_changes_sidebar(msg: &PageMsg) -> bool {
+    matches!(
+        msg,
+        PageMsg::OpenBackground { .. }
+            | PageMsg::Problems { .. }
+            | PageMsg::Meta { .. }
+            | PageMsg::Favicon { .. }
+            | PageMsg::Fullscreen { .. }
+            | PageMsg::BoostZap { .. }
+            | PageMsg::Media { .. }
+            | PageMsg::Focus
+            | PageMsg::StoreInstall
+    )
+}
+
+/// Keeps a capture's stamp to plain characters, since it goes into a file name.
+fn set_capture_stamp(stamp: &str) {
+    if let Ok(mut current) = capture::STAMP.lock() {
+        *current = stamp
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || " .-".contains(*c))
+            .take(CAPTURE_STAMP_MAX)
+            .collect();
+    }
+}
+
 impl Browser {
-    /// Messages from web pages are untrusted: strict parsing, size limits, own-tab only.
+    /// Handles one message from a page. Messages are untrusted: strict parsing, size limits, own-tab only.
     pub(super) fn handle_page(&mut self, tab: &str, body: &str) {
-        if body.len() > 700_000 {
+        if body.len() > PAGE_MSG_MAX_BYTES {
             return;
         }
         let Ok(msg) = serde_json::from_str::<PageMsg>(body) else {
             return;
         };
+        let changes_sidebar = page_msg_changes_sidebar(&msg);
+        self.run_page_msg(tab, msg);
+        if changes_sidebar {
+            // The sidebar is a separate WebView and only sees tab changes through pushed state.
+            // (Identical states are dropped inside push_state.)
+            self.push_state();
+        }
+    }
+
+    fn run_page_msg(&mut self, tab: &str, msg: PageMsg) {
         match msg {
-            // Internal messages come from native code only (empty tab id); a page always has its
-            // own non-empty id baked in, so it cannot forge them. Arms below rely on this.
+            // Internal messages come from native code only (empty tab id). A page always has its
+            // own non-empty id baked in, so it cannot forge them. The arms below rely on this.
             PageMsg::Relayout => {
                 if tab.is_empty() {
                     self.relayout();
                 }
-                return;
             }
             PageMsg::OpenBackground { u } => {
-                if tab.is_empty() && ok_url(&u, 4096, false) {
+                if tab.is_empty() && ok_url(&u, PAGE_URL_MAX, false) {
                     if let Err(e) = self.open_background_tab(&u) {
                         log::error!("{e:#}");
                     }
@@ -37,13 +82,11 @@ impl Browser {
                 if tab.is_empty() {
                     self.on_context_menu_open(&menu_tab, &items, x, y, &u);
                 }
-                return;
             }
             PageMsg::CtxPick { n, id, c, l } => {
                 if !tab.is_empty() {
                     self.on_context_menu_pick(tab, &n, id, &c, &l);
                 }
-                return;
             }
             PageMsg::Capture {
                 n,
@@ -57,45 +100,20 @@ impl Browser {
                 dst,
                 pad,
             } => {
-                if let Ok(mut stamp) = capture::STAMP.lock() {
-                    *stamp = s
-                        .chars()
-                        .filter(|c| c.is_ascii_alphanumeric() || " .-".contains(*c))
-                        .take(24)
-                        .collect();
-                }
+                set_capture_stamp(&s);
                 let region = (w > 0.0 && h > 0.0).then_some(capture::Region { x, y, w, h, dpr: d });
                 self.on_page_capture(tab, &n, region, capture::Options::from_page(&f, &dst, pad));
-                return;
             }
             PageMsg::Problems { c } => self.on_page_problems(tab, c),
             PageMsg::Meta { u } => self.on_page_meta(tab, u),
             PageMsg::Favicon { f } => self.on_page_favicon(tab, f),
             PageMsg::Fullscreen { active } => self.handle_fullscreen(tab, active),
-            PageMsg::PwForm => {
-                self.on_page_password_form(tab);
-                return;
-            }
-            PageMsg::PwSubmit { u, p } => {
-                self.on_page_password_submit(tab, u, p);
-                return;
-            }
-            PageMsg::Vid => {
-                self.on_page_video(tab);
-                return;
-            }
-            PageMsg::Live { on } => {
-                self.on_page_live(tab, on);
-                return;
-            }
-            PageMsg::Snap { hold, u, y, f } => {
-                self.on_page_snap(tab, hold, u, y, f);
-                return;
-            }
-            PageMsg::Pip { active } => {
-                self.on_page_pip(tab, active);
-                return;
-            }
+            PageMsg::PwForm => self.on_page_password_form(tab),
+            PageMsg::PwSubmit { u, p } => self.on_page_password_submit(tab, u, p),
+            PageMsg::Vid => self.on_page_video(tab),
+            PageMsg::Live { on } => self.on_page_live(tab, on),
+            PageMsg::Snap { hold, u, y, f } => self.on_page_snap(tab, hold, u, y, f),
+            PageMsg::Pip { active } => self.on_page_pip(tab, active),
             PageMsg::BoostZap { s } => {
                 if !tab.is_empty() {
                     self.add_zap(tab, s);
@@ -105,38 +123,33 @@ impl Browser {
                 if !tab.is_empty() {
                     self.run_boost_js(tab);
                 }
-                return;
             }
             PageMsg::Media {
                 on,
                 playing,
                 title,
                 artist,
-            } => {
-                self.on_page_media(tab, on, playing, title, artist);
-            }
+            } => self.on_page_media(tab, on, playing, title, artist),
             PageMsg::PeekClose => {
                 if self.visible.as_deref() == Some(tab) {
                     self.close_peek();
                 }
-                return;
             }
-            PageMsg::Peek { u } => {
-                let from_visible = self.visible.as_deref() == Some(tab);
-                if from_visible && ok_url(&u, 4096, false) {
-                    if let Err(error) = self.open_peek(&u) {
-                        log::warn!("peek failed: {error:#}");
-                        let _ = self.new_tab(&u);
-                    }
-                }
-                return;
-            }
+            PageMsg::Peek { u } => self.peek_from_page(tab, &u),
             PageMsg::Focus => self.on_page_focus(tab),
             PageMsg::StoreInstall => self.on_store_install(tab),
         }
-        // The sidebar is a separate WebView and only sees tab changes through pushed state.
-        // (Identical states are dropped inside push_state.)
-        self.push_state();
+    }
+
+    /// The visible page asked to peek at a link. If peeking fails, the link opens as a tab.
+    fn peek_from_page(&mut self, tab: &str, u: &str) {
+        let from_visible = self.visible.as_deref() == Some(tab);
+        if from_visible && ok_url(u, PAGE_URL_MAX, false) {
+            if let Err(error) = self.open_peek(u) {
+                log::warn!("peek failed: {error:#}");
+                let _ = self.new_tab(u);
+            }
+        }
     }
 
     /// The page's problem count (console errors, failed requests); 0 on a fresh load.
@@ -144,17 +157,15 @@ impl Browser {
         if tab.is_empty() || !self.tabs.iter().any(|t| t.id == tab) {
             return;
         }
-        match count.min(999) {
+        match count.min(PROBLEM_COUNT_MAX) {
             0 => self.tab_errors.remove(tab),
             n => self.tab_errors.insert(tab.to_string(), n),
         };
     }
 
-    /// The page (or WebView2) reported its address: tracks the host, site stats and history.
-    /// A page reports its own address, but a page can say anything; the sidebar, history, saved
-    /// logins and per-site settings all go by that address. Only an address on the origin the
-    /// WebView really shows is believed, so a page can change its path (`pushState`) and nothing
-    /// else: it cannot pass itself off as another site.
+    /// Whether a page's reported address is on the origin its WebView really shows. The sidebar,
+    /// history, saved logins and site settings go by that address, so a page may change its path
+    /// (`pushState`) but never its site.
     fn reported_url_is_genuine(&self, tab: &str, reported: &str) -> bool {
         let shown = self
             .tabs

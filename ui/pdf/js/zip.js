@@ -17,7 +17,51 @@ function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/* files: [{name, bytes}] -> Uint8Array */
+const ZIP_VERSION = 20;
+const ZIP_UTF8_NAMES = 0x0800;
+/* Fixed timestamp (12:00:00, 2025-01-01) so the same files always give the same bytes. */
+const ZIP_TIME = 0x6000;
+const ZIP_DATE = 0x5a21;
+
+function localHeader(name, crc, size) {
+  const h = new DataView(new ArrayBuffer(30));
+  h.setUint32(0, 0x04034b50, true);
+  h.setUint16(4, ZIP_VERSION, true);
+  h.setUint16(6, ZIP_UTF8_NAMES, true);
+  h.setUint16(10, ZIP_TIME, true);
+  h.setUint16(12, ZIP_DATE, true);
+  h.setUint32(14, crc, true);
+  h.setUint32(18, size, true);
+  h.setUint32(22, size, true);
+  h.setUint16(26, name.length, true);
+  return new Uint8Array(h.buffer);
+}
+function centralHeader(c) {
+  const h = new DataView(new ArrayBuffer(46));
+  h.setUint32(0, 0x02014b50, true);
+  h.setUint16(4, ZIP_VERSION, true);
+  h.setUint16(6, ZIP_VERSION, true);
+  h.setUint16(8, ZIP_UTF8_NAMES, true);
+  h.setUint16(12, ZIP_TIME, true);
+  h.setUint16(14, ZIP_DATE, true);
+  h.setUint32(16, c.crc, true);
+  h.setUint32(20, c.size, true);
+  h.setUint32(24, c.size, true);
+  h.setUint16(28, c.name.length, true);
+  h.setUint32(42, c.offset, true);
+  return new Uint8Array(h.buffer);
+}
+function endRecord(count, centralSize, centralStart) {
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, count, true);
+  end.setUint16(10, count, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, centralStart, true);
+  return new Uint8Array(end.buffer);
+}
+
+/* files: [{name, bytes}] -> application/zip Blob */
 function makeZip(files) {
   const enc = new TextEncoder();
   const parts = [];
@@ -30,44 +74,16 @@ function makeZip(files) {
   for (const f of files) {
     const name = enc.encode(f.name);
     const crc = crc32(f.bytes);
-    const head = new DataView(new ArrayBuffer(30));
-    head.setUint32(0, 0x04034b50, true);
-    head.setUint16(4, 20, true);
-    head.setUint16(6, 0x0800, true); // UTF-8 names
-    head.setUint16(10, 0x6000, true); // fixed time
-    head.setUint16(12, 0x5a21, true); // fixed date
-    head.setUint32(14, crc, true);
-    head.setUint32(18, f.bytes.length, true);
-    head.setUint32(22, f.bytes.length, true);
-    head.setUint16(26, name.length, true);
     central.push({ name, crc, size: f.bytes.length, offset });
-    push(new Uint8Array(head.buffer));
+    push(localHeader(name, crc, f.bytes.length));
     push(name);
     push(f.bytes);
   }
   const start = offset;
   for (const c of central) {
-    const h = new DataView(new ArrayBuffer(46));
-    h.setUint32(0, 0x02014b50, true);
-    h.setUint16(4, 20, true);
-    h.setUint16(6, 20, true);
-    h.setUint16(8, 0x0800, true);
-    h.setUint16(12, 0x6000, true);
-    h.setUint16(14, 0x5a21, true);
-    h.setUint32(16, c.crc, true);
-    h.setUint32(20, c.size, true);
-    h.setUint32(24, c.size, true);
-    h.setUint16(28, c.name.length, true);
-    h.setUint32(42, c.offset, true);
-    push(new Uint8Array(h.buffer));
+    push(centralHeader(c));
     push(c.name);
   }
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, 0x06054b50, true);
-  end.setUint16(8, central.length, true);
-  end.setUint16(10, central.length, true);
-  end.setUint32(12, offset - start, true);
-  end.setUint32(16, start, true);
-  push(new Uint8Array(end.buffer));
+  push(endRecord(central.length, offset - start, start));
   return new Blob(parts, { type: "application/zip" });
 }

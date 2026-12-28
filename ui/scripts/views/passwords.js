@@ -1,7 +1,5 @@
-/* ---------- saved passwords ----------
-   Opened from Settings. The list holds site, username and date only; a password is requested
-   from the browser when the user shows or copies it, and dropped from the page again after
-   a few seconds. Styled by styles/views/passwords.css. */
+/* Saved passwords, opened from Settings. The list holds site, username and date only; a password
+   is requested from the browser when shown or copied, and dropped from the page after a few seconds. */
 (() => {
   const REVEAL_MS = 10000;
   const MASK = "••••••••••";
@@ -251,26 +249,15 @@
 
 /* The Settings section: turn saving and filling on or off, and open the list. */
 function passwordSettingsField() {
-  const toggle = el("button", "switch");
-  toggle.type = "button";
-  toggle.setAttribute("role", "switch");
-  toggle.setAttribute("aria-checked", String(S.save_passwords !== false));
-  const text = el("span", "t");
-  text.append(
-    el("span", null, "Save and fill passwords"),
-    el(
-      "small",
-      null,
-      "Offer to save logins, and fill them in on the same site",
-    ),
+  const toggle = switchRow(
+    "Save and fill passwords",
+    "Offer to save logins, and fill them in on the same site",
+    S.save_passwords !== false,
+    (on) => {
+      S.save_passwords = on;
+      send({ cmd: "set_save_passwords", on });
+    },
   );
-  toggle.append(text, el("span", "track"));
-  toggle.onclick = () => {
-    const on = toggle.getAttribute("aria-checked") !== "true";
-    toggle.setAttribute("aria-checked", String(on));
-    S.save_passwords = on;
-    send({ cmd: "set_save_passwords", on });
-  };
   const manage = btn("sm", "Open", () => window.__openPasswords());
   manage.type = "button";
   manage.setAttribute("aria-label", "Manage saved passwords");

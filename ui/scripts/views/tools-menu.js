@@ -1,10 +1,7 @@
-/* ---------- page tools: the topbar's one menu for what used to be its own buttons ----------
-   Capture, reading view, device mode, developer tools and the extensions page live here now. Each item
-   sends the command its shortcut sends, so the menu is one more way in, not a second implementation. The
-   items are a pure function of the state (`pageToolItems`), so they are tested without the browser. The menu
-   itself is shown by tools-popover.js. */
+/* The topbar's page tools menu. Each item sends the command its shortcut sends; `pageToolItems` is a pure
+   function of the state, so tools/tools-menu.test.js covers it. tools-popover.js shows the menu. */
 
-/* The PDF viewer is a page the browser draws itself: there is no page to capture, read or inspect. */
+/* The PDF viewer is drawn by the browser: there is no page to capture, read or inspect. */
 function isPdfUrl(url) {
   try {
     const u = new URL(url || "");
@@ -19,8 +16,7 @@ function isPdfUrl(url) {
   }
 }
 
-/* The items for the page `state` shows. `chordOf(id)` is the chord the person has for a browser action,
-   or "". Without a page only Extensions is live, as it always was. */
+/* The items for the page `state` shows; `chordOf(id)` gives the chord for a browser action, or "". */
 function pageToolItems(state, chordOf) {
   const active = !!(state && state.active);
   const pdf = isPdfUrl(state && state.url);
@@ -68,8 +64,7 @@ function pageToolItems(state, chordOf) {
   return items;
 }
 
-/* The rows as the native popover is sent them. A separator stays "-". An item keeps what the view draws: its icon
-   as markup (the view has no icon pack), not its `run` function, which stays in the sidebar. */
+/* The rows the native popover is sent: the icon as markup (the view has no icon pack); `run` stays here. */
 function toolRowsForPopover(items, iconMarkup) {
   return items.map((item) =>
     typeof item === "string"

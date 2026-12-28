@@ -9,6 +9,8 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const TEXT_BASELINE = 0.95; // first baseline, in font sizes below the top of a text box
 const LINE_HEIGHT = 1.2;
 const HANDLE = 5; // px of the resize handles
+const REDACT_RED = "#e0342b";
+const UNDO_LIMIT = 100;
 const SWATCHES = [
   "#111111",
   "#e0342b",
@@ -128,7 +130,7 @@ const Ann = {
   active: false,
   tool: "select",
   color: SWATCHES[0],
-  redactColor: "#e0342b",
+  redactColor: REDACT_RED,
   width: 3,
   size: 16,
   font: "Arimo",
@@ -150,7 +152,6 @@ const svgEl = (tag, attrs = {}) => {
 };
 const measureCtx = document.createElement("canvas").getContext("2d");
 
-/* ---------- model ---------- */
 function textLines(item) {
   return String(item.text).split("\n");
 }
@@ -193,7 +194,7 @@ function bbox(item) {
 }
 function snapshot() {
   Ann.past.push(JSON.stringify(Ann.items));
-  if (Ann.past.length > 100) Ann.past.shift();
+  if (Ann.past.length > UNDO_LIMIT) Ann.past.shift();
   Ann.future = [];
 }
 function restore(json) {

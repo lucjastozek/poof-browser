@@ -1,4 +1,4 @@
-/* dialogs */
+/* Dialogs (the scaffold in dialog.js), and the form pieces they and the colour and icon pickers use. */
 .dlg-wrap {
   min-height: 100%;
   display: flex;
@@ -108,8 +108,6 @@
   align-items: center;
   justify-content: center;
   color: var(--ink-2);
-}
-.icons button {
   transition:
     background var(--t-fast),
     color var(--t-fast);
@@ -252,19 +250,6 @@ input[type="range"]::-webkit-slider-thumb {
   font-variant-numeric: tabular-nums;
   text-transform: lowercase;
   height: 34px;
-}
-.sect-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.empty-st {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 22px 0 8px;
-  color: var(--ink-3);
 }
 .keys {
   display: flex;

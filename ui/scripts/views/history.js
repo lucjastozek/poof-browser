@@ -1,7 +1,4 @@
-/* ---------- history view (Ctrl+H) ----------
-   Uses the helpers from scripts/core (el, ib, ic, $, send, hostOf, dayLabel), the global
-   `ov` (the currently open full-area view) and `S` (last pushed state). Styled with the tokens
-   from styles/foundation/theme.css and the shared .ib/.btn/.inp/.field/.ico classes, and sits exactly where #stage does. */
+/* The history view (Ctrl+H): a panel that sits where #stage does. Styles are in styles/views/history.css. */
 (() => {
   const RETENTION = [
     [0, "Keep forever"],
@@ -11,44 +8,6 @@
     [168, "Clear after 1 week"],
     [336, "Clear after 2 weeks"],
   ];
-
-  const css = document.createElement("style");
-  css.textContent = `
-    #history-panel{position:fixed;z-index:50;left:calc(var(--sidebar-width,280px) + 8px);top:40px;right:8px;bottom:8px;
-      display:flex;flex-direction:column;overflow:hidden;border-radius:8px;background:var(--stage);
-      border:1px solid var(--line);color:var(--ink);font-family:var(--f-text);animation:fade var(--t-base) var(--ease)}
-    body.compact #history-panel{left:64px}
-    body.collapsed #history-panel{left:8px}
-    #history-panel[hidden]{display:none}
-    #history-panel .h-top{flex:none;padding:28px 32px 14px}
-    #history-panel .h-wrap{max-width:860px;margin:0 auto;width:100%}
-    #history-panel .h-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-    #history-panel h1{flex:1;margin:0;font:600 24px/1.2 var(--f-display);letter-spacing:-.01em}
-    #history-panel .h-tools{display:flex;gap:8px;align-items:center}
-    #history-panel .h-keep{height:34px;padding:0 10px;border-radius:var(--r-md);background:var(--surface);
-      border:1px solid var(--line);color:var(--ink-2);font:inherit;font-size:12px;font-weight:500;outline:0;cursor:pointer}
-    #history-panel .h-keep:hover{border-color:var(--line-2);color:var(--ink)}
-    #history-panel .h-keep:focus-visible{border-color:color-mix(in srgb,var(--space) 65%,var(--ink));
-      box-shadow:0 0 0 3px color-mix(in srgb,var(--space) 30%,transparent)}
-    #history-panel .h-keep option{background:var(--raised);color:var(--ink)}
-    #history-panel .field{height:40px}
-    #history-panel .h-scroll{flex:1;overflow:auto;padding:0 32px 28px}
-    #history-panel .h-day{padding:20px 12px 8px;font-size:12px;font-weight:600;color:var(--ink-2);
-      text-transform:none;letter-spacing:.01em}
-    #history-panel .h-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:4px}
-    #history-panel .h-row{display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 10px;
-      border-radius:var(--r-md);cursor:pointer;transition:background .12s}
-    #history-panel .h-row:hover,#history-panel .h-row:focus-visible{background:var(--hover);outline:0}
-    #history-panel .h-row:active{background:var(--pressed)}
-    #history-panel .h-time{width:58px;flex:none;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
-    #history-panel .h-title{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-    #history-panel .h-host{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-      font-size:12px;color:var(--ink-3)}
-    #history-panel .h-row .ib{opacity:0;flex:none}
-    #history-panel .h-row:hover .ib,#history-panel .h-row:focus-within .ib{opacity:1}
-    #history-panel .h-empty{padding:72px 0;text-align:center;color:var(--ink-3)}
-  `;
-  document.head.append(css);
 
   let panel = null;
   let list = null;
@@ -62,7 +21,7 @@
   let searchTimer = 0;
   let clearTimer = 0;
 
-  // Favicons the browser already knows about, keyed by host (taken from the visited sites).
+  // The favicon the visited sites already have for this host, if any.
   function faviconFor(host) {
     for (const s of (S && S.suggestions) || []) {
       if (s.favicon && hostOf(s.url) === host) return s.favicon;
@@ -90,6 +49,40 @@
     send({ cmd: "navigate", input: h.url });
   }
 
+  function historyRow(h) {
+    const host = hostOf(h.url);
+    const r = el("div", "h-row");
+    r.tabIndex = 0;
+    r.title = h.url;
+    const del = ib("close", "Remove from history", () =>
+      send({ cmd: "delete_history", id: h.id }),
+    );
+    del.addEventListener("click", (e) => e.stopPropagation());
+    r.append(
+      el(
+        "span",
+        "h-time",
+        new Date(h.ts * 1000).toLocaleTimeString(undefined, {
+          hour: "numeric",
+          minute: "2-digit",
+        }),
+      ),
+      siteIcon(host),
+      el("span", "h-title", h.title || h.url),
+      el("span", "h-host", host),
+      del,
+    );
+    r.onclick = () => visit(h);
+    r.onkeydown = (e) => {
+      if (e.key === "Enter" && e.target === r) {
+        e.preventDefault();
+        visit(h);
+      }
+    };
+    return r;
+  }
+
+  // One card per day, under a heading with the day's label.
   function render() {
     if (!list) return;
     list.replaceChildren();
@@ -113,36 +106,7 @@
         card = el("div", "h-card");
         list.append(card);
       }
-      const host = hostOf(h.url);
-      const r = el("div", "h-row");
-      r.tabIndex = 0;
-      r.title = h.url;
-      const del = ib("close", "Remove from history", () =>
-        send({ cmd: "delete_history", id: h.id }),
-      );
-      del.addEventListener("click", (e) => e.stopPropagation());
-      r.append(
-        el(
-          "span",
-          "h-time",
-          new Date(h.ts * 1000).toLocaleTimeString(undefined, {
-            hour: "numeric",
-            minute: "2-digit",
-          }),
-        ),
-        siteIcon(host),
-        el("span", "h-title", h.title || h.url),
-        el("span", "h-host", host),
-        del,
-      );
-      r.onclick = () => visit(h);
-      r.onkeydown = (e) => {
-        if (e.key === "Enter" && e.target === r) {
-          e.preventDefault();
-          visit(h);
-        }
-      };
-      card.append(r);
+      card.append(historyRow(h));
     }
   }
 
@@ -159,14 +123,7 @@
     clearBtn.textContent = "Clear history";
   }
 
-  function build() {
-    if (panel) return;
-    panel = el("div");
-    panel.id = "history-panel";
-    panel.hidden = true;
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "History");
-
+  function searchField() {
     search = el("input");
     search.type = "text";
     search.placeholder = "Search history";
@@ -182,7 +139,10 @@
     });
     const field = el("label", "field");
     field.append(ic("search", 16), search);
+    return field;
+  }
 
+  function retentionSelect() {
     select = el("select", "h-keep");
     select.title = "How long history is kept";
     for (const [hours, text] of RETENTION) {
@@ -200,8 +160,11 @@
         history_retention_hours: Number(select.value),
       });
     });
+    return select;
+  }
 
-    // Two clicks to clear, because confirm() dialogs are not available in this WebView.
+  // Two clicks to clear: confirm() dialogs are not available in this WebView.
+  function clearButton() {
     clearBtn = el("button", "btn danger sm", "Clear history");
     clearBtn.type = "button";
     clearBtn.onclick = () => {
@@ -214,12 +177,23 @@
       clearBtn.textContent = "Click again to confirm";
       clearTimer = setTimeout(resetClear, 3000);
     };
+    return clearBtn;
+  }
 
+  function build() {
+    if (panel) return;
+    panel = el("div");
+    panel.id = "history-panel";
+    panel.hidden = true;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "History");
+
+    const field = searchField();
     const head = el("div", "h-head");
     const tools = el("div", "h-tools");
     tools.append(
-      select,
-      clearBtn,
+      retentionSelect(),
+      clearButton(),
       ib("close", "Close history (Esc)", () => closeHistory(true)),
     );
     head.append(el("h1", null, "History"), tools);
@@ -265,8 +239,7 @@
     if (isOpen) render();
   };
 
-  // If the tab or address changes underneath (tab clicked, address typed), the page is shown
-  // again by the native side, so just drop the panel without touching the overlay.
+  // A tab or address change shows the page again on the native side, so only the panel is dropped.
   const baseSetState = window.__setState;
   window.__setState = (s) => {
     baseSetState(s);
@@ -276,7 +249,7 @@
     }
   };
 
-  // Clicking anything in the sidebar leaves the history view.
+  // A press in the sidebar leaves the history view (its resize handle excepted).
   document.addEventListener(
     "pointerdown",
     (e) => {

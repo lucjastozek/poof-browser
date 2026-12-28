@@ -40,83 +40,100 @@ pub fn open_command(exe: &Path) -> String {
 pub fn reg_file(exe: &Path) -> String {
     let exe_text = exe.display().to_string();
     let icon = format!("{exe_text},0");
-    let capabilities =
-        format!(r"HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\{CLIENT_KEY}\Capabilities");
     let class = format!(r"HKEY_CURRENT_USER\Software\Classes\{PROG_ID}");
     let client = format!(r"HKEY_CURRENT_USER\Software\Clients\StartMenuInternet\{CLIENT_KEY}");
+    let capabilities = format!(r"{client}\Capabilities");
 
     let mut out = String::from("Windows Registry Editor Version 5.00\r\n\r\n");
-    let mut section = |path: &str, values: &[(&str, String)]| {
-        out.push_str(&format!("[{path}]\r\n"));
-        for (name, value) in values {
-            let name = if name.is_empty() {
-                "@".to_string()
-            } else {
-                quoted(name)
-            };
-            out.push_str(&format!("{name}={}\r\n", quoted(value)));
-        }
-        out.push_str("\r\n");
-    };
+    push_handler_class(&mut out, &class, exe, &icon);
+    push_client(&mut out, &client, &capabilities, &exe_text, &icon);
+    out
+}
 
-    section(
-        &class,
+fn push_handler_class(out: &mut String, class: &str, exe: &Path, icon: &str) {
+    push_section(
+        out,
+        class,
         &[
             ("", format!("{APP_NAME} document")),
             ("FriendlyTypeName", format!("{APP_NAME} document")),
         ],
     );
-    section(
+    push_section(
+        out,
         &format!(r"{class}\Application"),
         &[
             ("ApplicationName", APP_NAME.into()),
-            ("ApplicationIcon", icon.clone()),
+            ("ApplicationIcon", icon.into()),
             ("ApplicationDescription", "A calm, fast web browser".into()),
         ],
     );
-    section(&format!(r"{class}\DefaultIcon"), &[("", icon.clone())]);
-    section(
+    push_section(out, &format!(r"{class}\DefaultIcon"), &[("", icon.into())]);
+    push_section(
+        out,
         &format!(r"{class}\shell\open\command"),
         &[("", open_command(exe))],
     );
+}
 
-    section(&client, &[("", APP_NAME.into())]);
-    section(
-        &capabilities,
+fn push_client(out: &mut String, client: &str, capabilities: &str, exe_text: &str, icon: &str) {
+    push_section(out, client, &[("", APP_NAME.into())]);
+    push_section(
+        out,
+        capabilities,
         &[
             ("ApplicationName", APP_NAME.into()),
             ("ApplicationDescription", "A calm, fast web browser".into()),
-            ("ApplicationIcon", icon.clone()),
+            ("ApplicationIcon", icon.into()),
         ],
     );
-    fn associations<'a>(types: &[&'a str]) -> Vec<(&'a str, String)> {
-        types.iter().map(|t| (*t, PROG_ID.to_string())).collect()
-    }
-    section(
+    push_section(
+        out,
         &format!(r"{capabilities}\FileAssociations"),
         &associations(FILE_TYPES),
     );
-    section(
+    push_section(
+        out,
         &format!(r"{capabilities}\URLAssociations"),
         &associations(URL_SCHEMES),
     );
-    section(
+    push_section(
+        out,
         &format!(r"{capabilities}\StartMenu"),
         &[("StartMenuInternet", CLIENT_KEY.into())],
     );
-    section(&format!(r"{client}\DefaultIcon"), &[("", icon)]);
-    section(
+    push_section(out, &format!(r"{client}\DefaultIcon"), &[("", icon.into())]);
+    push_section(
+        out,
         &format!(r"{client}\shell\open\command"),
         &[("", format!("\"{exe_text}\""))],
     );
-    section(
+    push_section(
+        out,
         r"HKEY_CURRENT_USER\Software\RegisteredApplications",
         &[(
             APP_NAME,
             format!(r"Software\Clients\StartMenuInternet\{CLIENT_KEY}\Capabilities"),
         )],
     );
-    out
+}
+
+/// Appends one `.reg` key with its values. An empty name is the key's default value (`@`).
+fn push_section(out: &mut String, path: &str, values: &[(&str, String)]) {
+    out.push_str(&format!("[{path}]\r\n"));
+    for (name, value) in values {
+        let name = if name.is_empty() {
+            "@".to_string()
+        } else {
+            quoted(name)
+        };
+        out.push_str(&format!("{name}={}\r\n", quoted(value)));
+    }
+    out.push_str("\r\n");
+}
+
+fn associations<'a>(types: &[&'a str]) -> Vec<(&'a str, String)> {
+    types.iter().map(|t| (*t, PROG_ID.to_string())).collect()
 }
 
 /// A `.reg` file must be UTF-16 with a byte-order mark to carry non-ASCII paths.

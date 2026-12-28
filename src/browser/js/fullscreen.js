@@ -1,7 +1,5 @@
-// Fullscreen through the site's own player. Nothing here draws a player or restyles a video:
-// the toggle presses the fullscreen button the page already has, so the site's layout,
-// controls and subtitles stay as they are. Top frame only; embedded players that own
-// their video handle F themselves.
+// Fullscreen through the site's own player: it presses the page's own fullscreen button, so the
+// site's layout, controls and subtitles stay as they are. Top frame only.
 (function () {
   if (window.top !== window) return;
 

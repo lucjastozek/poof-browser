@@ -1,12 +1,7 @@
-/* ---------- Settings ----------
-   A floating panel over the page area, sized by the window: never more than 960 x 680, never
-   larger than the page area, and never edge to edge. A rail of tabs sits on the left, tinted like
-   the sidebar; each tab has a colour tile, and a pill slides to the open one. The panel is a stack
-   of rounded cards: `field()` (dialog.js) builds `.fl` sections and settings.js wraps their rows in
-   `.sgroup`, so the panels in other files (links, boosts, passwords) take this look unchanged.
-   The view is a size container: a narrow page area switches layout by the panel's width. */
+/* The settings panel: a floating modal sized by the window (at most 960 x 680), with a tab rail on the
+   left and a stack of rounded cards. `.sgroup` cards are made in settings.js, so panels in other files
+   look the same. The view is a size container: a narrow page area switches layout by its width. */
 
-/* ---------- the page area: the panel floats over a picture of the page ---------- */
 #stage.has-backdrop {
   overflow: hidden;
   background:
@@ -51,7 +46,7 @@
   background: color-mix(in srgb, var(--chrome) 20%, #fff);
 }
 
-/* Each tab's colour, from the palette. Dark mode uses the lighter "opp" colours. */
+/* Each tab's colour. Dark mode uses the lighter "opp" colours. */
 .settings-modal {
   --tile-general: var(--blue1);
   --tile-appearance: var(--purple2);
@@ -103,7 +98,6 @@
   --tile: var(--tile-developer);
 }
 
-/* ---------- the rail ---------- */
 .settings-nav {
   display: flex;
   flex-direction: column;
@@ -204,7 +198,6 @@
   transform: scale(0.92);
 }
 
-/* ---------- the panel ---------- */
 .settings-content > header {
   display: flex;
   justify-content: flex-end;
@@ -265,7 +258,7 @@
   }
 }
 
-/* ---------- narrow: the rail becomes a row across the top ---------- */
+/* A narrow view turns the rail into a row across the top, and then into icons only. */
 @container settings (max-width: 720px) {
   .settings-modal {
     grid-template-columns: minmax(0, 1fr);

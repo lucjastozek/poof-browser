@@ -1,8 +1,5 @@
-/* ---------- files in the sidebar ----------
-   Files and folders from the computer can be pinned in the sidebar: loose in the pinned area or
-   inside a folder. A click opens one; dragging one (or a whole folder, toward the page) starts a
-   native drag, so it can be dropped into a mail, onto a web page's upload area or into a folder
-   on disk. Files from Downloads dropped on the tab lists open as tabs instead of being pinned. */
+/* Files from the computer can be pinned in the sidebar, loose or inside a folder. Dragging one (or a
+   folder) out starts a native drag. Files dropped on the tab lists open as tabs instead. */
 
 function fileRow(f) {
   const r = el("div", "row file" + (f.missing ? " missing" : ""));
@@ -108,8 +105,7 @@ function showFileMenu(e, f) {
   placeMenu(rowMenu, items, e);
 }
 
-/* ---------- files dragged in from outside ----------
-   Native code reports where the pointer is (window pixels, already scaled to CSS pixels). */
+/* Files dragged in from outside: native code reports the pointer in CSS pixels. */
 function fileDropTarget(x, y) {
   const n = document.elementFromPoint(x, y);
   if (!n) return { kind: "open" };

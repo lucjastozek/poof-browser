@@ -1,20 +1,16 @@
-//! The loading line: a thin strip across the top of the page while the visible tab loads, in the space's
-//! colour. It is a view of its own, like the tools menu, placed over the page and raised above it, so the
-//! page is never moved for it. It shows only while the visible tab loads, and not while an overlay or
-//! fullscreen covers the page.
+//! The loading line: a thin strip across the top of the page while the visible tab loads, in the
+//! space's colour. It is its own view over the page, so the page is never moved for it.
 
 use super::*;
 
 /// The line's thickness in window pixels.
 const BAR_H: f64 = 2.0;
-/// The web content's corner radius (the page is clipped to it, see `layout.rs`). The strip's view is this
-/// tall, so the line's ends follow the same curve as the page's top corners.
+/// The page's corner radius (see `layout.rs`); the strip is this tall so its ends follow the same curve.
 const CORNER_R: f64 = 8.0;
 /// The colour when the space's own is not a plain hex colour.
 const FALLBACK_COLOR: &str = "#888888";
 
-/// The strip's page: a segment that sweeps across the top of a box with the page's top corners, in the
-/// colour `--c`. Everything but the segment is transparent.
+/// The strip's page: a segment in colour `--c` sweeping across the top; everything else is transparent.
 fn bar_html(color: &str) -> String {
     format!(
         "<!doctype html><html style=\"--c:{color}\"><head><meta charset=\"utf-8\"><style>\
@@ -72,8 +68,8 @@ impl Browser {
             .is_some_and(|t| t.loading && t.webview.is_some())
     }
 
-    /// Makes the strip's view the first time a page loads. It needs the browser's web context, so this
-    /// is called where the browser can change itself (not from the layout).
+    /// Creates the strip's view on the first page load. Called from the browser, not the layout, because
+    /// it needs the web context.
     pub(super) fn ensure_load_bar(&mut self) {
         if self.load_bar.is_some() || !self.visible_loading() {
             return;
@@ -103,8 +99,7 @@ impl Browser {
         }
     }
 
-    /// Shows the strip across the top of the page while the visible tab loads, and hides it otherwise.
-    /// Called with the page's place in the window (see `relayout`).
+    /// Shows the strip while the visible tab loads, at the page's place in the window (see `relayout`).
     pub(super) fn layout_load_bar(&self, page: Rect, scale: f64) {
         let Some(bar) = self.load_bar.as_ref() else {
             return;

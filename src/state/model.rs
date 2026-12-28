@@ -128,16 +128,39 @@ pub struct Saved {
     pub keep_awake: bool,
 }
 
-/// Space icons are ids of the built-in icon set (e.g. "house"), never emoji.
+/// Longest built-in icon name or emoji, in bytes.
+const ICON_TEXT_MAX: usize = 32;
+/// Longest base64 text of a custom SVG icon, and the longest decoded SVG document.
+const ICON_SVG_ENCODED_MAX: usize = 8192;
+const ICON_SVG_MAX: usize = 6144;
+/// Markup that can run code or load something from outside, lower case.
+const FORBIDDEN_SVG_MARKUP: [&str; 12] = [
+    "<script",
+    "<foreignobject",
+    "<iframe",
+    "<image",
+    "<!doctype",
+    "<!entity",
+    "javascript:",
+    "url(",
+    " onload",
+    " onclick",
+    " onerror",
+    "href=",
+];
+
 /// An emoji chosen as a space's icon (a few characters, e.g. a flag or a ZWJ sequence). ASCII and
 /// control characters are refused, so markup or a command can never pass as an icon.
 fn valid_emoji(text: &str) -> bool {
-    !text.is_empty() && text.len() <= 32 && text.chars().all(|c| !c.is_ascii() && !c.is_control())
+    !text.is_empty()
+        && text.len() <= ICON_TEXT_MAX
+        && text.chars().all(|c| !c.is_ascii() && !c.is_control())
 }
 
+/// A space icon: an id of the built-in set (e.g. "house"), an `emoji:` text or a sanitised `svg:`.
 pub fn valid_icon(s: &str) -> bool {
     let builtin = !s.is_empty()
-        && s.len() <= 32
+        && s.len() <= ICON_TEXT_MAX
         && s.chars()
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     if builtin {
@@ -146,10 +169,12 @@ pub fn valid_icon(s: &str) -> bool {
     if let Some(text) = s.strip_prefix("emoji:") {
         return valid_emoji(text);
     }
-    let Some(encoded) = s.strip_prefix("svg:") else {
-        return false;
-    };
-    if encoded.len() > 8192 || encoded.is_empty() {
+    s.strip_prefix("svg:").is_some_and(valid_svg_icon)
+}
+
+/// `encoded` is base64 for an SVG document that has no markup from `FORBIDDEN_SVG_MARKUP`.
+fn valid_svg_icon(encoded: &str) -> bool {
+    if encoded.is_empty() || encoded.len() > ICON_SVG_ENCODED_MAX {
         return false;
     }
     use base64::Engine;
@@ -160,18 +185,7 @@ pub fn valid_icon(s: &str) -> bool {
         return false;
     };
     let lower = svg.to_ascii_lowercase();
-    svg.len() <= 6144
+    svg.len() <= ICON_SVG_MAX
         && lower.starts_with("<svg")
-        && !lower.contains("<script")
-        && !lower.contains("<foreignobject")
-        && !lower.contains("<iframe")
-        && !lower.contains("<image")
-        && !lower.contains("<!doctype")
-        && !lower.contains("<!entity")
-        && !lower.contains("javascript:")
-        && !lower.contains("url(")
-        && !lower.contains(" onload")
-        && !lower.contains(" onclick")
-        && !lower.contains(" onerror")
-        && !lower.contains("href=")
+        && !FORBIDDEN_SVG_MARKUP.iter().any(|m| lower.contains(m))
 }

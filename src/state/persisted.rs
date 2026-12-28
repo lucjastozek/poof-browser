@@ -1,16 +1,17 @@
 //! Everything that lives in state.json: preferences plus the user's spaces, folders and tabs.
 
+mod load;
+
 use super::{
-    boosts::{Boost, BOOSTS_MAX},
-    dev::{clean_host, OverridePreset, SiteOverride, OVERRIDE_PRESETS_MAX, SITE_OVERRIDES_MAX},
-    display::{clamp_ui_scale, default_ui_scale, storable_zoom, ReadingPrefs, SITE_ZOOM_SITES_MAX},
-    link_rules::{target_exists, LinkRule, RuleTarget, LINK_RULES_MAX},
+    boosts::Boost,
+    dev::{OverridePreset, SiteOverride},
+    display::{default_ui_scale, ReadingPrefs},
+    link_rules::{LinkRule, RuleTarget},
     model::*,
-    schedule::{SpaceSchedule, SCHEDULES_MAX},
-    storage::write_json_atomically,
+    schedule::SpaceSchedule,
 };
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fs, path::Path};
+use std::collections::HashMap;
 
 fn yes() -> bool {
     true
@@ -131,7 +132,7 @@ pub struct Persisted {
     pub used_pinned: bool,
     /// Files and folders pinned in the sidebar (see `SidebarFile`).
     #[serde(default)]
-    pub files: Vec<crate::state::SidebarFile>,
+    pub files: Vec<SidebarFile>,
     /// Tabs opened over the browser's whole life (not how many are open now). The empty-list
     /// tips show from the 3rd to the 49th, so they neither greet a brand-new user nor linger.
     #[serde(default)]
@@ -253,6 +254,9 @@ impl Default for Persisted {
     }
 }
 
+const DEVTOOLS_SIZE_MIN: f64 = 240.0;
+const DEVTOOLS_SIZE_MAX: f64 = 800.0;
+
 impl Persisted {
     pub(super) fn sanitize_devtools_preferences(&mut self) {
         if !matches!(
@@ -264,126 +268,8 @@ impl Persisted {
         if !self.devtools_size.is_finite() {
             self.devtools_size = default_devtools_size();
         }
-        self.devtools_size = self.devtools_size.clamp(240.0, 800.0);
-    }
-
-    /// Drops rules that point at a space or profile that no longer exists, and caps the list.
-    pub fn prune_link_rules(&mut self) {
-        let (spaces, profiles) = (&self.spaces, &self.profiles);
-        self.link_rules
-            .retain(|rule| target_exists(&rule.target, spaces, profiles));
-        self.link_rules.truncate(LINK_RULES_MAX);
-        if self
-            .link_fallback
-            .as_ref()
-            .is_some_and(|target| !target_exists(target, spaces, profiles))
-        {
-            self.link_fallback = None;
-        }
-    }
-
-    /// Keeps the 400 most-visited sites (single sort instead of repeated scans).
-    pub fn prune_sites(&mut self) {
-        const MAX: usize = 400;
-        if self.sites.len() <= MAX {
-            return;
-        }
-        let mut ranked: Vec<(String, u32)> = self
-            .sites
-            .iter()
-            .map(|(k, s)| (k.clone(), s.count))
-            .collect();
-        ranked.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
-        let excess = self.sites.len() - MAX;
-        for (key, _) in ranked.into_iter().take(excess) {
-            self.sites.remove(&key);
-        }
-    }
-
-    fn read(path: &Path) -> Option<Self> {
-        // Parse straight from the file; no second in-memory copy of the whole document.
-        let file = fs::File::open(path).ok()?;
-        serde_json::from_reader(std::io::BufReader::new(file)).ok()
-    }
-
-    pub fn load(path: &Path) -> Self {
-        // Fall back to the last good backup if the main file is missing or corrupt.
-        let mut p: Self = Self::read(path)
-            .or_else(|| Self::read(&path.with_extension("json.bak")))
-            .unwrap_or_default();
-        if p.spaces.is_empty() || p.profiles.is_empty() {
-            p = Self::default();
-        }
-        // The previous folder implementation forced every folder and its tabs into Pinned.
-        // Convert those legacy folders to ordinary tabs once, preserving membership.
-        if p.folder_layout_version < 1 {
-            for folder in p.folders.iter_mut() {
-                folder.pinned = false;
-            }
-            for saved in p.saved.iter_mut().filter(|s| s.folder_id.is_some()) {
-                saved.kind = Kind::Normal;
-            }
-            p.folder_layout_version = 1;
-        }
-        // Older versions stored an emoji as the space icon; swap those for a real icon.
-        for s in p.spaces.iter_mut() {
-            if !valid_icon(&s.icon) {
-                s.icon = "house".into();
-            }
-        }
-        if !p.sidebar_width.is_finite() {
-            p.sidebar_width = default_sidebar_width();
-        }
-        p.sidebar_width = p.sidebar_width.clamp(180.0, 480.0);
-        p.sanitize_devtools_preferences();
-        p.prune_link_rules();
-        p.boosts = std::mem::take(&mut p.boosts)
-            .into_iter()
-            .filter_map(Boost::cleaned)
-            .take(BOOSTS_MAX)
-            .collect();
-        p.tab_sleep_minutes = p.tab_sleep_minutes.min(10_080);
-        p.ui_scale = clamp_ui_scale(p.ui_scale);
-        p.site_zoom
-            .retain(|host, z| !host.is_empty() && storable_zoom(*z).is_some());
-        while p.site_zoom.len() > SITE_ZOOM_SITES_MAX {
-            let Some(old) = p.site_zoom.keys().next().cloned() else {
-                break;
-            };
-            p.site_zoom.remove(&old);
-        }
-        p.reading = p.reading.sanitized();
-        p.site_overrides = std::mem::take(&mut p.site_overrides)
-            .into_iter()
-            .filter_map(|(host, o)| Some((clean_host(&host)?, o.cleaned()?)))
-            .take(SITE_OVERRIDES_MAX)
-            .collect();
-        p.override_presets = std::mem::take(&mut p.override_presets)
-            .into_iter()
-            .filter_map(OverridePreset::cleaned)
-            .take(OVERRIDE_PRESETS_MAX)
-            .collect();
-        p.project_folder = p.project_folder.trim().chars().take(500).collect();
-        if !matches!(p.editor.as_str(), "vscode" | "cursor") {
-            p.editor = default_editor();
-        }
-        let spaces: Vec<String> = p.spaces.iter().map(|s| s.id.clone()).collect();
-        p.schedules
-            .retain(|r| spaces.contains(&r.space) && r.is_valid());
-        p.schedules.truncate(SCHEDULES_MAX);
-        p.resume.retain(|id, _| spaces.contains(id));
-        if !matches!(p.theme.as_str(), "system" | "light" | "dark") {
-            p.theme = system();
-        }
-        if !p.spaces.iter().any(|s| s.id == p.current_space) {
-            p.current_space = p.spaces[0].id.clone();
-        }
-        p
-    }
-
-    /// Writes compact JSON atomically and keeps the previous file as `.bak`.
-    /// Returns whether the save succeeded.
-    pub fn save(&self, path: &Path) -> bool {
-        write_json_atomically(self, path, true)
+        self.devtools_size = self
+            .devtools_size
+            .clamp(DEVTOOLS_SIZE_MIN, DEVTOOLS_SIZE_MAX);
     }
 }

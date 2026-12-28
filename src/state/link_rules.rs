@@ -1,12 +1,9 @@
-//! Air Traffic Control: rules that decide which space (or profile) a link from another app opens in.
-//!
-//! Pure data and matching, so it can be tested without a window. Rules are checked top to bottom
-//! and the first match wins; the order is the user's.
+//! Air Traffic Control: rules that pick the space a link from another app opens in.
+//! Rules are checked top to bottom and the first match wins; the order is the user's.
 
 use super::model::{Profile, Space};
 use serde::{Deserialize, Serialize};
 
-/// Most rules a user can keep; the list is shown and saved in full, so it stays small.
 pub const LINK_RULES_MAX: usize = 100;
 /// Longest pattern text, in characters.
 pub const LINK_PATTERN_MAX: usize = 200;
@@ -45,14 +42,19 @@ impl LinkRule {
     pub fn applies_to(&self, url: &str) -> bool {
         match self.matches {
             RuleMatch::Contains => url.to_lowercase().contains(&self.pattern),
-            RuleMatch::Domain => host_of(url).is_some_and(|host| {
-                host == self.pattern
-                    || host
-                        .strip_suffix(self.pattern.as_str())
-                        .is_some_and(|rest| rest.ends_with('.'))
-            }),
+            RuleMatch::Domain => {
+                host_of(url).is_some_and(|host| host_matches_domain(&host, &self.pattern))
+            }
         }
     }
+}
+
+/// True when `host` is `domain` itself or one of its subdomains.
+pub fn host_matches_domain(host: &str, domain: &str) -> bool {
+    host == domain
+        || host
+            .strip_suffix(domain)
+            .is_some_and(|rest| rest.ends_with('.'))
 }
 
 /// The lowercase host of an `http(s)` link, without `www.`; `None` for anything else.
@@ -101,17 +103,6 @@ pub fn clean_pattern(input: &str, kind: RuleMatch) -> Option<String> {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
     valid.then(|| host.to_string())
-}
-
-/// The first rule whose target still exists and that covers `url`. Only the tests use it.
-#[cfg(test)]
-pub fn first_match<'a>(
-    rules: &'a [LinkRule],
-    url: &str,
-    spaces: &[Space],
-    profiles: &[Profile],
-) -> Option<&'a RuleTarget> {
-    first_rule(rules, url, spaces, profiles).map(|rule| &rule.target)
 }
 
 /// The first rule that covers `url` and points somewhere that still exists.

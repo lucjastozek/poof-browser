@@ -1,146 +1,11 @@
-/* ---------- command palette: what it finds and runs ----------
-   Items are { group, t (title), sub (second line), run } plus either `ic` (an icon name) or `fav`
-   (a tab, bookmark or site, drawn with its favicon). command-palette.js ranks and draws them. */
+/* What the command palette finds for a query: tabs, bookmarks, visited and popular sites, history, and the
+   commands from palette-commands.js. An item is { group, t (title), sub, run } plus `ic` (an icon name) or
+   `fav` (drawn with its favicon). command-palette.js ranks and draws them. */
 
 const looksUrl = (q) =>
   /^https?:\/\//i.test(q) ||
   /^localhost/.test(q) ||
   /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q);
-
-/* Browser commands the palette can run (">" shows only these). */
-function paletteCommands() {
-  const act = (cmd) => () => go(cmd);
-  const list = [
-    ["New space", "add", () => openView("space:add"), "create"],
-    ["Edit current space", "pencil", () => openView("space:edit"), "rename"],
-    ["Settings", "settings-3", () => openView("settings"), "preferences"],
-    [
-      "Welcome tour",
-      "sparkles",
-      () => openView("welcome"),
-      "setup intro guide help",
-    ],
-    ["Extensions", "plugin-2", () => openView("ext"), "addons"],
-    [
-      "History",
-      "time",
-      () => {
-        closeView();
-        window.__toggleHistory && window.__toggleHistory();
-      },
-      "visited",
-    ],
-    [
-      "Downloads",
-      "download-2",
-      () => {
-        closeView();
-        window.__toggleDownloads && window.__toggleDownloads();
-      },
-      "files",
-    ],
-    ["Go back", "arrow-left", act({ cmd: "back" }), "previous"],
-    ["Go forward", "arrow-right", act({ cmd: "forward" }), "next"],
-    ["Reload page", "refresh-1", act({ cmd: "reload" }), "refresh"],
-    ["Take a screenshot", "camera", act({ cmd: "capture" }), "capture"],
-    ["Reading view", "eye", act({ cmd: "reading_toggle" }), "reader text"],
-    ["Developer tools", "code", act({ cmd: "devtools_toggle" }), "inspect"],
-    [
-      "Zap an element on this page",
-      "magic-2",
-      act({ cmd: "start_zap" }),
-      "boost hide",
-    ],
-    [
-      S.sidebar_collapsed ? "Show sidebar" : "Hide sidebar",
-      "sidebar-left-close",
-      act({ cmd: "sidebar_collapsed", collapsed: !S.sidebar_collapsed }),
-      "collapse",
-    ],
-    [
-      "Theme: light",
-      "sun",
-      act({ cmd: "set_theme", theme: "light" }),
-      "appearance",
-    ],
-    [
-      "Theme: dark",
-      "sun",
-      act({ cmd: "set_theme", theme: "dark" }),
-      "appearance",
-    ],
-    [
-      "Theme: system",
-      "sun",
-      act({ cmd: "set_theme", theme: "system" }),
-      "appearance",
-    ],
-  ];
-  SETTINGS_TABS.forEach(([id, icon, label]) =>
-    list.push([
-      "Settings: " + label,
-      icon,
-      () => {
-        settingsTab = id;
-        openView("settings");
-      },
-      "",
-    ]),
-  );
-  (S.spaces || []).forEach((sp) => {
-    if (sp.id !== S.current)
-      list.push([
-        "Switch to space: " + sp.name,
-        "arrow-right",
-        act({ cmd: "switch_space", id: sp.id, keep_focus: false }),
-        "",
-      ]);
-  });
-  if (S.mini_window)
-    list.push([
-      "Quick search window",
-      "search",
-      act({ cmd: "open_mini" }),
-      "mini little arc",
-    ]);
-  list.push([
-    "Open PDF tools",
-    "external-link",
-    () => go({ cmd: "new_tab", input: "poof://pdf" }),
-    "pdf documents convert merge",
-  ]);
-  list.push([
-    "Undo last close or delete",
-    "undo",
-    act({ cmd: "undo" }),
-    "restore reopen",
-  ]);
-  list.push([
-    "Show empty-list tips again",
-    "star",
-    act({ cmd: "reset_hints" }),
-    "hints favorites pinned reset",
-  ]);
-  if (S.active) {
-    list.push(
-      ["Close tab", "close", act({ cmd: "close_tab", id: S.active }), ""],
-      [
-        "Add tab to favorites",
-        "star",
-        act({ cmd: "fav_tab", id: S.active }),
-        "bookmark",
-      ],
-    );
-  }
-  return list.map(([t, i, run, kw]) => ({
-    group: "Commands",
-    ic: i,
-    t,
-    sub: "Command",
-    kw: t + " " + kw,
-    run,
-  }));
-}
 
 /* Every search word must appear; earlier and prefix matches rank higher. */
 function rank(text, words) {
@@ -184,10 +49,8 @@ function bareHost(url) {
   }
 }
 
-/* Popular sites (popular-sites.js) that the text starts or continues. A site's own name (the part
-   before the first dot) ranks above a match anywhere else in its domain; within a tier the list's order
-   decides. Sites the user already has open, bookmarked or visited are not repeated here. Needs at least
-   two characters, so one letter does not list the whole list. */
+/* Popular sites (popular-sites.js) the text starts or continues; a site's own name ranks first. Sites the
+   user already has are skipped. Needs two characters, so one letter does not list the whole list. */
 function popularItems(text, skipHosts) {
   const typed = text
     .toLowerCase()
@@ -205,7 +68,6 @@ function popularItems(text, skipHosts) {
     if (tier >= 0) hits.push({ tier, rank, domain });
   });
   hits.sort((a, b) => a.tier - b.tier || a.rank - b.rank);
-  // The same favicon lookup as the visited sites: the site's own /favicon.ico and friends.
   return hits.slice(0, 5).map((h) => ({
     group: "Popular sites",
     fav: { url: "https://" + h.domain + "/", favicon: null },
@@ -213,6 +75,32 @@ function popularItems(text, skipHosts) {
     sub: "",
     run: () => go({ cmd: "new_tab", input: "https://" + h.domain + "/" }),
   }));
+}
+
+/* The first row: open the text as an address, or search for it. */
+function goToItem(txt) {
+  const looks = looksUrl(txt);
+  return {
+    group: "Go to",
+    ic: looks ? "external-link" : "search",
+    t: looks ? "Go to " + txt : "Search for “" + txt + "”",
+    sub: "",
+    run: () => go({ cmd: "new_tab", input: txt }),
+  };
+}
+
+/* History rows the other groups did not already list (by address). */
+function historyItems(historyRows, seen, words) {
+  const fresh = historyRows.filter((h) => !seen.has(h.url));
+  return pick(fresh, (h) => (h.title || "") + " " + h.url, words, 5).map(
+    (h) => ({
+      group: "History",
+      fav: h,
+      t: h.title || pretty(h.url),
+      sub: shortUrl(h.url),
+      run: () => go({ cmd: "new_tab", input: h.url }),
+    }),
+  );
 }
 
 /* Everything the query matches: the browser's own pages first, then the sites the user visited, then
@@ -223,16 +111,7 @@ function searchItems(txt, historyRows) {
   const term = (only ? txt.slice(1) : txt).trim();
   const words = term.toLowerCase().split(/\s+/).filter(Boolean);
   if (only) return pick(paletteCommands(), (c) => c.kw, words, 12);
-  const looks = looksUrl(txt);
-  const items = [
-    {
-      group: "Go to",
-      ic: looks ? "external-link" : "search",
-      t: looks ? "Go to " + txt : "Search for “" + txt + "”",
-      sub: "",
-      run: () => go({ cmd: "new_tab", input: txt }),
-    },
-  ];
+  const items = [goToItem(txt)];
   const seen = new Set();
   const text = (t) => (t.title || "") + " " + t.url;
   pick(S.tabs, text, words, 4).forEach((t) => {
@@ -260,15 +139,6 @@ function searchItems(txt, historyRows) {
     ),
   );
   items.push(...popularItems(txt, known));
-  const fresh = historyRows.filter((h) => !seen.has(h.url));
-  pick(fresh, (h) => (h.title || "") + " " + h.url, words, 5).forEach((h) =>
-    items.push({
-      group: "History",
-      fav: h,
-      t: h.title || pretty(h.url),
-      sub: shortUrl(h.url),
-      run: () => go({ cmd: "new_tab", input: h.url }),
-    }),
-  );
+  items.push(...historyItems(historyRows, seen, words));
   return items;
 }

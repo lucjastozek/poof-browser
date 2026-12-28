@@ -1,8 +1,5 @@
-//! Interface scale, per-site page zoom and the reading view.
-//!
-//! The sidebar WebView covers the whole window, so its WebView2 zoom factor scales every CSS
-//! pixel of the chrome. Native layout (`INSET`, `TOPBAR_H`, the sidebar width) is multiplied by
-//! the same factor so the page views still line up with it.
+//! Interface scale, per-site page zoom and the reading view. The sidebar's zoom factor scales the
+//! chrome, so native layout values are multiplied by the same factor to stay aligned.
 
 use super::*;
 use crate::state::{clamp_ui_scale, storable_zoom, SITE_ZOOM_SITES_MAX};

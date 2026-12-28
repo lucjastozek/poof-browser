@@ -1,0 +1,179 @@
+/* Page thumbnail grid, crop preview and the page tray. */
+.pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px;
+}
+.ptile {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: start;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.ptile-img {
+  width: 100%;
+  min-height: 60px;
+  aspect-ratio: 1 / 1.41;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.ptile-img canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.ptile.blank .ptile-img {
+  aspect-ratio: 1 / 1.41;
+}
+.ptile-n {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.pgrid.select .ptile {
+  cursor: pointer;
+}
+.pgrid.select .ptile:hover {
+  background: var(--raised);
+}
+.pgrid.select.keep .ptile.sel {
+  border-color: var(--oppgreen1);
+  background: color-mix(in srgb, var(--oppgreen1) 18%, var(--surface));
+}
+.pgrid.select.remove .ptile.sel {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 16%, var(--surface));
+}
+.pgrid.select.remove .ptile.sel .ptile-img {
+  opacity: 0.4;
+}
+.ptile-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: var(--shadow-lg);
+}
+.ptile-tools .ib {
+  width: 26px;
+  height: 26px;
+}
+.ptile:hover .ptile-tools,
+.ptile:focus-within .ptile-tools {
+  display: flex;
+}
+.pgrid.organize .ptile {
+  cursor: grab;
+}
+.ptile.dragging {
+  opacity: 0.4;
+}
+.ptile.over {
+  border-color: var(--space);
+}
+.ptile.del .ptile-img {
+  opacity: 0.25;
+}
+.ptile.del::after {
+  content: "Deleted";
+  position: absolute;
+  top: 40%;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+
+.crop-stage {
+  display: grid;
+  place-items: start center;
+  padding: 10px;
+}
+.crop-page {
+  position: relative;
+  width: min(420px, 100%);
+  background: #fff;
+  box-shadow: var(--shadow-lg);
+}
+.crop-page canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.crop-keep {
+  position: absolute;
+  border: 2px solid var(--space);
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.ptray-host:empty {
+  display: none;
+}
+.ptray {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  padding: 10px 12px 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  animation: tray-in 0.2s var(--ease);
+}
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.ptray-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ptray-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ptray-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+}
+.ptray-tile {
+  flex: none;
+  width: 84px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  cursor: grab;
+}
+.ptray-tile:hover {
+  background: var(--surface);
+}
+.ptray-tile.sel {
+  border-color: var(--space, #1c7ed6);
+}
+.ptray-tile .ptile-img {
+  min-height: 48px;
+}

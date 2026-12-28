@@ -3,16 +3,8 @@
 "use strict";
 
 const StyleRules = (() => {
-  const sheets = new Map();
-  /** Writes in flight. While one is, the page's answer is still old, so nothing else is written. */
+  /** Writes in flight; while one is, the page's answer is old, so nothing else is written. */
   let writes = 0;
-
-  cdp.on("CSS.styleSheetAdded", ({ header }) =>
-    sheets.set(header.styleSheetId, header),
-  );
-  cdp.on("CSS.styleSheetRemoved", ({ styleSheetId }) =>
-    sheets.delete(styleSheetId),
-  );
 
   const propText = (prop) => {
     const text =
@@ -70,39 +62,6 @@ const StyleRules = (() => {
     call.then(done, failed);
   }
 
-  function sourceLabel(rule) {
-    if (rule.origin === "user-agent") return "user agent stylesheet";
-    const header = sheets.get(rule.style.styleSheetId);
-    const name =
-      header && header.sourceURL
-        ? header.sourceURL.split("/").pop()
-        : "<style>";
-    const line = rule.style.range ? ":" + (rule.style.range.startLine + 1) : "";
-    return name + line;
-  }
-
-  function inlineEdit(span, initial, commit) {
-    const input = h("input", "dt-inline");
-    input.value = initial;
-    input.style.width = Math.max(4, Math.min(initial.length + 2, 50)) + "ch";
-    span.replaceWith(input);
-    input.focus();
-    input.select();
-    let done = false;
-    const finish = (apply) => {
-      if (done) return;
-      done = true;
-      if (apply) commit(input.value.trim());
-      else input.replaceWith(span);
-    };
-    input.addEventListener("keydown", (event) => {
-      event.stopPropagation();
-      if (event.key === "Enter") finish(true);
-      else if (event.key === "Escape") finish(false);
-    });
-    input.addEventListener("blur", () => finish(false));
-  }
-
   function propertyRow(target, props, prop, overridden) {
     const row = h(
       "div",
@@ -128,7 +87,9 @@ const StyleRules = (() => {
         inlineEdit(
           value,
           prop.value + (prop.important ? " !important" : ""),
-          (text) => {
+          50,
+          (value) => {
+            const text = value.trim();
             prop.important = /\s*!important\s*$/.test(text);
             prop.value = text.replace(/\s*!important\s*$/, "");
             save(target, props);
@@ -152,7 +113,8 @@ const StyleRules = (() => {
     add.title = "Add a property";
     add.setAttribute("aria-label", "Add a property");
     add.addEventListener("click", () =>
-      inlineEdit(add, "", (text) => {
+      inlineEdit(add, "", 50, (value) => {
+        const text = value.trim();
         const at = text.indexOf(":");
         if (at < 1) return target.refresh();
         props.push({
@@ -231,7 +193,7 @@ const StyleRules = (() => {
         block(
           node,
           rule.selectorList.text,
-          sourceLabel(rule),
+          StyleSheets.sourceLabel(rule),
           rule.style,
           seen,
           refresh,
@@ -248,7 +210,7 @@ const StyleRules = (() => {
           block(
             node,
             label,
-            sourceLabel(entry.rule),
+            StyleSheets.sourceLabel(entry.rule),
             entry.rule.style,
             seen,
             refresh,
@@ -271,7 +233,7 @@ const StyleRules = (() => {
           block(
             node,
             entry.rule.selectorList.text,
-            sourceLabel(entry.rule),
+            StyleSheets.sourceLabel(entry.rule),
             entry.rule.style,
             new Map(),
             refresh,
@@ -286,49 +248,11 @@ const StyleRules = (() => {
       into.append(h("div", "dt-empty", "No styles apply"));
   }
 
-  const mapSources = new Map();
-
-  /** The source files an inline source map names (empty when the map is not inline). */
-  function sheetSources(id) {
-    if (mapSources.has(id)) return mapSources.get(id);
-    let out = [];
-    const url = (sheets.get(id) || {}).sourceMapURL || "";
-    try {
-      let json = "";
-      const marker = ";base64,";
-      if (url.startsWith("data:") && url.includes(marker)) {
-        const bytes = Uint8Array.from(
-          atob(url.slice(url.indexOf(marker) + marker.length)),
-          (c) => c.charCodeAt(0),
-        );
-        json = new TextDecoder().decode(bytes);
-      } else if (url.startsWith("data:") && url.includes(",")) {
-        json = decodeURIComponent(url.slice(url.indexOf(",") + 1));
-      }
-      if (json) {
-        const map = JSON.parse(json);
-        const root = typeof map.sourceRoot === "string" ? map.sourceRoot : "";
-        const list = Array.isArray(map.sources) ? map.sources : [];
-        out = list
-          .filter((x) => typeof x === "string" && x.length <= 400)
-          .slice(0, 30)
-          .map((x) => root + x);
-      }
-    } catch (error) {
-      out = [];
-    }
-    mapSources.set(id, out);
-    return out;
-  }
-
   return {
     render,
     busy: () => writes > 0,
-    sheetSources,
-    /** The address a stylesheet was loaded from ("" for a <style> element). */
-    sheetUrl: (id) => (sheets.get(id) || {}).sourceURL || "",
-    /** The addresses of the page's stylesheets (to tell which project serves the page). */
-    sheetUrls: () =>
-      [...sheets.values()].map((header) => header.sourceURL).filter(Boolean),
+    sheetSources: StyleSheets.sheetSources,
+    sheetUrl: StyleSheets.url,
+    sheetUrls: StyleSheets.urls,
   };
 })();

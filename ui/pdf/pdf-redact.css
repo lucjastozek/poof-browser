@@ -1,6 +1,5 @@
 /* PDF viewer: redaction and OCR. */
 
-/* ---------- redaction and OCR ---------- */
 .dlg-body {
   display: grid;
   gap: 10px;

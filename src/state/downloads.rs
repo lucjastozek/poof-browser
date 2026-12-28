@@ -1,10 +1,9 @@
 //! The download list (downloads.json), kept apart from state.json so progress never rewrites it.
 
-use super::storage::write_json_atomically;
+use super::storage::{read_json, write_json_atomically};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
-    fs,
     path::{Path, PathBuf},
     time::Instant,
 };
@@ -113,6 +112,9 @@ impl DownloadEntry {
     }
 }
 
+/// How many `name (n).ext` candidates `unique_path` tries before giving up.
+const MAX_NUMBERED_NAMES: u32 = 10_000;
+
 /// The last component of `path` as text.
 pub fn file_name(path: &Path) -> String {
     path.file_name()
@@ -136,7 +138,7 @@ pub fn unique_path(path: &Path, taken: &HashSet<PathBuf>) -> PathBuf {
         .map(|e| format!(".{}", e.to_string_lossy()))
         .unwrap_or_default();
     let dir = path.parent().unwrap_or_else(|| Path::new(""));
-    (1..10_000)
+    (1..MAX_NUMBERED_NAMES)
         .map(|n| dir.join(format!("{stem} ({n}){ext}")))
         .find(|candidate| free(candidate))
         .unwrap_or_else(|| path.to_path_buf())
@@ -151,10 +153,7 @@ pub fn settle_interrupted(entries: &mut [DownloadEntry]) {
 }
 
 pub fn load_downloads(path: &Path) -> Vec<DownloadEntry> {
-    let mut entries: Vec<DownloadEntry> = fs::File::open(path)
-        .ok()
-        .and_then(|f| serde_json::from_reader(std::io::BufReader::new(f)).ok())
-        .unwrap_or_default();
+    let mut entries: Vec<DownloadEntry> = read_json(path).unwrap_or_default();
     settle_interrupted(&mut entries);
     entries
 }
@@ -166,7 +165,7 @@ pub fn save_downloads(entries: &[DownloadEntry], path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
+    use std::{fs, time::Duration};
 
     fn entry() -> DownloadEntry {
         DownloadEntry::new(

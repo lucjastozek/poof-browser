@@ -1,4 +1,4 @@
-/* Sidebar feedback: space-switch slide, undo toast, the Poof ghost, empty states and the drag ghost. */
+/* Sidebar feedback: space-switch slide, undo toast, the poof ghost and the empty-state ghost. */
 
 /* Switching space: the new list slides in from the direction of the space it came from. */
 .l {
@@ -182,49 +182,7 @@ body.compact .toast-undo kbd {
   flex: none;
   overflow: visible;
 }
-.ghost .g-all {
-  animation: ghost-float 3.2s ease-in-out infinite;
-  transform-origin: 50% 100%;
-}
-.ghost .g-body {
-  fill: color-mix(in srgb, var(--ink) 9%, transparent);
-  stroke: var(--ink-3);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-.ghost .g-eyes {
-  fill: var(--ink-2);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ghost-blink 4.6s infinite;
-}
-.ghost .g-blush circle {
-  fill: var(--space);
-  opacity: 0.35;
-}
-.ghost .g-smile {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.3;
-  stroke-linecap: round;
-}
-.ghost .g-mouth {
-  fill: var(--ink-2);
-  opacity: 0;
-}
-.ghost .g-badge {
-  fill: var(--space);
-  stroke: none;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ghost-badge 3.2s ease-in-out infinite;
-}
-.ghost .g-pin-stem {
-  stroke: var(--space);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-/* While a tab is being dragged the ghost perks up: wide eyes, open mouth, a hop. */
+/* While a tab is being dragged, the hint ghost lights up and shows its drop text. */
 .dragging .ghost-hint {
   border-color: var(--space);
   background: color-mix(in srgb, var(--space) 12%, transparent);
@@ -234,56 +192,6 @@ body.compact .toast-undo kbd {
 }
 .dragging .gh-drag {
   display: block;
-}
-.dragging .ghost .g-all {
-  animation: ghost-hop 0.7s var(--ease-out) infinite;
-}
-.dragging .ghost .g-smile {
-  opacity: 0;
-}
-.dragging .ghost .g-mouth {
-  opacity: 1;
-}
-.dragging .ghost .g-eyes {
-  animation: none;
-  transform: scale(1.18);
-}
-@keyframes ghost-float {
-  0%,
-  100% {
-    transform: translateY(1px);
-  }
-  50% {
-    transform: translateY(-2.5px);
-  }
-}
-@keyframes ghost-hop {
-  0%,
-  100% {
-    transform: translateY(0) scale(1.04, 0.96);
-  }
-  40% {
-    transform: translateY(-6px) scale(0.97, 1.05);
-  }
-}
-@keyframes ghost-blink {
-  0%,
-  92%,
-  100% {
-    transform: scaleY(1);
-  }
-  95% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes ghost-badge {
-  0%,
-  100% {
-    transform: rotate(-8deg) scale(1);
-  }
-  50% {
-    transform: rotate(8deg) scale(1.1);
-  }
 }
 body.compact .ghost-hint {
   display: none;

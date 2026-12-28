@@ -1,7 +1,5 @@
-/* ---------- extensions manager (an overlay over the page, like the command palette) ----------
-   See what is installed, pin it to the toolbar, turn it on or off (applied at the next start, as removing
-   is), read what it asks for, open its options or Web Store page, or remove it. Nothing is removed without
-   a second click. Extensions are added from the Chrome Web Store, through its own "Add to poof" button. */
+/* The extensions manager, an overlay like the command palette: see what is installed, pin it to the
+   toolbar, turn it on or off (applied at the next start), read its permissions, or remove it with a second click. */
 
 /* What a permission lets an extension do, in plain words. Unknown ones are shown as written. */
 const EXT_PERMISSIONS = {
@@ -31,12 +29,10 @@ const extOpen = new Set(); // the folders of the cards that are open, kept acros
 
 function buildExt(v) {
   const wrap = el("div", "ext-wrap");
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.target === wrap) closeView();
-  });
   const panel = el("div", "ext-panel");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Extensions");
+  closeOnBackdropPress(wrap, panel);
   extNoticeEl = el("div", "ext-notice");
   extNoticeEl.hidden = true;
   extList = el("div", "ext-list");
@@ -63,10 +59,8 @@ function extHead() {
 /* The bottom of the manager: the way to find more extensions, and what this engine does not do yet. */
 function extFootNote() {
   const foot = el("div", "ext-foot-note");
-  const store = btn(
-    "sm ghost ext-store",
-    "Find more in the Chrome Web Store",
-    () => go({ cmd: "new_tab", input: "https://chromewebstore.google.com/" }),
+  const store = btn("sm ghost ext-store", "Find more in the Chrome Web Store", () =>
+    openWebStore(),
   );
   store.prepend(ic("external-link", 14));
   foot.append(
@@ -138,9 +132,7 @@ function extEmpty() {
       "Add one from the Chrome Web Store, or paste its link above.",
     ),
   );
-  const browse = btn("ghost", "Browse the Chrome Web Store", () =>
-    go({ cmd: "new_tab", input: "https://chromewebstore.google.com/" }),
-  );
+  const browse = btn("ghost", "Browse the Chrome Web Store", () => openWebStore());
   browse.prepend(ic("external-link", 14));
   e.append(browse);
   return e;
@@ -243,10 +235,7 @@ function extFoot(x) {
     foot.replaceChildren();
     if (STORE_ID.test(x.dir)) {
       const store = btn("sm ghost", "Web Store page", () =>
-        go({
-          cmd: "new_tab",
-          input: "https://chromewebstore.google.com/detail/" + x.dir,
-        }),
+        openWebStore("detail/" + x.dir),
       );
       store.prepend(ic("external-link", 14));
       foot.append(store);

@@ -82,8 +82,7 @@ pub(super) fn source_path(address: &str) -> Option<SourcePath> {
 }
 
 /// The existing file in the project folder a source address stands for, or `None`. A page can
-/// make DevTools show any address (`file:` or `/@fs/` included), so a file outside the project
-/// folder is refused, symlinks followed.
+/// name any path, so files outside the project are refused (symlinks followed).
 pub(super) fn editor_file(project: &str, address: &str) -> Option<PathBuf> {
     if project.is_empty() {
         return None;

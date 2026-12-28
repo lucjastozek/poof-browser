@@ -9,6 +9,9 @@ const SIGN_FONTS = [
 const SIGN_W = 520;
 const SIGN_H = 180;
 const SIGN_INK = ["#111111", "#1c3faa", "#b3261e"];
+const SIGN_IMAGE_MAX = 900;
+const TYPED_SIGN_W = 1400;
+const TYPED_SIGN_H = 360;
 
 /* Crops transparent margins so the placed signature hugs its strokes. */
 function trimCanvas(canvas) {
@@ -87,6 +90,33 @@ function signaturePad(getInk) {
   return canvas;
 }
 
+/* A picked image as a canvas (scaled down), or null when the person cancels. */
+async function pickSignImage() {
+  const [f] = await pickFiles("image/*", false);
+  if (!f) return null;
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, SIGN_IMAGE_MAX / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * k);
+  canvas.height = Math.round(bmp.height * k);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  canvas.className = "sign-img";
+  return canvas;
+}
+
+/* The typed name, drawn large in the chosen font and ink. */
+function typedSignCanvas(text, font, ink) {
+  const canvas = document.createElement("canvas");
+  canvas.width = TYPED_SIGN_W;
+  canvas.height = TYPED_SIGN_H;
+  const ctx = canvas.getContext("2d");
+  ctx.font = `200px ${font}`;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = ink;
+  ctx.fillText(text, 20, 180, 1360);
+  return canvas;
+}
+
 async function openSignDialog() {
   let mode = "draw";
   let ink = SIGN_INK[0];
@@ -113,42 +143,33 @@ async function openSignDialog() {
   };
   typedPreview.title = "Click to change the style";
 
+  const imagePane = () => {
+    const choose = btn("Choose image…", "pic", async () => {
+      const canvas = await pickSignImage();
+      if (!canvas) return;
+      imageCanvas = canvas;
+      pane.replaceChildren(imageCanvas, choose);
+    });
+    pane.append(
+      el(
+        "p",
+        "muted",
+        "Use a photo or scan of your signature on a plain background.",
+      ),
+      choose,
+    );
+  };
   const show = (m) => {
     mode = m;
     tabs
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("on", b.dataset.m === m));
     pane.replaceChildren();
-    if (m === "draw")
-      pane.append(
-        pad,
-        btn("Clear", null, () => pad.clear(), "small"),
-      );
-    else if (m === "type") (renderTyped(), pane.append(typed, typedPreview));
-    else {
-      const choose = btn("Choose image…", "pic", async () => {
-        const [f] = await pickFiles("image/*", false);
-        if (!f) return;
-        const bmp = await createImageBitmap(f);
-        const k = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
-        imageCanvas = document.createElement("canvas");
-        imageCanvas.width = Math.round(bmp.width * k);
-        imageCanvas.height = Math.round(bmp.height * k);
-        imageCanvas
-          .getContext("2d")
-          .drawImage(bmp, 0, 0, imageCanvas.width, imageCanvas.height);
-        imageCanvas.className = "sign-img";
-        pane.replaceChildren(imageCanvas, choose);
-      });
-      pane.append(
-        el(
-          "p",
-          "muted",
-          "Use a photo or scan of your signature on a plain background.",
-        ),
-        choose,
-      );
-    }
+    if (m === "draw") pane.append(pad, btn("Clear", null, () => pad.clear(), "small"));
+    else if (m === "type") {
+      renderTyped();
+      pane.append(typed, typedPreview);
+    } else imagePane();
   };
   [
     ["draw", "Draw"],
@@ -166,7 +187,10 @@ async function openSignDialog() {
     s.type = "button";
     s.style.background = c;
     s.setAttribute("aria-label", "Ink " + c);
-    s.onclick = () => ((ink = c), renderTyped());
+    s.onclick = () => {
+      ink = c;
+      renderTyped();
+    };
     inkRow.append(s);
   });
   body.append(tabs, pane, inkRow);
@@ -180,16 +204,8 @@ async function openSignDialog() {
   let canvas = null;
   if (mode === "draw") canvas = pad;
   else if (mode === "image") canvas = imageCanvas;
-  else if (typed.value.trim()) {
-    canvas = document.createElement("canvas");
-    canvas.width = 1400;
-    canvas.height = 360;
-    const ctx = canvas.getContext("2d");
-    ctx.font = `200px ${SIGN_FONTS[fontIndex]}`;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = ink;
-    ctx.fillText(typed.value.trim(), 20, 180, 1360);
-  }
+  else if (typed.value.trim())
+    canvas = typedSignCanvas(typed.value.trim(), SIGN_FONTS[fontIndex], ink);
   const trimmed = canvas && (mode === "image" ? canvas : trimCanvas(canvas));
   if (!trimmed) return toast("Nothing to place yet.");
   placeImage(trimmed.toDataURL("image/png"));

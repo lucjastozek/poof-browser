@@ -1,8 +1,6 @@
-//! Backup: spaces (with pinned tabs and folders), favorites, boosts, link rules, shortcuts and
-//! space schedules go into one `.poof` file, and come back from one. Importing first shows a
-//! preview (`preview_backup`) and then merges what the person picked (`apply_backup`): nothing
-//! that is already here is replaced, except boosts when asked. Passwords, cookies, history and
-//! open tabs are never exported.
+//! Backup: spaces, favorites, boosts, link rules, shortcuts and schedules in one `.poof` file.
+//! Import first previews (`preview_backup`), then merges the person's picks (`apply_backup`);
+//! nothing already here is replaced, and passwords, cookies, history and open tabs never leave.
 
 use super::*;
 use crate::state::{clean_pattern, Boost, LinkRule, SpaceSchedule, BOOSTS_MAX, SCHEDULES_MAX};

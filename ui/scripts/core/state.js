@@ -1,4 +1,3 @@
-/* ---------- state ---------- */
 let S = null,
   prevIdx = -1,
   ov = null,

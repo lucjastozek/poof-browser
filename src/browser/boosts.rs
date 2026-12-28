@@ -1,8 +1,5 @@
-//! Boosts: per-site CSS, JavaScript and zapped elements.
-//!
-//! CSS and zapped selectors are sent to the page's init script (`js/boost.js`) so they apply
-//! before the first paint. JavaScript is run from here, which also works on pages whose
-//! content security policy forbids inline script.
+//! Boosts: per-site CSS, JavaScript and zapped elements. CSS and zaps go to the page's init script
+//! (applied before the first paint); JavaScript runs from here, so strict CSP pages still get it.
 
 use super::*;
 

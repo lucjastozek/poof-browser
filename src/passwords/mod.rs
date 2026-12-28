@@ -1,15 +1,9 @@
 //! Saved logins, encrypted on disk.
 //!
-//! * The vault is one file (`passwords.vault`) holding every profile's credentials, encrypted
-//!   with AES-256-GCM (`crypto.rs`).
-//! * The encryption key is random and lives in the operating system's credential store
-//!   (Windows Credential Manager, macOS Keychain, Secret Service on Linux), never next to the
-//!   file. Copying the vault to another machine or user account does not expose it.
-//! * Nothing is touched until the first save or lookup, so users who never save a password pay
-//!   nothing at startup. Decrypted data is not cached: each operation reads, uses and drops it.
-//!   Only the set of sites that have logins is kept in memory.
-//! * The store never overwrites a vault it cannot decrypt, and never invents a new key for an
-//!   existing vault, so a missing key can't silently destroy saved passwords.
+//! The vault is one file (`passwords.vault`) encrypted with AES-256-GCM (`crypto.rs`). Its key
+//! is random and lives in the OS credential store, never next to the file. The store never
+//! overwrites a vault it cannot decrypt, and never invents a new key for an existing vault, so a
+//! missing key cannot silently destroy saved passwords. Nothing is read until the first use.
 
 mod crypto;
 mod origin;

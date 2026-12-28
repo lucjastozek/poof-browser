@@ -102,6 +102,54 @@ function generalPanel() {
   ];
 }
 
+const MAX_SCHEDULE_RULES = 20;
+
+/* A time input for one end of a schedule rule; a cleared value keeps the old time. */
+function scheduleTime(value, label, set) {
+  const i = el("input", "inp sched-time");
+  i.type = "time";
+  i.value = value;
+  i.setAttribute("aria-label", label);
+  i.onchange = () => {
+    if (i.value) set(i.value);
+    else i.value = value;
+  };
+  return i;
+}
+
+/* One rule: "At [start] to [end] open [space]", and a button that removes it. */
+function scheduleRow(rule, commit, remove) {
+  const sel = el("select", "engine-select");
+  sel.setAttribute("aria-label", "Space to open");
+  (S.spaces || []).forEach((sp) => {
+    const o = el("option", null, sp.name);
+    o.value = sp.id;
+    sel.append(o);
+  });
+  sel.value = rule.space;
+  sel.onchange = () => {
+    rule.space = sel.value;
+    commit();
+  };
+  const row = el("div", "sched-row");
+  row.append(
+    el("span", "sched-word", "At"),
+    scheduleTime(rule.start, "Start time", (v) => {
+      rule.start = v;
+      commit();
+    }),
+    el("span", "sched-word", "to"),
+    scheduleTime(rule.end, "End time", (v) => {
+      rule.end = v;
+      commit();
+    }),
+    el("span", "sched-word", "open"),
+    sel,
+    ib("close", "Remove schedule", remove),
+  );
+  return row;
+}
+
 /* "At [time range], open [space]": checked once, when poof opens. */
 function scheduleField() {
   const rules = (S.schedules || []).map((r) => ({ ...r }));
@@ -110,78 +158,35 @@ function scheduleField() {
     S.schedules = rules.map((r) => ({ ...r }));
     send({ cmd: "set_schedules", rules });
   };
-  const time = (value, label, set) => {
-    const i = el("input", "inp sched-time");
-    i.type = "time";
-    i.value = value;
-    i.setAttribute("aria-label", label);
-    i.onchange = () => {
-      if (i.value) set(i.value);
-      else i.value = value;
-    };
-    return i;
-  };
-  let paint = () => {
-    list.replaceChildren(
-      ...rules.map((r, i) => {
-        const row = el("div", "sched-row");
-        const sel = el("select", "engine-select");
-        sel.setAttribute("aria-label", "Space to open");
-        (S.spaces || []).forEach((sp) => {
-          const o = el("option", null, sp.name);
-          o.value = sp.id;
-          sel.append(o);
-        });
-        sel.value = r.space;
-        sel.onchange = () => {
-          r.space = sel.value;
-          commit();
-        };
-        row.append(
-          el("span", "sched-word", "At"),
-          time(r.start, "Start time", (v) => {
-            r.start = v;
-            commit();
-          }),
-          el("span", "sched-word", "to"),
-          time(r.end, "End time", (v) => {
-            r.end = v;
-            commit();
-          }),
-          el("span", "sched-word", "open"),
-          sel,
-          ib("close", "Remove schedule", () => {
-            rules.splice(i, 1);
-            commit();
-            paint();
-          }),
-        );
-        return row;
-      }),
-    );
-  };
   const add = el("button", "btn sm", "Add a schedule");
   add.type = "button";
-  const MAX_RULES = 20;
   const syncAdd = () => {
     const none = !(S.spaces || []).length;
-    add.disabled = none || rules.length >= MAX_RULES;
+    const full = rules.length >= MAX_SCHEDULE_RULES;
+    add.disabled = none || full;
     add.title = none
       ? "Create a space first"
-      : rules.length >= MAX_RULES
-        ? "You can have up to " + MAX_RULES + " schedules"
+      : full
+        ? "You can have up to " + MAX_SCHEDULE_RULES + " schedules"
         : "";
+  };
+  const paint = () => {
+    list.replaceChildren(
+      ...rules.map((r, i) =>
+        scheduleRow(r, commit, () => {
+          rules.splice(i, 1);
+          commit();
+          paint();
+        }),
+      ),
+    );
+    syncAdd();
   };
   add.onclick = () => {
     if (add.disabled) return;
     rules.push({ start: "09:00", end: "17:00", space: S.current });
     commit();
     paint();
-  };
-  const paintAll = paint;
-  paint = () => {
-    paintAll();
-    syncAdd();
   };
   paint();
   return field(

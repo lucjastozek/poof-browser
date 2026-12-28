@@ -1,5 +1,4 @@
-/* ---------- colors ---------- */
-/* The twelve logo colors from the palette. They read well on both beige and near-black. */
+/* The twelve logo colors: readable on both beige and near-black. */
 const PRESETS = [
   "#d64933",
   "#fa8334",

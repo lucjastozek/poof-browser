@@ -1,7 +1,9 @@
-/* Editing layer: pointer interaction (draw, move, resize). Part of annotate.js. */
+/* Editing layer: pointer interaction (draw, move, resize), part of annotate.js. */
 "use strict";
 
-/* ---------- pointer interaction ---------- */
+const DRAG_SLOP_PX = 2; // a press must travel this far before it moves an item
+const SAMPLE_GAP_PX = 1.5; // minimum distance between freehand points
+
 function pagePoint(e, svg) {
   const r = svg.getBoundingClientRect();
   const p = V.pages[+svg.dataset.page - 1];
@@ -65,6 +67,7 @@ function startShape(page, pt) {
   else if (t === "line" || t === "arrow")
     Object.assign(item, { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y });
   else Object.assign(item, { x: pt.x, y: pt.y, w: 0, h: 0 });
+  // A highlight multiplies onto the page, so black or white ink would vanish or swamp the text.
   if (t === "highlight")
     item.color =
       Ann.color === "#111111" || Ann.color === "#ffffff"
@@ -86,7 +89,7 @@ function onMove(e) {
   const dy = pt.y - drag.start.y;
   switch (drag.kind) {
     case "move":
-      if (!drag.moved && Math.hypot(dx, dy) < 2 / V.scale) return;
+      if (!drag.moved && Math.hypot(dx, dy) < DRAG_SLOP_PX / V.scale) return;
       drag.moved = true;
       Object.assign(item, JSON.parse(drag.orig));
       translate(item, dx, dy);
@@ -130,12 +133,13 @@ function resizeNew(item, pt, shift) {
   const s = drag.start;
   if (item.type === "draw") {
     const last = item.pts[item.pts.length - 1];
-    if (Math.hypot(pt.x - last[0], pt.y - last[1]) > 1.5 / V.scale)
+    if (Math.hypot(pt.x - last[0], pt.y - last[1]) > SAMPLE_GAP_PX / V.scale)
       item.pts.push([pt.x, pt.y]);
   } else if (item.type === "line" || item.type === "arrow") {
     item.x2 = pt.x;
     item.y2 = pt.y;
     if (shift) {
+      // Shift snaps the line to 45 degree steps.
       const a =
         Math.round(Math.atan2(pt.y - s.y, pt.x - s.x) / (Math.PI / 4)) *
         (Math.PI / 4);

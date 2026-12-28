@@ -33,10 +33,10 @@
       if (e.key === "Enter" && go.value.trim()) send("go:" + go.value.trim());
     };
   }
-  document.getElementById("winMin").onclick = () => send("min");
-  document.getElementById("winMax").onclick = () => send("max");
-  document.getElementById("winClose").onclick = () => send("close");
-  const bar = document.getElementById("titlebar");
+  $id("winMin").onclick = () => send("min");
+  $id("winMax").onclick = () => send("max");
+  $id("winClose").onclick = () => send("close");
+  const bar = $id("titlebar");
   watchTitlebar(bar, {
     onDrag: () => send("drag"),
     onMaximize: mode === "popup" ? () => send("max") : null,

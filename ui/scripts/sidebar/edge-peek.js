@@ -1,4 +1,4 @@
-/* ---------- hover the left edge to reveal a collapsed sidebar (peek) ---------- */
+/* Hovering or touching the left edge reveals a collapsed sidebar (peek). */
 {
   const EDGE = 6; // px from the window's left edge that triggers the peek
   const TOP = 40; // keep the title bar out of it

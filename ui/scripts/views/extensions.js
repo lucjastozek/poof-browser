@@ -1,7 +1,5 @@
-/* ---------- extensions: the list from the browser, the toolbar pins, and opening the manager ----------
-   The browser calls `window.__setExts` with every installed extension: { dir, name, version, icon,
-   description, permissions, enabled, pinned }. The manager (extensions-view.js) floats over the page,
-   like the command palette. The toolbar shows the pinned, turned-on extensions. */
+/* Extensions: the list from the browser, the toolbar pins, and opening the manager. The browser calls
+   `window.__setExts` with { dir, name, version, icon, description, permissions, enabled, pinned } for each. */
 
 /* The extension the manager should open on (a pinned icon's), or null. */
 let extFocus = null;
@@ -16,6 +14,11 @@ window.__setExts = (list) => {
 function openExtensions(dir) {
   extFocus = dir || null;
   openView("ext");
+}
+
+/* Opens the Chrome Web Store, or one of its pages: `path` is e.g. "detail/<id>". */
+function openWebStore(path = "") {
+  go({ cmd: "new_tab", input: "https://chromewebstore.google.com/" + path });
 }
 
 /* An extension's icon. Extensions ship their icons inside the folder, sent as data: URIs, which the
@@ -36,9 +39,7 @@ function extIcon(x) {
   return w;
 }
 
-/* One button per pinned, turned-on extension, after the puzzle button. A click opens its popup in a
-   tab, or its details when it has no popup. The right-click menu is Chrome's: options, manage, the store
-   page, unpin, remove. */
+/* One button per pinned, turned-on extension. A click opens its popup, or its details when it has none. */
 function paintPinnedExts() {
   const box = $("pinnedExts");
   if (!box) return;
@@ -72,14 +73,7 @@ function showPinnedMenu(e, x) {
     items.push(["Options", () => go({ cmd: "new_tab", input: x.options_url })]);
   items.push(["Manage extension", () => openExtensions(x.dir)]);
   if (STORE_ID.test(x.dir))
-    items.push([
-      "Web Store page",
-      () =>
-        go({
-          cmd: "new_tab",
-          input: "https://chromewebstore.google.com/detail/" + x.dir,
-        }),
-    ]);
+    items.push(["Web Store page", () => openWebStore("detail/" + x.dir)]);
   items.push("-");
   items.push([
     "Unpin from toolbar",
@@ -91,10 +85,9 @@ function showPinnedMenu(e, x) {
 
 send({ cmd: "list_ext" });
 
-/* The popup of a pinned icon: a bubble under the toolbar. The icon toggles it; a click on the page or the
-   sidebar, or Escape, closes it. An extension with no popup shows its details instead. */
+/* The popup of a pinned icon, a bubble under the toolbar. Its icon toggles it; a press outside or Escape closes it. */
 let extPopupDir = null; // the extension whose popup is open, or null
-let extPopupButton = null; // its pinned icon, while the popup is on its way (it shows busy until then)
+let extPopupButton = null; // its pinned icon while the popup is on its way (the icon shows busy)
 function clearPopupBusy() {
   if (extPopupButton) extPopupButton.classList.remove("busy");
   extPopupButton = null;
@@ -104,7 +97,6 @@ function togglePinnedPopup(x, button) {
   if (!x.popup_url) return openExtensions(x.dir);
   const r = button.getBoundingClientRect();
   extPopupDir = x.dir;
-  // Feedforward: the icon is busy from the click until the popup is shown.
   clearPopupBusy();
   extPopupButton = button;
   button.classList.add("busy");

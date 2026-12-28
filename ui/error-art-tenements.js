@@ -79,50 +79,40 @@ function drawWindows(x, y, h, centerPoint, part) {
   }
 }
 
+function drawFacade(part, centerPoint, bl, br) {
+  fill(lerpColor(tenementsColour, color("#272727"), random(0.5)));
+  const h = random(0.5, 0.7);
+  const tl = p5.Vector.lerp(bl, centerPoint, h);
+  const tr = p5.Vector.lerp(br, centerPoint, h);
+
+  beginShape();
+  vertex(bl.x, bl.y);
+  vertex(tl.x, tl.y);
+  vertex(tr.x, tr.y);
+  vertex(br.x, br.y);
+  endShape();
+
+  drawWindows(bl.x, bl.y, h, centerPoint, part);
+}
+
 function drawBuilding(part, centerPoint, pos) {
   if (part === "horizontal") {
     for (let x = 0; x < width; x += width / 4) {
-      fill(lerpColor(tenementsColour, color("#272727"), random(0.5)));
-      const h = random(0.5, 0.7);
-
       const bl = pos === "top" ? createVector(x, 0) : createVector(x, height);
       const br =
         pos === "top"
           ? createVector(x + width / 4, 0)
           : createVector(x + width / 4, height);
-      const tl = p5.Vector.lerp(bl, centerPoint, h);
-      const tr = p5.Vector.lerp(br, centerPoint, h);
-
-      beginShape();
-      vertex(bl.x, bl.y);
-      vertex(tl.x, tl.y);
-      vertex(tr.x, tr.y);
-      vertex(br.x, br.y);
-      endShape();
-
-      drawWindows(bl.x, bl.y, h, centerPoint, part);
+      drawFacade(part, centerPoint, bl, br);
     }
   } else {
     for (let y = 0; y < height; y += height / 4) {
-      fill(lerpColor(tenementsColour, color("#272727"), random(0.5)));
-      const h = random(0.5, 0.7);
-
       const bl = pos === "left" ? createVector(0, y) : createVector(width, y);
       const br =
         pos === "left"
           ? createVector(0, y + height / 4)
           : createVector(width, y + height / 4);
-      const tl = p5.Vector.lerp(bl, centerPoint, h);
-      const tr = p5.Vector.lerp(br, centerPoint, h);
-
-      beginShape();
-      vertex(bl.x, bl.y);
-      vertex(tl.x, tl.y);
-      vertex(tr.x, tr.y);
-      vertex(br.x, br.y);
-      endShape();
-
-      drawWindows(bl.x, bl.y, h, centerPoint, part);
+      drawFacade(part, centerPoint, bl, br);
     }
   }
 }

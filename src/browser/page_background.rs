@@ -1,9 +1,16 @@
-//! What a page reports about itself while it may be in the background: media, video, scroll snapshots, live work and picture-in-picture.
+//! What a page reports about itself, including while it is in the background: media, video,
+//! scroll snapshots, live work and picture-in-picture.
 
 use super::*;
 
+/// Longest media title or artist shown in the mini player, in characters.
+const MEDIA_TEXT_MAX: usize = 200;
+/// Scroll snapshot limits: longest address, most form fields, and the largest scroll offset.
+const SNAP_URL_MAX: usize = 2048;
+const SNAP_FIELDS_MAX: usize = 200;
+const SNAP_Y_MAX: f64 = 1e7;
+
 impl Browser {
-    /// The user started a video on this page, so it may be popped out when they leave it.
     /// The page's media started, paused or stopped: feeds the sidebar's mini player.
     pub(super) fn on_page_media(
         &mut self,
@@ -13,11 +20,15 @@ impl Browser {
         title: String,
         artist: String,
     ) {
-        if tab.is_empty() || !self.tabs.iter().any(|t| t.id == tab) {
+        if !self.is_page_tab(tab) {
             return;
         }
         if on {
-            let now = (playing, clip(&title, 200), clip(&artist, 200));
+            let now = (
+                playing,
+                clip(&title, MEDIA_TEXT_MAX),
+                clip(&artist, MEDIA_TEXT_MAX),
+            );
             if self.media.get(tab) != Some(&now) {
                 self.state_dirty.set(true);
             }
@@ -33,38 +44,29 @@ impl Browser {
         if self.media.remove(id).is_some() {
             self.push_state();
         }
-        if let Some(wv) = self
-            .tabs
-            .iter()
-            .find(|t| t.id == id)
-            .and_then(|t| t.webview.as_ref())
-        {
+        if let Some(wv) = self.tab_webview(id) {
             let _ = wv.evaluate_script("window.__poofMediaClose&&window.__poofMediaClose()");
         }
     }
 
     /// Mini player button: plays or pauses the media of a tab.
     pub(super) fn media_toggle(&self, id: &str) {
-        if let Some(wv) = self
-            .tabs
-            .iter()
-            .find(|t| t.id == id)
-            .and_then(|t| t.webview.as_ref())
-        {
+        if let Some(wv) = self.tab_webview(id) {
             let _ = wv.evaluate_script("window.__poofMediaToggle&&window.__poofMediaToggle()");
         }
     }
 
+    /// The user started a video on this page, so it may be popped out when they leave it.
     pub(super) fn on_page_video(&mut self, tab: &str) {
-        if !tab.is_empty() && self.tabs.iter().any(|t| t.id == tab) {
+        if self.is_page_tab(tab) {
             self.vid_tabs.insert(tab.to_string());
         }
     }
 
-    /// The page opened or closed a Picture-in-Picture window.
-    /// The page reported unsent input / a long scroll, plus its scroll and form snapshot.
+    /// The page's scroll position and form values, and whether it holds itself awake (unsent input,
+    /// a long scroll).
     pub(super) fn on_page_snap(&mut self, tab: &str, hold: bool, u: String, y: f64, f: Value) {
-        if tab.is_empty() || !self.tabs.iter().any(|t| t.id == tab) {
+        if !self.is_page_tab(tab) {
             return;
         }
         if hold {
@@ -73,16 +75,16 @@ impl Browser {
             self.sleep_hold.remove(tab);
         }
         let fields = match f {
-            Value::Array(a) if a.len() <= 200 => Value::Array(a),
+            Value::Array(a) if a.len() <= SNAP_FIELDS_MAX => Value::Array(a),
             _ => Value::Array(Vec::new()),
         };
         let empty = matches!(&fields, Value::Array(a) if a.is_empty());
         let y = if y.is_finite() {
-            y.clamp(0.0, 1e7)
+            y.clamp(0.0, SNAP_Y_MAX)
         } else {
             0.0
         };
-        if u.len() > 2048 || (empty && y < 1.0) {
+        if u.len() > SNAP_URL_MAX || (empty && y < 1.0) {
             self.sleep_snaps.remove(tab);
         } else {
             self.sleep_snaps
@@ -90,9 +92,9 @@ impl Browser {
         }
     }
 
-    /// The page started or stopped live capture / a call; such a tab keeps its WebView.
+    /// The page started or stopped live capture or a call. Such a tab keeps its WebView.
     pub(super) fn on_page_live(&mut self, tab: &str, on: bool) {
-        if tab.is_empty() || !self.tabs.iter().any(|t| t.id == tab) {
+        if !self.is_page_tab(tab) {
             return;
         }
         if !on {
@@ -100,20 +102,12 @@ impl Browser {
             return;
         }
         self.live_tabs.insert(tab.to_string());
-        if self.low_mem.remove(tab) {
-            if let Some(wv) = self
-                .tabs
-                .iter()
-                .find(|t| t.id == tab)
-                .and_then(|t| t.webview.as_ref())
-            {
-                set_memory_level(wv, false);
-            }
-        }
+        self.restore_memory_level(tab);
     }
 
+    /// The page opened or closed a Picture-in-Picture window.
     pub(super) fn on_page_pip(&mut self, tab: &str, active: bool) {
-        if tab.is_empty() || !self.tabs.iter().any(|t| t.id == tab) {
+        if !self.is_page_tab(tab) {
             return;
         }
         if !active {
@@ -121,14 +115,19 @@ impl Browser {
             return;
         }
         self.pip_tabs.insert(tab.to_string());
-        // A PIP window keeps playing; give the page its normal memory budget.
+        // A PIP window keeps playing, so the page gets its normal memory budget back.
+        self.restore_memory_level(tab);
+    }
+
+    /// Whether `tab` is an id a page may report: not the sidebar's empty id, and an open tab.
+    fn is_page_tab(&self, tab: &str) -> bool {
+        !tab.is_empty() && self.tabs.iter().any(|t| t.id == tab)
+    }
+
+    /// Gives a tab that was put on the low memory target its normal memory budget back.
+    fn restore_memory_level(&mut self, tab: &str) {
         if self.low_mem.remove(tab) {
-            if let Some(wv) = self
-                .tabs
-                .iter()
-                .find(|t| t.id == tab)
-                .and_then(|t| t.webview.as_ref())
-            {
+            if let Some(wv) = self.tab_webview(tab) {
                 set_memory_level(wv, false);
             }
         }

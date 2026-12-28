@@ -1,0 +1,133 @@
+/* Ctrl+Tab switcher: a dimmed page with a strip of tab cards. */
+.tabsw {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: tabsw-fade 0.12s ease-out;
+}
+.tabsw[hidden] {
+  display: none;
+}
+.tabsw-panel {
+  max-width: min(920px, calc(100vw - 48px));
+  padding: 18px 18px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--chrome) 90%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+  animation: tabsw-pop 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tabsw-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 8px 6px 10px;
+  scrollbar-width: none;
+}
+.tabsw-strip::-webkit-scrollbar {
+  display: none;
+}
+.tabsw-card {
+  flex: none;
+  width: 148px;
+  cursor: pointer;
+  border-radius: 14px;
+  padding: 6px;
+  transition:
+    background 0.1s,
+    transform 0.12s;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+.tabsw-card:hover {
+  background: var(--hover);
+}
+.tabsw-card.on {
+  background: var(--pressed);
+  outline-color: var(--space);
+  transform: translateY(-2px) scale(1.03);
+}
+.tabsw-art {
+  position: relative;
+  height: 92px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--space) 22%, var(--chrome)),
+    color-mix(in srgb, var(--space) 6%, var(--chrome))
+  );
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.tabsw-card.idle .tabsw-art {
+  opacity: 0.6;
+}
+.tabsw-art img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 9px;
+}
+.tabsw-art .ltr {
+  font: 700 30px var(--f-display);
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.tabsw-pin {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--space);
+}
+.tabsw-ttl {
+  margin: 8px 2px 0;
+  font: 600 12px var(--f-display);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabsw-host {
+  margin: 1px 2px 0;
+  font: 500 11px var(--f-display);
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabsw-hint {
+  margin-top: 6px;
+  text-align: center;
+  font: 500 11px var(--f-display);
+  color: var(--ink-3);
+}
+@keyframes tabsw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tabsw-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

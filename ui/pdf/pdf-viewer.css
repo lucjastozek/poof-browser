@@ -1,6 +1,5 @@
 /* PDF viewer: the page area, thumbnails, search and zoom. */
 
-/* ---- viewer ---- */
 #viewer {
   display: flex;
 }

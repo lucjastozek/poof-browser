@@ -1,11 +1,7 @@
-//! Finding the project folder behind a localhost page, so the user does not have to type it.
-//!
-//! Two clues, tried in this order: a source address the page already shows (`file:` or Vite's
-//! `/@fs/`), and the program that listens on the page's port (its command line on Windows, its
-//! working folder elsewhere). Either leads to a file; the project is the nearest folder above it
-//! that holds a project file (`package.json`, `.git`, ...), or the part before `node_modules`.
-//! Starting system tools takes a moment, so `detect` runs on a short thread, never the UI's.
+//! Finds the project folder behind a localhost page, from its source addresses or the program that
+//! listens on its port. System tools are slow, so detection runs on a thread, never the UI's.
 
+use super::source::shown;
 use super::*;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -175,6 +171,96 @@ pub(super) fn detect(port: u16, sheets: &[String]) -> Option<PathBuf> {
     listener_paths(port).iter().find_map(|p| project_root(p))
 }
 
+/// True for `localhost`, `127.0.0.1` and `[::1]` pages: the only ones whose code can be written.
+fn is_local_url(address: &str) -> bool {
+    url::Url::parse(address)
+        .ok()
+        .filter(|u| matches!(u.scheme(), "http" | "https"))
+        .and_then(|u| u.host_str().map(str::to_string))
+        .is_some_and(|host| matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]"))
+}
+
+impl Browser {
+    /// The address of the page DevTools is attached to.
+    pub(super) fn devtools_page_url(&self) -> Option<String> {
+        let id = self.devtools_tab.as_deref()?;
+        self.tabs.iter().find(|t| t.id == id).map(|t| t.url.clone())
+    }
+
+    /// The port of that page, when it is a localhost page.
+    pub(super) fn devtools_local_port(&self) -> Option<u16> {
+        let address = self.devtools_page_url()?;
+        if !is_local_url(&address) {
+            return None;
+        }
+        url::Url::parse(&address).ok()?.port_or_known_default()
+    }
+
+    /// Folders that may hold the page's source, best first, each with where it came from: the
+    /// one set in Settings, then the one found running on the page's port.
+    pub(super) fn project_roots(&self, port: u16) -> Vec<(String, String)> {
+        let mut roots = Vec::new();
+        if !self.p.project_folder.is_empty() {
+            roots.push((
+                self.p.project_folder.clone(),
+                "set in Settings > Developer".to_string(),
+            ));
+        }
+        if let Some(found) = self.devtools_source.detected.get(&port) {
+            let folder = found.to_string_lossy().into_owned();
+            roots.push((
+                folder,
+                format!("found from the program listening on port {port}"),
+            ));
+        }
+        roots
+    }
+
+    fn tell_project(&self, folder: &Path) {
+        let text = shown(&folder.to_string_lossy());
+        let name = text.rsplit('/').next().unwrap_or("").to_string();
+        self.source_reply("project", &json!({ "folder": text, "name": name }));
+    }
+
+    /// The panel asks which project runs on the page's port. The answer comes later, from a
+    /// short thread (it starts system tools), as `UserEvent::DevProject`.
+    pub(super) fn devtools_detect(&mut self, sheets: Vec<String>) {
+        let Some(port) = self.devtools_local_port() else {
+            return;
+        };
+        if let Some(found) = self.devtools_source.detected.get(&port).cloned() {
+            return self.tell_project(&found);
+        }
+        if self.devtools_source.detecting {
+            return;
+        }
+        self.devtools_source.detecting = true;
+        let sheets: Vec<String> = sheets
+            .into_iter()
+            .filter(|s| s.len() <= 500)
+            .take(40)
+            .collect();
+        let proxy = self.proxy.clone();
+        std::thread::spawn(move || {
+            let folder = detect(port, &sheets);
+            let _ = proxy.send_event(UserEvent::DevProject { port, folder });
+        });
+    }
+
+    pub(in crate::browser) fn on_dev_project(&mut self, port: u16, folder: Option<PathBuf>) {
+        self.devtools_source.detecting = false;
+        match folder {
+            Some(found) => {
+                self.devtools_source.detected.insert(port, found.clone());
+                if self.devtools_local_port() == Some(port) {
+                    self.tell_project(&found);
+                }
+            }
+            None => self.source_reply("project", &json!({ "folder": null })),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +294,15 @@ mod tests {
         assert_eq!(via_modules, Some(canonical.clone()));
         assert_eq!(via_source, Some(canonical));
         assert_eq!(nowhere, None);
+    }
+
+    #[test]
+    fn only_local_pages_can_be_written() {
+        assert!(is_local_url("http://localhost:5173/signup"));
+        assert!(is_local_url("http://127.0.0.1:3000/"));
+        assert!(is_local_url("http://[::1]:8080/"));
+        assert!(!is_local_url("https://example.com/"));
+        assert!(!is_local_url("http://localhost.evil.com/"));
+        assert!(!is_local_url("file:///etc/passwd"));
     }
 }

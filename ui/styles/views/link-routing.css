@@ -1,5 +1,5 @@
-/* Air Traffic Control rows: match type, text, arrow, destination, row tools.
-   Plain rows: spacing, not boxes, separates them (see settings.css). */
+/* Link routing rows (Settings): match type, text, arrow, destination and row tools. Spacing, not boxes,
+   separates the rows (see settings.css). */
 .link-list {
   display: flex;
   flex-direction: column;

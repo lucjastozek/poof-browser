@@ -76,14 +76,6 @@
   font-weight: 580;
   cursor: default;
 }
-.folder-count {
-  color: var(--ink-3);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  padding: 1px 5px;
-  border-radius: 9px;
-  background: var(--hover);
-}
 .folder-actions {
   display: flex;
   align-items: center;

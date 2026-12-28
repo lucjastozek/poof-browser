@@ -1,9 +1,6 @@
-/* ---------- welcome tour ----------
-   The native side reports `welcome: true` until the tour has ended (`welcome_done`). The first such
-   state opens the tour in the stage, where the start page would be. The sidebar stays visible and
-   reacts to each choice, and a spotlight frames the part of it the current step is about.
-   Every way out (finish, skip, Escape, another view opening) ends the tour once. A tour cut short
-   by a closed window comes back the next time poof starts. */
+/* The welcome tour, shown in the stage until the native side reports `welcome_done`. The sidebar stays visible
+   and reacts to each choice; a spotlight frames the part of it the current step is about. Every way out ends
+   the tour once. A tour cut short by a closed window comes back the next time poof starts. */
 
 /* Pixels between a spotlighted element and the ring drawn around it. */
 const TOUR_RING_GAP = 5;
@@ -31,7 +28,7 @@ let tourRing = null;
 let tourPointSel = null;
 let tourObserver = null;
 
-/* Called from the state handler the first time the native side reports the tour is due. */
+/* Called by the state handler the first time the tour is due. */
 function startTour() {
   tourStarted = true;
   openView("welcome");
@@ -102,8 +99,7 @@ function tourSetSecondary(label, onClick) {
 function tourShow(i, dir) {
   if (!tourActive) return;
   tourIndex = i;
-  // A colour a step previews lasts only while that step is open.
-  tourPreviewColor = null;
+  tourPreviewColor = null; // a colour a step previews lasts only while that step is open
   applyColor(curSpace().color);
   const page = el("section", "tour-step" + (dir < 0 ? " back" : ""));
   tourBodyEl.replaceChildren(page);

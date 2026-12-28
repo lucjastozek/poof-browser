@@ -93,11 +93,4 @@ function icon(t, guess = true) {
   i.src = candidates[index];
   return w;
 }
-const pretty = (u) => {
-  try {
-    const x = new URL(u);
-    return x.host.replace(/^www\./, "");
-  } catch (e) {
-    return u || "";
-  }
-};
+const pretty = (u) => hostOf(u || "");

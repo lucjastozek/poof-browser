@@ -1,6 +1,5 @@
 /* Settings: the schedule and shortcut editors, and the small per-panel fixes. */
 
-/* ---------- space schedule ---------- */
 .sched-list {
   display: flex;
   flex-direction: column;
@@ -32,7 +31,6 @@
   font-size: 12px;
 }
 
-/* ---------- shortcut editor ---------- */
 .sc {
   display: flex;
   flex-direction: column;
@@ -158,7 +156,7 @@
   }
 }
 
-/* ---------- Air Traffic Control and Boosts (rows are in their own files) ---------- */
+/* Air Traffic Control and Boosts rows (their own files style the rows). */
 .sgroup > .link-list,
 .sgroup > .boost-list {
   display: flex;
@@ -172,7 +170,7 @@
   padding: 9px 0;
 }
 
-/* ---------- show first-run sections with nothing in them, not an empty box ---------- */
+/* A first-run section with nothing in it is hidden, not drawn as an empty box. */
 .settings-panel .fl:not(.bare):not(:has(.sgroup > *)) {
   display: none;
 }

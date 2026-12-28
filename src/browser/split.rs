@@ -4,10 +4,7 @@ use super::*;
 
 impl Browser {
     pub(super) fn split_has(&self, id: &str) -> bool {
-        self.split
-            .as_ref()
-            .map(|s| s.a == id || s.b == id)
-            .unwrap_or(false)
+        self.split.as_ref().is_some_and(|s| s.a == id || s.b == id)
     }
 
     pub(super) fn split_other_id(&self) -> Option<String> {
@@ -50,8 +47,7 @@ impl Browser {
         ])
     }
 
-    /// Everything cut out of a page WebView whose origin is (px, py), so the sidebar's own
-    /// cards (the peeking sidebar, the Downloads popover) show above the live page.
+    /// Areas cut out of a page WebView at origin (px, py), so the sidebar's cards show above it.
     pub(super) fn page_holes(&self, px: f64, py: f64) -> Vec<[f64; 4]> {
         let mut holes: Vec<[f64; 4]> = self.peek_hole(px, py).into_iter().collect();
         if let Some([x, y, w, h]) = self.downloads_hole.filter(|_| !self.fullscreen) {
@@ -67,7 +63,7 @@ impl Browser {
         stacked: bool,
         first: bool,
     ) -> Result<()> {
-        // Dropped onto a tab that isn't the visible one: show that tab first.
+        // Dropped onto a tab that is not visible: show that tab first.
         if let Some(b) = base {
             if b != other && self.visible.as_deref() != Some(b) {
                 self.activate(b)?;
@@ -80,7 +76,7 @@ impl Browser {
         if cur == other || !self.space_tab_ids().iter().any(|x| x == other) {
             return Ok(());
         }
-        self.end_split(); // replaces an existing split; restores the sidebar state first
+        self.end_split();
         if self.devtools_open {
             self.close_devtools();
         }
@@ -112,8 +108,7 @@ impl Browser {
         self.peek = false;
         self.overlay = false;
         self.visible = Some(other.to_string());
-        self.mru.retain(|x| x != other);
-        self.mru.insert(0, other.to_string());
+        self.touch_mru(other);
         self.active
             .insert(self.p.current_space.clone(), other.to_string());
         self.relayout();
@@ -124,10 +119,10 @@ impl Browser {
         Ok(())
     }
 
-    /// Leaves split view without relayout: hides the unfocused pane, restores the sidebar.
+    /// Leaves split view without relayout: hides the unfocused pane and restores the sidebar.
     pub(super) fn end_split(&mut self) {
         let Some(sp) = self.split.take() else { return };
-        self.remember_split(&sp); // keeps ratio + orientation for when you come back
+        self.remember_split(&sp);
         let vis = self.visible.clone();
         for id in [&sp.a, &sp.b] {
             if vis.as_deref() == Some(id.as_str()) {
@@ -147,10 +142,16 @@ impl Browser {
         self.peek = false;
     }
 
+    /// Remembers a split (its ratio and orientation) for when its tabs are shown again.
     pub(super) fn remember_split(&mut self, sp: &Split) {
-        self.saved_splits
-            .retain(|s| s.a != sp.a && s.b != sp.a && s.a != sp.b && s.b != sp.b);
+        self.forget_saved_splits(&sp.a, &sp.b);
         self.saved_splits.push(sp.clone());
+    }
+
+    /// Forgets the remembered splits that use either of the two tabs.
+    fn forget_saved_splits(&mut self, a: &str, b: &str) {
+        self.saved_splits
+            .retain(|s| s.a != a && s.b != a && s.a != b && s.b != b);
     }
 
     /// Re-enters a remembered split, focusing `focus`.
@@ -178,8 +179,7 @@ impl Browser {
         self.overlay = false;
         self.tab_drag = false;
         self.visible = Some(focus.to_string());
-        self.mru.retain(|x| x != focus);
-        self.mru.insert(0, focus.to_string());
+        self.touch_mru(focus);
         self.active
             .insert(self.p.current_space.clone(), focus.to_string());
         self.relayout();
@@ -194,8 +194,7 @@ impl Browser {
         let ids = self.split.as_ref().map(|s| (s.a.clone(), s.b.clone()));
         self.end_split();
         if let Some((a, b)) = ids {
-            self.saved_splits
-                .retain(|s| s.a != a && s.b != a && s.a != b && s.b != b);
+            self.forget_saved_splits(&a, &b);
         }
         self.relayout();
     }
@@ -203,8 +202,7 @@ impl Browser {
     pub(super) fn focus_split_pane(&mut self, id: &str) -> Result<()> {
         self.overlay = false;
         self.visible = Some(id.to_string());
-        self.mru.retain(|x| x != id);
-        self.mru.insert(0, id.to_string());
+        self.touch_mru(id);
         self.active
             .insert(self.p.current_space.clone(), id.to_string());
         if let Some(t) = self.tabs.iter_mut().find(|t| t.id == id) {
@@ -246,7 +244,7 @@ impl Browser {
             .map(|h| {
                 json!({
                     "handle": h,
-                    "stacked": self.split.as_ref().map(|s| s.stacked).unwrap_or(false),
+                    "stacked": self.split.as_ref().is_some_and(|s| s.stacked),
                     "gap": self.inset(),
                     "box": self.content_box(),
                 })

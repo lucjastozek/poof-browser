@@ -203,6 +203,5 @@ const DomModel = (() => {
     childList,
     hasChildren,
     get: (id) => nodes.get(id),
-    document: () => documentNode,
   });
 })();

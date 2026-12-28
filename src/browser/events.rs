@@ -3,8 +3,7 @@
 use super::*;
 
 impl Browser {
-    /// Handles every event posted to the event loop: UI commands, page messages, background
-    /// results.
+    /// Handles every event posted to the event loop.
     pub fn on_user_event(&mut self, ev: UserEvent) {
         match ev {
             UserEvent::CloseWindow => {}
@@ -14,6 +13,7 @@ impl Browser {
             UserEvent::ExtPopupFailed => self.on_ext_popup_failed(),
             UserEvent::ExtPopupReady => self.on_ext_popup_ready(),
             UserEvent::PageLoading { tab, loading } => self.set_tab_loading(&tab, loading),
+            UserEvent::ShowErrorPage { tab, script } => self.show_error_page(&tab, &script),
             UserEvent::ExtPopupRetry {
                 url,
                 anchor_right,
@@ -60,32 +60,7 @@ impl Browser {
             UserEvent::External { url } => self.on_external_launch(url),
             UserEvent::FileDrag { pos } => self.on_file_drag(pos),
             UserEvent::FileDrop { paths, pos } => self.on_file_drop(paths, pos),
-            UserEvent::Title { tab, title } => {
-                if let Some(t) = self.tabs.iter_mut().find(|t| t.id == tab) {
-                    t.title = clip(&title, 300);
-                    if !t.title.is_empty() {
-                        let (pid, url, ttl) =
-                            (t.profile_id.clone(), t.url.clone(), t.title.clone());
-                        if let Some(h) = self
-                            .history
-                            .iter_mut()
-                            .rev()
-                            .find(|h| h.profile_id == pid && h.url == url)
-                        {
-                            if h.title != ttl {
-                                h.title = ttl;
-                                self.history_dirty = true;
-                            }
-                        }
-                    }
-                }
-                // Pages that animate their title must not re-render the sidebar every tick.
-                if self.last_push.get().elapsed() >= STATE_MIN_INTERVAL {
-                    self.push_state();
-                } else {
-                    self.state_dirty.set(true);
-                }
-            }
+            UserEvent::Title { tab, title } => self.on_page_title(&tab, title),
             UserEvent::OpenPdf { tab, url } => self.open_pdf_in_tab(&tab, &url),
             UserEvent::OpenTab { url } => {
                 if ok_url(&url, 4096, false) {
@@ -99,52 +74,86 @@ impl Browser {
                 self.apply_live_result(&id, &source, result)
             }
             UserEvent::ImportDone(result) => self.finish_arc_import(*result),
-            UserEvent::ExtResult { ok, msg, dir, id } => {
-                self.toast(&msg);
-                // A Web Store page's "Add to poof" button shows the result (see js/store-button.js).
-                let script = format!(
-                    "window.__poofExtDone&&window.__poofExtDone({ok},{})",
-                    serde_json::to_string(&msg).unwrap_or_else(|_| "\"\"".into()),
-                );
-                for t in &self.tabs {
-                    if let Some(wv) = &t.webview {
-                        let _ = wv.evaluate_script(&script);
+            UserEvent::ExtResult { ok, msg, dir, id } => self.on_ext_result(ok, msg, dir, id),
+        }
+    }
+
+    /// A page's title changed: updates its tab and history entry, and the sidebar (rate limited).
+    fn on_page_title(&mut self, tab: &str, title: String) {
+        if let Some(t) = self.tabs.iter_mut().find(|t| t.id == tab) {
+            t.title = clip(&title, 300);
+            if !t.title.is_empty() {
+                let (pid, url, ttl) = (t.profile_id.clone(), t.url.clone(), t.title.clone());
+                if let Some(h) = self
+                    .history
+                    .iter_mut()
+                    .rev()
+                    .find(|h| h.profile_id == pid && h.url == url)
+                {
+                    if h.title != ttl {
+                        h.title = ttl;
+                        self.history_dirty = true;
                     }
-                }
-                if ok {
-                    if let Some(id) = id {
-                        if !self.p.preinstalled.contains(&id) {
-                            self.p.preinstalled.push(id);
-                        }
-                    }
-                    if let Some(dir) = dir {
-                        // Hot-load into every profile that already has a live webview;
-                        // the rest pick it up when their first webview is created.
-                        let loaded: HashSet<String> = self
-                            .tabs
-                            .iter()
-                            .filter(|t| t.webview.is_some())
-                            .map(|t| t.profile_id.clone())
-                            .collect();
-                        for pid in &loaded {
-                            if let Some(wv) = self
-                                .tabs
-                                .iter()
-                                .find(|t| &t.profile_id == pid && t.webview.is_some())
-                                .and_then(|t| t.webview.as_ref())
-                            {
-                                if !self.ext_disabled(&dir) {
-                                    extensions::add(wv, &dir);
-                                }
-                            }
-                        }
-                        self.ext_done.retain(|p| loaded.contains(p));
-                    }
-                    self.save();
-                    self.push_exts();
                 }
             }
         }
+        // Pages that animate their title must not re-render the sidebar every tick.
+        if self.last_push.get().elapsed() >= STATE_MIN_INTERVAL {
+            self.push_state();
+        } else {
+            self.state_dirty.set(true);
+        }
+    }
+
+    /// A WebView2 or extension install finished: reports it, hot-loads it and saves the preinstall list.
+    fn on_ext_result(&mut self, ok: bool, msg: String, dir: Option<PathBuf>, id: Option<String>) {
+        self.toast(&msg);
+        // A Web Store page's "Add to poof" button shows the result (see js/store-button.js).
+        let script = format!(
+            "window.__poofExtDone&&window.__poofExtDone({ok},{})",
+            serde_json::to_string(&msg).unwrap_or_else(|_| "\"\"".into()),
+        );
+        for t in &self.tabs {
+            if let Some(wv) = &t.webview {
+                let _ = wv.evaluate_script(&script);
+            }
+        }
+        if ok {
+            if let Some(id) = id {
+                if !self.p.preinstalled.contains(&id) {
+                    self.p.preinstalled.push(id);
+                }
+            }
+            if let Some(dir) = dir {
+                self.hot_load_extension(&dir);
+            }
+            self.save();
+            self.push_exts();
+        }
+    }
+
+    /// Loads a new extension into every profile that already has a live WebView; the rest pick it up
+    /// when their first WebView is created.
+    fn hot_load_extension(&mut self, dir: &Path) {
+        let loaded: HashSet<String> = self
+            .tabs
+            .iter()
+            .filter(|t| t.webview.is_some())
+            .map(|t| t.profile_id.clone())
+            .collect();
+        for pid in &loaded {
+            if let Some(wv) = self
+                .tabs
+                .iter()
+                .find(|t| &t.profile_id == pid && t.webview.is_some())
+                .and_then(|t| t.webview.as_ref())
+            {
+                if !self.ext_disabled(dir) {
+                    extensions::add(wv, dir);
+                }
+            }
+        }
+        self.ext_done.retain(|p| loaded.contains(p));
     }
 
     /// Parses one sidebar message into a `Cmd` and runs it. A bad message is logged and

@@ -1,6 +1,4 @@
-/* ---------- "Continue" toast ----------
-   On launch, a space whose tabs were left asleep offers to wake them. One toast, bottom right,
-   shown until its timer or its close button. The native side decides when to offer it. */
+/* On launch, a space whose tabs were left asleep offers to wake them. The native side decides when. */
 window.__resumeToast = (msg, space) => {
   let t = $("resume-toast");
   if (!t) {

@@ -3,9 +3,26 @@
 use super::*;
 
 impl Browser {
+    pub(super) fn tab_by_id(&self, id: &str) -> Option<&Tab> {
+        self.tabs.iter().find(|t| t.id == id)
+    }
+
+    pub(super) fn tab_webview(&self, id: &str) -> Option<&WebView> {
+        self.tab_by_id(id)?.webview.as_ref()
+    }
+
+    pub(super) fn visible_tab(&self) -> Option<&Tab> {
+        self.tab_by_id(self.visible.as_deref()?)
+    }
+
     pub(super) fn visible_webview(&self) -> Option<&WebView> {
-        let id = self.visible.as_ref()?;
-        self.tabs.iter().find(|t| &t.id == id)?.webview.as_ref()
+        self.visible_tab()?.webview.as_ref()
+    }
+
+    /// Moves `id` to the front of the most-recently-used list.
+    pub(super) fn touch_mru(&mut self, id: &str) {
+        self.mru.retain(|x| x != id);
+        self.mru.insert(0, id.to_string());
     }
 
     pub(super) fn eval_visible(&self, js: &str) {
@@ -76,102 +93,11 @@ impl Browser {
 
     pub(super) fn new_tab(&mut self, url: &str) -> Result<()> {
         let sp = self.cur_space().clone();
-        let id = new_id();
+        let tab = Tab::new_blank(sp.profile_id, Some(sp.id), None, url);
+        let id = tab.id.clone();
         self.p.tabs_opened = self.p.tabs_opened.saturating_add(1);
-        self.tabs.push(Tab {
-            id: id.clone(),
-            profile_id: sp.profile_id,
-            space_id: Some(sp.id),
-            kind: Kind::Normal,
-            folder_id: None,
-            home: url.to_string(),
-            url: url.to_string(),
-            host: String::new(),
-            title: String::new(),
-            custom_title: None,
-            keep_awake: false,
-            favicon: None,
-            webview: None,
-            loading: false,
-            last_active: SystemTime::now(),
-        });
+        self.tabs.push(tab);
         self.activate(&id)
-    }
-
-    /// Recreates the WebView of a tab whose renderer died, or of every tab of a profile whose
-    /// browser process died. Guards against crash loops.
-    pub(super) fn recover_tab(&mut self, tab: &str, browser_died: bool) {
-        let Some(profile) = self
-            .tabs
-            .iter()
-            .find(|t| t.id == tab)
-            .map(|t| t.profile_id.clone())
-        else {
-            return;
-        };
-        if self.split.is_some() && (browser_died || self.split_has(tab)) {
-            self.close_split();
-        }
-
-        let now = Instant::now();
-        let entry = self.crashes.entry(tab.to_string()).or_insert((now, 0));
-        if now.duration_since(entry.0) > Duration::from_secs(30) {
-            *entry = (now, 0);
-        }
-        entry.1 += 1;
-        let count = entry.1;
-        if count > 3 {
-            self.toast("This page keeps crashing, so it was not reloaded again.");
-            return;
-        }
-
-        let victims: Vec<usize> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| {
-                t.webview.is_some()
-                    && if browser_died {
-                        t.profile_id == profile
-                    } else {
-                        t.id == tab
-                    }
-            })
-            .map(|(i, _)| i)
-            .collect();
-        if victims.is_empty() {
-            return;
-        }
-
-        let visible_hit = self
-            .visible
-            .as_deref()
-            .map(|v| victims.iter().any(|&i| self.tabs[i].id == v))
-            .unwrap_or(false);
-        if visible_hit {
-            if self.devtools_open {
-                self.close_devtools();
-            }
-            self.leave_fullscreen();
-        }
-        let revive = if visible_hit {
-            self.visible.take()
-        } else {
-            None
-        };
-        for i in victims {
-            self.tabs[i].webview = None;
-        }
-        if browser_died {
-            // The profile's environment is gone, so extensions must be loaded again.
-            self.ext_done.remove(&profile);
-        }
-        if let Some(id) = revive {
-            if let Err(e) = self.activate(&id) {
-                log::error!("could not recover crashed tab: {e:#}");
-            }
-        }
-        self.toast("A page crashed and was reloaded.");
     }
 
     pub(super) fn hide_visible(&mut self) {
@@ -213,8 +139,7 @@ impl Browser {
             return Ok(());
         };
         self.tabs[idx].last_active = SystemTime::now();
-        self.mru.retain(|x| x != id);
-        self.mru.insert(0, id.to_string());
+        self.touch_mru(id);
         self.bg_tabs.remove(id);
         if self.split.is_some() {
             if self.split_has(id) {
@@ -274,12 +199,7 @@ impl Browser {
     /// Focuses the page of a visible tab (or split pane); no-op when it is not on screen.
     pub(super) fn focus_tab(&mut self, id: &str) {
         if self.visible.as_deref() == Some(id) || self.split_has(id) {
-            if let Some(wv) = self
-                .tabs
-                .iter()
-                .find(|t| t.id == id)
-                .and_then(|t| t.webview.as_ref())
-            {
+            if let Some(wv) = self.tab_webview(id) {
                 let _ = wv.focus();
             }
         }
@@ -290,31 +210,15 @@ impl Browser {
         let sp = self.cur_space().clone();
         let opener = self
             .visible
-            .as_ref()
-            .and_then(|v| self.tabs.iter().position(|t| &t.id == v))
+            .as_deref()
+            .and_then(|v| self.tabs.iter().position(|t| t.id == v))
             .filter(|&i| {
                 self.tabs[i].kind == Kind::Normal
                     && self.tabs[i].space_id.as_deref() == Some(sp.id.as_str())
             });
         let folder_id = opener.and_then(|i| self.tabs[i].folder_id.clone());
-        let id = new_id();
-        let tab = Tab {
-            id: id.clone(),
-            profile_id: sp.profile_id,
-            space_id: Some(sp.id),
-            kind: Kind::Normal,
-            folder_id,
-            home: url.to_string(),
-            url: url.to_string(),
-            host: String::new(),
-            title: String::new(),
-            custom_title: None,
-            keep_awake: false,
-            favicon: None,
-            webview: None,
-            loading: false,
-            last_active: SystemTime::now(),
-        };
+        let tab = Tab::new_blank(sp.profile_id, Some(sp.id), folder_id, url);
+        let id = tab.id.clone();
         let pos = match opener {
             Some(i) => {
                 // Several ctrl+clicks in a row keep their click order.

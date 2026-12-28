@@ -1,5 +1,5 @@
-/* ---------- welcome tour: the search engine for the address bar ----------
-   The same command as Settings > General (set_search_engine), so the choice is the one Settings shows. */
+/* Welcome tour step: the search engine for the address bar. It sends the same command as Settings
+   (set_search_engine), so the choice is the one Settings shows. */
 
 /* Puts the example sentence for the chosen engine into `p`. */
 function searchPreview(p, name) {

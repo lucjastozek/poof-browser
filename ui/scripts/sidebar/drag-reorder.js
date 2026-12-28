@@ -1,7 +1,6 @@
-/* ---------- drag to pin / unpin / favorite / reorder ---------- */
-/* A touch must be held this long before moving drags a row; moving sooner scrolls the list. */
+/* A touch must be held this long before it drags a row; moving sooner scrolls the list. */
 const TOUCH_HOLD_MS = 250;
-/* Shared pointer tracking for rows and folders: `begin(offsetX)` creates the drag. */
+/* Pointer tracking shared by rows and folders: `begin(offsetX)` creates the drag. */
 function armDrag(e, node, begin) {
   const x0 = e.clientX,
     y0 = e.clientY,
@@ -56,7 +55,7 @@ function beginDrag(row, t, kind, ox) {
   const g = row.cloneNode(false);
   g.className = "dghost";
   g.style.width = row.offsetWidth + "px";
-  g.append(icon(t), el("span", "ttl", t.title || pretty(t.url) || "New tab"));
+  g.append(icon(t), el("span", "ttl", tabName(t)));
   document.body.append(g);
   drag = { id: t.id, kind, row, ghost: g, ox, zone: null, idx: 0 };
   dragLift(drag);

@@ -1,6 +1,5 @@
-/* DevTools panel: the Network tab. Every request the page makes while the tab is open, as rows
-   with a waterfall: filter by kind or text, choose one to open its sheet. The network domain is
-   switched on only while this tab shows, so a page nobody looks at is not tracked. */
+/* DevTools panel: the Network tab. Requests the page makes while the tab shows, as rows with a
+   waterfall; choosing one opens its sheet. The network domain is on only while this tab shows. */
 "use strict";
 
 const Network = (() => {
@@ -164,12 +163,7 @@ const Network = (() => {
       .send("Runtime.evaluate", { expression: "location.reload()" })
       .catch(() => {});
 
-  function button(text, onClick) {
-    const el = h("button", "dt-btn", text);
-    el.type = "button";
-    el.addEventListener("click", () => onClick(el));
-    return el;
-  }
+  const button = (text, onClick) => textButton(text, "", onClick);
 
   function toggle(text, initial, onChange) {
     const el = button(text, () => {
@@ -276,7 +270,7 @@ const Network = (() => {
     on("Network.loadingFinished", (p) => log.finished(p));
     on("Network.loadingFailed", (p) => log.failed(p));
     on("Network.requestServedFromCache", (p) => log.cached(p));
-    // A new page starts a new list, unless the user wants to keep the old one.
+    // A new page starts a new list unless the user keeps the old one.
     cdp.on("Runtime.executionContextsCleared", () => {
       if (visible && !preserve) clear();
     });

@@ -1,16 +1,11 @@
-/* ---------- page tools as a native popover ----------
-   The topbar's tools button opens the page tools menu in its own view over the page (the page is never hidden
-   or captured for it, so nothing flashes; ui/scripts/popover/tools-page.js is what that view runs). This file
-   keeps the state: whether the menu is open, what each row runs, and when it closes: a press in the sidebar, Escape,
-   a click in the page (the browser reports that), or the button again. Where the browser cannot show the view, the
-   same rows open in the sidebar's float menu instead. */
+/* The page tools menu as a native popover view (ui/scripts/popover/tools-page.js runs that view). This file
+   keeps its state and closes it on a press in the sidebar, Escape, a click in the page, or the button again. */
 
 let toolsPopoverOpen = false; // the menu is open, as the native view or as the float menu
 let toolsRows = []; // the open menu's rows; a pick is reported by the position of its row
 let toolsMenuAnchor = null; // the tools button, which the menu lines up with
 
-/* The icon as XML for the view, which parses it as XML. outerHTML would drop the SVG namespace and lowercase
-   viewBox, and the icon would not draw there; XMLSerializer keeps both. */
+/* XMLSerializer, not outerHTML: the view parses the icon as XML, and outerHTML would drop the SVG namespace. */
 function toolIconMarkup(name) {
   return new XMLSerializer().serializeToString(ic(name, 15));
 }
@@ -43,7 +38,7 @@ function closeToolsPopover() {
   send({ cmd: "tools_popover_close" });
 }
 
-/* The menu is gone, closed here or by the browser: its rows and the button's state go with it. */
+/* The menu is gone, closed here or by the browser. */
 function forgetToolsPopover() {
   setToolsExpanded(false);
   toolsMenuAnchor = null;
@@ -52,14 +47,14 @@ function forgetToolsPopover() {
 }
 window.__toolsPopoverClosed = forgetToolsPopover;
 
-/* The view reports that a row was picked. The browser has already closed the view, so only the row runs. */
+/* The browser has already closed the view, so only the picked row runs. */
 window.__toolsPick = (index) => {
   const row = toolsRows[index];
   forgetToolsPopover();
   if (row && typeof row === "object" && !row.disabled) row.run();
 };
 
-/* The browser could not show the view: the same rows open in the float menu, over the sidebar. */
+/* The browser could not show the view: the same rows open in the float menu instead. */
 window.__toolsPopoverFailed = () => {
   const button = toolsMenuAnchor;
   const rows = toolsRows;
@@ -72,7 +67,7 @@ window.__toolsPopoverFailed = () => {
     });
 };
 
-// A press in the sidebar closes the menu, except on the tools button (its own click toggles it).
+// The tools button's own click toggles the menu, so it is not a dismissing press.
 document.addEventListener(
   "pointerdown",
   (e) => {

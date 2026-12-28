@@ -108,7 +108,6 @@ body.compact .folder-head {
 }
 body.compact .folder-chevron,
 body.compact .folder-name,
-body.compact .folder-count,
 body.compact .folder-actions {
   display: none;
 }

@@ -1,7 +1,8 @@
-/* Viewer: page rendering, links and destinations. Part of viewer.js. */
+/* Viewer: page rendering, links and destinations (part of the viewer, see viewer.js). */
 "use strict";
 
-/* ---------- rendering ---------- */
+const LAYER_SELECTOR = "canvas,.textLayer,.links,.forms";
+
 function enqueue(p) {
   if (p.busy || (p.rendered && !p.stale) || V.queue.includes(p)) return;
   V.queue.push(p);
@@ -27,6 +28,28 @@ function pump() {
   }
 }
 
+/* Draws the page at device resolution (capped by CANVAS_MAX_PIXELS) and puts the canvas in place. */
+async function paintCanvas(p, page, viewport, rotation) {
+  let q = Math.min(window.devicePixelRatio || 1, 3);
+  if (viewport.width * viewport.height * q * q > CANVAS_MAX_PIXELS) {
+    q = Math.sqrt(CANVAS_MAX_PIXELS / (viewport.width * viewport.height));
+  }
+  const hi = page.getViewport({ scale: V.scale * q, rotation });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.floor(hi.width);
+  canvas.height = Math.floor(hi.height);
+  if (!p.rendered) {
+    const previous = p.el.querySelector("canvas");
+    if (previous) previous.replaceWith(canvas);
+    else p.el.prepend(canvas);
+  }
+  const context = canvas.getContext("2d", { alpha: false });
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  await page.render({ canvasContext: context, viewport: hi }).promise;
+  return canvas;
+}
+
 async function renderPage(p) {
   const doc = V.doc;
   const token = V.token;
@@ -35,30 +58,9 @@ async function renderPage(p) {
     const page = await doc.pdf.getPage(p.num);
     const rotation = (page.rotate + V.rotation) % 360;
     const viewport = page.getViewport({ scale: V.scale, rotation });
-    let q = Math.min(window.devicePixelRatio || 1, 3);
-    if (viewport.width * viewport.height * q * q > CANVAS_MAX_PIXELS) {
-      q = Math.sqrt(CANVAS_MAX_PIXELS / (viewport.width * viewport.height));
-    }
-    const hi = page.getViewport({ scale: V.scale * q, rotation });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.floor(hi.width);
-    canvas.height = Math.floor(hi.height);
-    if (!p.rendered) {
-      const previous = p.el.querySelector("canvas");
-      if (previous) previous.replaceWith(canvas);
-      else p.el.prepend(canvas);
-    }
-    const context = canvas.getContext("2d", { alpha: false });
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({
-      canvasContext: context,
-      viewport: hi,
-    }).promise;
+    const canvas = await paintCanvas(p, page, viewport, rotation);
     if (V.doc !== doc || token !== V.token) return;
-    if (!p.rendered) {
-      if (p.num === 1) loadSizes();
-    }
+    if (!p.rendered && p.num === 1) loadSizes();
 
     const content = await page.getTextContent();
     const layer = document.createElement("div");
@@ -80,7 +82,7 @@ async function renderPage(p) {
     if (V.doc !== doc || token !== V.token) return;
 
     p.el
-      .querySelectorAll("canvas,.textLayer,.links,.forms")
+      .querySelectorAll(LAYER_SELECTOR)
       .forEach((n) => n !== canvas && n.remove());
     if (!canvas.isConnected) p.el.prepend(canvas);
     canvas.after(...[layer, links, forms].filter(Boolean));
@@ -97,9 +99,7 @@ async function renderPage(p) {
 
 function release(p) {
   if (!p || !p.rendered || p.want) return;
-  p.el
-    .querySelectorAll("canvas,.textLayer,.links,.forms")
-    .forEach((n) => n.remove());
+  p.el.querySelectorAll(LAYER_SELECTOR).forEach((n) => n.remove());
   Object.assign(p, { rendered: false, textDivs: null, textStr: null });
 }
 

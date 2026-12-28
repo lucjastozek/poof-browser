@@ -1,13 +1,9 @@
-/* DevTools panel: the Network tab and its detail sheet. Tokens from
-   styles/foundation/theme.css only; the panel's own 12px scale applies. */
+/* DevTools panel: the Network tab and its detail sheet. */
 .dt-pane-network {
   position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-.dt-pane-network[hidden] {
-  display: none;
 }
 .dt-n-bar-top {
   display: flex;
@@ -69,9 +65,6 @@
   min-height: 28px;
   padding: 0 10px;
   border-bottom: 1px solid var(--line);
-}
-.dt-n-row[hidden] {
-  display: none;
 }
 .dt-n-list .dt-n-row {
   cursor: pointer;

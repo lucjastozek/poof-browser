@@ -1,4 +1,3 @@
-let color;
 let palette;
 
 function setup() {
@@ -40,17 +39,11 @@ function drawStroke(x, y, side, variant) {
 function makeTile(x, y, side) {
   rectMode(CENTER);
   square(x, y, side);
-
-  if (random([1, 2]) === 1) {
-    drawStroke(x, y, side, 1);
-  } else {
-    drawStroke(x, y, side, 2);
-  }
+  drawStroke(x, y, side, random([1, 2]));
 }
 
 function draw() {
   background("#fffbe6");
-  color = random(palette);
 
   const side = min(width, height) / 10;
 

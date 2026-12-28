@@ -7,7 +7,7 @@ use crate::state::{
 
 impl Browser {
     /// The space a link from another app should open in, or `None` to keep the current one.
-    /// Only web links are routed; a local file always opens where you are.
+    /// Only web links are routed.
     fn space_for_link(&self, url: &str) -> Option<(&Space, String)> {
         let web = url
             .get(..4)
@@ -26,9 +26,8 @@ impl Browser {
         resolve_space(target, &self.p.spaces, &self.p.current_space).map(|s| (s, why))
     }
 
-    /// Opens a link from outside in a new tab of the space the rules choose. Switching space
-    /// here skips restoring that space's last tab: the new tab is about to take its place, and
-    /// loading the old one first would cost a page load and a flash.
+    /// Opens a link from outside in a new tab of the space the rules choose. Switching there skips
+    /// restoring that space's last tab, which would cost a page load and a flash.
     pub(super) fn open_routed(&mut self, url: &str) -> Result<()> {
         let destination = self
             .space_for_link(url)

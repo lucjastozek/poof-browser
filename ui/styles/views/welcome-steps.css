@@ -1,0 +1,199 @@
+/* The tour's look-and-feel step, the ready step's keys and the search engine step. */
+.tour-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tour-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  text-align: left;
+  transition:
+    border-color var(--t-base),
+    box-shadow var(--t-base),
+    transform var(--t-fast) var(--ease);
+}
+.tour-theme:hover {
+  border-color: var(--line-2);
+}
+.tour-theme:active {
+  transform: scale(0.98);
+}
+.tour-theme.on {
+  border-color: var(--space);
+  box-shadow:
+    0 0 0 1px var(--space),
+    0 0 0 4px color-mix(in srgb, var(--space) 22%, transparent);
+}
+.tour-theme-art {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 76px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tour-theme-art.light {
+  background: var(--beige);
+}
+.tour-theme-art.dark {
+  background: var(--black);
+}
+.tour-theme-art.system {
+  background: linear-gradient(135deg, var(--beige) 50%, var(--black) 50%);
+}
+.tour-theme-side {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  bottom: 9px;
+  width: 20px;
+  border-radius: 6px;
+  background: var(--space);
+}
+/* Difference against beige: dark lines on the light half, light lines on the dark half. */
+.tour-theme-line {
+  position: absolute;
+  left: 38px;
+  right: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--beige);
+  mix-blend-mode: difference;
+  opacity: 0.55;
+}
+.tour-theme-line.l1 {
+  top: 14px;
+}
+.tour-theme-line.l2 {
+  top: 30px;
+  right: 26px;
+}
+.tour-theme-line.l3 {
+  top: 46px;
+  right: 40px;
+}
+.tour-theme-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tour-theme.on .tour-theme-name {
+  color: var(--ink);
+}
+.tour .switch {
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: border-color var(--t-base);
+}
+.tour .switch:hover {
+  border-color: var(--line-2);
+}
+.tour .switch small {
+  color: var(--ink-2);
+}
+.tour-tips {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+}
+.tour-tip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+}
+.tour-keys {
+  flex: 0 0 170px;
+  display: flex;
+}
+
+@container tour (max-width: 520px) {
+  .tour-themes {
+    gap: 8px;
+  }
+  .tour-theme {
+    padding: 8px;
+  }
+}
+.tour-engines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tour-engine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    border-color var(--t-base),
+    box-shadow var(--t-base),
+    transform var(--t-fast) var(--ease);
+}
+.tour-engine:hover {
+  border-color: var(--line-2);
+}
+.tour-engine:active {
+  transform: scale(0.98);
+}
+.tour-engine.on {
+  border-color: var(--space);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--space),
+    0 0 0 4px color-mix(in srgb, var(--space) 22%, transparent);
+}
+.tour-tile.engine {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tour-engine-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Only the chosen engine shows a tick; the others have no mark to compete with it. */
+.tour-engine-tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--space);
+  color: var(--on-space);
+}
+.tour-engine:not(.on) .tour-engine-tick {
+  display: none;
+}
+.tour-search-preview b {
+  color: var(--ink);
+  font-weight: 600;
+}

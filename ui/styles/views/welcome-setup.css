@@ -1,0 +1,192 @@
+/* The tour's import, make-a-space and default-browser steps. */
+.tour-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.tour-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.tour-card > .note {
+  min-height: 0;
+}
+.tour-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tour-tile {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: var(--tile);
+  color: var(--black);
+  font: 600 16px/1 var(--f-display);
+}
+.tour-tile.logo {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.tour-tile img {
+  width: 24px;
+  height: 24px;
+}
+.tour-card-name {
+  color: var(--ink);
+  font: 600 16px/1.2 var(--f-display);
+  letter-spacing: -0.01em;
+}
+.tour-card-text {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tour-card-hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.tour-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tour-form .inp {
+  height: 40px;
+  border-radius: var(--r-md);
+  font-size: 14px;
+}
+.tour-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tour-quick .chip {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+  background: var(--surface);
+}
+.tour-quick .chip:hover {
+  background: var(--hover);
+}
+.tour .swatches {
+  grid-template-columns: repeat(6, 36px);
+  gap: 10px;
+}
+.tour .swatches button {
+  width: 36px;
+  height: 36px;
+  aspect-ratio: auto;
+}
+.tour .icons {
+  grid-template-columns: repeat(8, 40px);
+  gap: 6px;
+  max-height: none;
+}
+.tour .icons button {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.tour .icons button.on {
+  background: var(--space);
+  color: var(--on-space);
+}
+.tour-logins {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tour .seg {
+  max-width: 340px;
+}
+.tour .seg button {
+  font-size: 13px;
+}
+.tour-made {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.tour-made-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tour-made-text b {
+  color: var(--ink);
+  font: 600 15px/1.3 var(--f-display);
+}
+.tour-made-text span {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tour-made .btn {
+  flex: none;
+}
+.tour-badge {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--space);
+  color: var(--on-space);
+}
+.tour-badge.sm {
+  width: 30px;
+  height: 30px;
+}
+
+.tour-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.tour-status-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tour-status-text b {
+  color: var(--ink);
+  font: 600 15px/1.3 var(--f-display);
+}
+.tour-status-text small {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}

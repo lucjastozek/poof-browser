@@ -5,12 +5,19 @@
 const Memory = { key: null, restoring: false, timer: 0, saves: 0 };
 const MEM_PREFIX = "poofpdf:pos:";
 const MEM_MAX = 300;
+const MEM_PRUNE_EVERY = 25;
+const REMEMBER_DELAY_MS = 500;
+const LAYOUT_WAIT_FRAMES = 180;
+const RESTORE_SETTLE_MS = 700;
+/* Files above HASH_FULL_LIMIT are hashed from their head, middle and tail, plus their length. */
+const HASH_FULL_LIMIT = 32 << 20;
+const HASH_PART = 8 << 20;
 
 /* SHA-256 of the file (of the head, middle and tail for very large ones). */
 async function fileHash(bytes) {
   let data = bytes;
-  if (bytes.length > 32 << 20) {
-    const part = 8 << 20;
+  if (bytes.length > HASH_FULL_LIMIT) {
+    const part = HASH_PART;
     const mid = (bytes.length >> 1) - (part >> 1);
     data = new Uint8Array(part * 3 + 8);
     data.set(bytes.subarray(0, part), 0);
@@ -41,12 +48,12 @@ function rememberNow() {
   };
   try {
     localStorage.setItem(MEM_PREFIX + Memory.key, JSON.stringify(record));
-    if (++Memory.saves % 25 === 1) pruneMemory();
+    if (++Memory.saves % MEM_PRUNE_EVERY === 1) pruneMemory();
   } catch (_) {}
 }
 const rememberSoon = () => {
   clearTimeout(Memory.timer);
-  Memory.timer = setTimeout(rememberNow, 500);
+  Memory.timer = setTimeout(rememberNow, REMEMBER_DELAY_MS);
 };
 /* Keeps the newest MEM_MAX records. */
 function pruneMemory() {
@@ -68,7 +75,7 @@ function pruneMemory() {
 
 /* The viewer is laid out only once its view is showing. */
 async function untilLaidOut(doc) {
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < LAYOUT_WAIT_FRAMES; i++) {
     if (V.doc !== doc) return false;
     if (view === "viewer" && V.tops.length && scrollBox().clientHeight > 0)
       return true;
@@ -111,7 +118,7 @@ V.on("doc", async (doc) => {
       run: () => goToPage(1),
     });
   // Scroll events caused by restoring must not overwrite the record.
-  setTimeout(() => (Memory.restoring = false), 700);
+  setTimeout(() => (Memory.restoring = false), RESTORE_SETTLE_MS);
 });
 
 scrollBox().addEventListener("scroll", rememberSoon, { passive: true });

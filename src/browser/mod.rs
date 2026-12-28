@@ -47,9 +47,11 @@ use wry::{
 use wry::WebViewExtWindows;
 
 mod arc_import;
+mod arc_import_apply;
 mod backup;
 mod boosts;
 mod capture;
+mod capture_shot;
 mod cdp;
 mod clean_link;
 mod commands;
@@ -61,6 +63,7 @@ mod dev_watch;
 mod device;
 mod devtools;
 mod display;
+mod download_actions;
 mod download_hooks;
 mod downloads;
 mod editor;
@@ -69,6 +72,7 @@ mod events;
 mod ext_popup;
 mod extensions_ui;
 mod external;
+mod file_drop;
 mod files;
 mod folders;
 mod fullscreen;
@@ -82,12 +86,15 @@ mod load_bar;
 mod maintenance;
 mod messages;
 mod mini;
+mod navigation_errors;
 mod page_background;
 mod page_load;
 mod page_messages;
 mod page_shortcuts;
 mod passwords;
+mod pdf_assets;
 mod pdf_viewer;
+mod peek;
 mod persistence;
 mod pip_app;
 mod platform;
@@ -99,6 +106,8 @@ mod sanitize;
 mod scripts;
 pub mod search;
 mod settings;
+#[cfg(windows)]
+mod shortcut_hook;
 mod shortcuts;
 mod sidebar_page;
 mod sidebar_state;
@@ -107,11 +116,13 @@ mod spaces;
 mod split;
 mod switcher;
 mod tab_close;
+mod tab_crash;
 mod tab_options;
 mod tabs;
 mod tools_popover;
 mod types;
 mod undo;
+mod undoable;
 mod update;
 mod view_backdrop;
 mod webview;
@@ -126,10 +137,13 @@ use download_hooks::*;
 use downloads::Lingering;
 use geometry::*;
 use messages::*;
+use navigation_errors::*;
 use persistence::*;
 use platform::*;
 use sanitize::*;
 use scripts::*;
+#[cfg(windows)]
+use shortcut_hook::*;
 use shortcuts::*;
 use sidebar_page::*;
 use types::*;
@@ -220,11 +234,10 @@ pub struct Browser {
     /// Problems counted per tab by `js/problems.js` (red dot on the tab row).
     tab_errors: HashMap<String, u32>,
     /// The link-preview overlay, when one is open.
-    link_peek: Option<mini::Peek>,
+    link_peek: Option<peek::Peek>,
     /// The popup of a pinned extension, when one is open.
     ext_popup: Option<ext_popup::ExtPopup>,
-    /// Counts every open and close of the extension popup: a retry that is still waiting does nothing once it
-    /// no longer matches.
+    /// Bumped on every open and close of the extension popup, so a pending retry can tell it is stale.
     ext_popup_epoch: u64,
     /// The page tools menu, while it is open as a native popover.
     tools_popover: Option<tools_popover::ToolsPopover>,
@@ -278,9 +291,30 @@ pub struct Browser {
     sidebar_ready: bool,
     /// The sidebar has reported ready once during this run (schedule and cards apply once).
     launched: bool,
-    /// Spaces that show a "Continue" card.
     /// Links handed over before the sidebar was ready; opened as soon as it is.
     startup_urls: Vec<String>,
+}
+
+/// An instant far enough in the past that a rate-limited action is due immediately.
+fn long_ago(interval: Duration) -> Instant {
+    Instant::now()
+        .checked_sub(interval)
+        .unwrap_or_else(Instant::now)
+}
+
+/// The sidebar WebView and the context it lives in, with the saved interface scale applied.
+fn open_sidebar(
+    window: &Window,
+    proxy: &EventLoopProxy<UserEvent>,
+    root: &Path,
+    ui_scale: u32,
+) -> Result<(WebContext, WebView)> {
+    let mut ui_ctx = WebContext::new(Some(root.join("ui")));
+    let sidebar = create_sidebar(window, proxy, &mut ui_ctx)?;
+    if let Err(error) = sidebar.zoom(f64::from(ui_scale) / 100.0) {
+        log::warn!("setting the interface scale failed: {error}");
+    }
+    Ok((ui_ctx, sidebar))
 }
 
 impl Browser {
@@ -289,12 +323,7 @@ impl Browser {
         capture::spawn_screenshot_watch(proxy.clone());
         let data_dir = root.clone();
         let p = load_state(&root);
-
-        let mut ui_ctx = WebContext::new(Some(root.join("ui")));
-        let sidebar = create_sidebar(&window, &proxy, &mut ui_ctx)?;
-        if let Err(error) = sidebar.zoom(f64::from(p.ui_scale) / 100.0) {
-            log::warn!("setting the interface scale failed: {error}");
-        }
+        let (ui_ctx, sidebar) = open_sidebar(&window, &proxy, &root, p.ui_scale)?;
 
         let tabs = p.saved.iter().map(Tab::from_saved).collect();
 
@@ -342,9 +371,7 @@ impl Browser {
             last_state_hash: Cell::new(0),
             sugg_cache: RefCell::new(None),
             save_dirty: false,
-            last_save: Instant::now()
-                .checked_sub(SAVE_MIN_INTERVAL)
-                .unwrap_or_else(Instant::now),
+            last_save: long_ago(SAVE_MIN_INTERVAL),
             crashes: HashMap::new(),
             history,
             history_dirty: false,
@@ -377,11 +404,7 @@ impl Browser {
             sleep_hold: HashSet::new(),
             sleep_snaps: HashMap::new(),
             low_mem: HashSet::new(),
-            last_push: Cell::new(
-                Instant::now()
-                    .checked_sub(STATE_MIN_INTERVAL)
-                    .unwrap_or_else(Instant::now),
-            ),
+            last_push: Cell::new(long_ago(STATE_MIN_INTERVAL)),
             switching_space: Cell::new(false),
             state_dirty: Cell::new(false),
             pending_update: None,

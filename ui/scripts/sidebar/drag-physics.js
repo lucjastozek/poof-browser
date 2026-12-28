@@ -1,8 +1,6 @@
-/* ---------- a dragged tab has weight ----------
-   The ghost follows the pointer on springs, so it trails a little and catches up. It pops up
-   slightly when picked up, leans into the direction of travel, and its shadow grows with speed.
-   Let go on a drop zone and it shrinks into the list; let go anywhere else (or Escape) and it
-   springs back to the row it came from. */
+/* A dragged row has weight: the ghost trails the pointer on springs, pops up on pick-up, leans into
+   the travel and grows its shadow with speed. Dropped on a zone it shrinks into the list; dropped
+   anywhere else (or Escape) it springs back to its row. */
 function dragLift(d) {
   const g = d.ghost,
     ph = (d.ph = { x: 0, y: 0, vx: 0, vy: 0, sc: 1, init: false });

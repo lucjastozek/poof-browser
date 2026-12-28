@@ -43,3 +43,33 @@ body.collapsed.peek #side > :not(#toast) {
 .row.split:not(.on) {
   background: color-mix(in srgb, var(--space) 14%, transparent);
 }
+
+/* a tab dragged onto the middle of another tab: the split target */
+.row.split-target {
+  outline: 2px solid var(--space);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--space) 22%, transparent);
+}
+/* the page area, and the half a split drop would take */
+.split-drop {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.split-drop[hidden] {
+  display: none;
+}
+.split-drop-zone {
+  position: absolute;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--space) 26%, transparent);
+  border: 2px solid var(--space);
+  transition:
+    left 0.1s,
+    top 0.1s,
+    width 0.1s,
+    height 0.1s;
+}

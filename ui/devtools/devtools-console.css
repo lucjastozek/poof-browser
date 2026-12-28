@@ -37,9 +37,6 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 20px;
 }
-.dt-msg[hidden] {
-  display: none;
-}
 .dt-msg.lv-error {
   background: var(--syn-err-bg);
   color: var(--syn-err);
@@ -83,9 +80,6 @@
   color: var(--ink);
   font-size: 10px;
   text-align: center;
-}
-.dt-count[hidden] {
-  display: none;
 }
 .dt-stack {
   flex-basis: 100%;
@@ -172,9 +166,6 @@
   box-shadow: var(--shadow-pop);
   font: 12px var(--dt-mono);
   z-index: 10;
-}
-.dt-suggs[hidden] {
-  display: none;
 }
 .dt-sugg {
   padding: 2px 8px;

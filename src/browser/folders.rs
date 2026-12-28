@@ -159,27 +159,36 @@ impl Browser {
                     }
                 }
                 t.folder_id = folder_id.clone();
-                let pos = if folder_id.is_some() {
-                    let peers: Vec<usize> = self
-                        .tabs
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, x)| {
-                            x.space_id.as_deref() == Some(space.as_str())
-                                && x.folder_id == folder_id
-                        })
-                        .map(|(i, _)| i)
-                        .collect();
-                    match index.and_then(|i| peers.get(i).copied()) {
-                        Some(p) => p,
-                        None => peers.last().map(|i| i + 1).unwrap_or(self.tabs.len()),
-                    }
-                } else {
-                    from.min(self.tabs.len())
-                };
+                let pos = self.folder_insert_pos(&space, folder_id.as_deref(), index, from);
                 self.tabs.insert(pos, t);
                 self.save();
             }
+        }
+    }
+
+    /// Where a tab lands in `self.tabs`: at `index` among its folder's tabs, or where it was when loose.
+    fn folder_insert_pos(
+        &self,
+        space: &str,
+        folder_id: Option<&str>,
+        index: Option<usize>,
+        from: usize,
+    ) -> usize {
+        if folder_id.is_none() {
+            return from.min(self.tabs.len());
+        }
+        let peers: Vec<usize> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| {
+                x.space_id.as_deref() == Some(space) && x.folder_id.as_deref() == folder_id
+            })
+            .map(|(i, _)| i)
+            .collect();
+        match index.and_then(|i| peers.get(i).copied()) {
+            Some(p) => p,
+            None => peers.last().map(|i| i + 1).unwrap_or(self.tabs.len()),
         }
     }
 }

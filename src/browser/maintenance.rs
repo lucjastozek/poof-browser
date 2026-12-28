@@ -33,10 +33,8 @@ impl Browser {
         self.sleep_snaps.retain(|id, _| known.contains(id.as_str()));
     }
 
-    /// Keeps hidden pages as small as possible: pages that are neither playing audio nor
-    /// showing a PIP window get the LOW memory target (this also covers a PIP window that was
-    /// closed, or audio that stopped, after the tab was left); pages that started doing either
-    /// get their normal budget back.
+    /// Keeps hidden pages small: pages neither playing audio nor showing PIP get the LOW memory
+    /// target, and get their normal budget back once they start doing either.
     pub(super) fn trim_hidden_tabs(&mut self) {
         let visible = self.visible.clone();
         let split_ids: Vec<String> = self
@@ -65,11 +63,9 @@ impl Browser {
         }
     }
 
-    /// Releases the WebView (and with it the renderer process) of background tabs that have been
-    /// idle for `tab_sleep_minutes`. The tab stays in the sidebar at its current URL and reloads
-    /// when selected. The visible tab, the DevTools target, tabs playing audio, tabs in a call or
-    /// capturing media, tabs the user kept awake, tabs with a running download, unsent form
-    /// input or a long scroll position, and localhost tabs are kept.
+    /// Releases the WebView (and its renderer) of background tabs idle for `tab_sleep_minutes`; the
+    /// tab stays in the sidebar and reloads when selected. Tabs that are visible, busy (audio, a call,
+    /// a download), kept awake, holding input, or on localhost are never slept.
     pub(super) fn sleep_idle_tabs(&mut self) {
         let minutes = self.p.tab_sleep_minutes;
         if minutes == 0 {
@@ -120,8 +116,7 @@ impl Browser {
         }
     }
 
-    /// Expires inactive normal tabs, puts idle ones to sleep and applies profile-level
-    /// browsing-data policies.
+    /// Expires inactive normal tabs, sleeps idle ones and applies profile browsing-data policies.
     pub fn cleanup_expired_tabs(&mut self) {
         let now = SystemTime::now();
         let expired: Vec<String> = self

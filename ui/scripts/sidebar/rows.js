@@ -1,4 +1,4 @@
-/* The idle tab the user just picked, until its page is awake (set on the click, cleared by the next state). */
+/* The idle tab the user picked, until its page is awake (cleared by the next state). */
 let pendingWake = null;
 
 /* The tab with this id in a state (favourites, pinned or loose tabs), or null. */

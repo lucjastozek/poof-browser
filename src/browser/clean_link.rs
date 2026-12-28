@@ -100,9 +100,8 @@ pub(super) fn clean_link(raw: &str) -> (String, usize) {
 }
 
 impl Browser {
-    /// Copies the address of `tab` without tracking parameters, through the sidebar (it owns the
-    /// clipboard code and the toast). The sidebar needs focus and a user gesture to write to the
-    /// clipboard, and hands focus back to the tab when it is done.
+    /// Copies the tab's address without tracking parameters, through the sidebar (it needs focus and a
+    /// user gesture to write the clipboard).
     pub(super) fn copy_clean_link(&self, tab: &str) {
         let Some(t) = self.tabs.iter().find(|t| t.id == tab) else {
             return;

@@ -1,6 +1,5 @@
 /* PDF viewer: print only the rendered pages. */
 
-/* ---- print: only the rendered pages ---- */
 #printArea {
   display: none;
 }

@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Longest space or profile name, in characters.
+const NAME_MAX: usize = 40;
+/// Colour of a new space.
+const DEFAULT_SPACE_COLOR: &str = "#6dc5e2";
+
 impl Browser {
     pub(super) fn cur_space(&self) -> &Space {
         self.p
@@ -49,13 +54,13 @@ impl Browser {
         self.switch_space_with(id, false)
     }
 
-    /// `tabs_first`: show the new space's tab list in the sidebar before its page is created.
-    /// Creating a WebView takes hundreds of milliseconds; a swipe must not wait for it.
+    /// With `tabs_first`, the new space's tab list is shown before its page exists: creating a
+    /// WebView takes hundreds of milliseconds, and a swipe must not wait for it.
     pub(super) fn switch_space_with(&mut self, id: &str, tabs_first: bool) -> Result<()> {
         if !self.p.spaces.iter().any(|s| s.id == id) || self.p.current_space == id {
             return Ok(());
         }
-        self.hide_visible(); // triggers auto-PiP for the outgoing tab
+        self.hide_visible(); // starts auto-PiP for the outgoing tab
         self.p.current_space = id.to_string();
         if tabs_first {
             self.switching_space.set(true);
@@ -90,7 +95,7 @@ impl Browser {
             new_profile,
         } = space;
         let pid = match new_profile
-            .map(|n| clip(n.trim(), 40))
+            .map(|n| clip(n.trim(), NAME_MAX))
             .filter(|n| !n.is_empty())
         {
             Some(n) => {
@@ -107,22 +112,22 @@ impl Browser {
         self.p.spaces.push(Space {
             id: id.clone(),
             profile_id: pid,
-            name: clip(name.trim(), 40),
+            name: clip(name.trim(), NAME_MAX),
             icon: clean_icon(&icon),
             color: if ok_color(&color) {
                 color
             } else {
-                "#6dc5e2".into()
+                DEFAULT_SPACE_COLOR.into()
             },
         });
         self.switch_space(&id)?;
         Ok(())
     }
 
-    /// Renames a space, changes its icon or color.
+    /// Renames a space and changes its icon or colour.
     pub(super) fn edit_space(&mut self, id: &str, name: &str, icon: &str, color: String) {
         if let Some(s) = self.p.spaces.iter_mut().find(|s| s.id == id) {
-            s.name = clip(name.trim(), 40);
+            s.name = clip(name.trim(), NAME_MAX);
             s.icon = clean_icon(icon);
             if ok_color(&color) {
                 s.color = color;

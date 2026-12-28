@@ -1,6 +1,5 @@
-/* ---------- "Dev server found" card ----------
-   The browser calls __devOffer({ports}) when a local dev server answers and there is no Dev
-   space yet, and __devOffer(null) once it was answered. Looks like the update card. */
+/* "Dev server found" card. The browser calls __devOffer({ports}) when a local dev server answers and there
+   is no Dev space yet, and __devOffer(null) once it was answered. */
 (() => {
   let card = null;
 
@@ -16,29 +15,14 @@
 
   function show({ ports }) {
     const title = "Dev server found";
-    card = el("div");
-    card.id = "dev-offer";
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-label", title);
-
-    const text = el("div", "pw-text");
-    text.append(
-      el("div", "pw-title", title),
-      el("div", "pw-user", ports.map((p) => "localhost:" + p).join(", ")),
-    );
-    const head = el("div", "pw-head");
-    head.append(ic("code", 18), text);
-
-    const actions = el("div", "pw-actions");
+    const offer = offerCard("dev-offer", title, ports.map((p) => "localhost:" + p).join(", "), "code");
+    card = offer.card;
     const open = btn("primary sm", "Open Dev space", () => answer(true));
     const no = btn("ghost sm", "No thanks", () => answer(false));
     open.title = "Create a Dev space with a tab for each server";
     no.title = "Don't ask again (Settings > Developer can still create it)";
-    actions.append(open, no);
-
-    card.append(head, actions);
-    $("side").append(card);
-    if (S && S.sidebar_collapsed) send({ cmd: "sidebar_peek", open: true });
+    offer.actions.append(open, no);
+    showOfferCard(card);
   }
 
   window.__devOffer = (info) => {

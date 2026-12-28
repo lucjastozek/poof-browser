@@ -1,7 +1,5 @@
-//! Design to code, the browser's side: the panel asks for a plan, then for the write or the undo,
-//! or for a Boost. The panel sends rules (a selector, a line and property/value pairs), never paths
-//! or file contents; `plan` finds and checks the file. Nothing is written from a page message:
-//! only from the trusted panel, and only for localhost pages.
+//! Design to code, the browser's side: plan, write, undo and Boost. The panel sends rules, never
+//! paths or file contents, and nothing is written except for the trusted panel on localhost pages.
 
 use super::css_edit::valid_props;
 use super::plan::{plan_edits, undo_group, write_plan, Applied, Planned, RULES_MAX};
@@ -42,17 +40,8 @@ pub(in crate::browser) struct BoostRule {
 pub(in crate::browser) struct SourceState {
     plans: Vec<(u64, String, Vec<Planned>)>,
     undo: Vec<(String, Vec<Applied>)>,
-    detected: HashMap<u16, PathBuf>,
-    detecting: bool,
-}
-
-/// True for `localhost`, `127.0.0.1` and `[::1]` pages: the only ones whose code can be written.
-fn is_local_url(address: &str) -> bool {
-    url::Url::parse(address)
-        .ok()
-        .filter(|u| matches!(u.scheme(), "http" | "https"))
-        .and_then(|u| u.host_str().map(str::to_string))
-        .is_some_and(|host| matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]"))
+    pub(super) detected: HashMap<u16, PathBuf>,
+    pub(super) detecting: bool,
 }
 
 fn boost_css(rules: &[BoostRule]) -> Option<String> {
@@ -75,8 +64,6 @@ fn boost_css(rules: &[BoostRule]) -> Option<String> {
     (out.len() <= BOOST_CSS_MAX).then_some(out)
 }
 
-// ---- the browser's side ------------------------------------------------------------------------
-
 impl SourceState {
     /// Forgets previews and folders found: servers come and go while DevTools is closed.
     pub(super) fn forget_plans(&mut self) {
@@ -86,7 +73,7 @@ impl SourceState {
 }
 
 /// A folder as shown to the user: no `\\?\` prefix, `/` between names.
-fn shown(folder: &str) -> String {
+pub(super) fn shown(folder: &str) -> String {
     folder
         .strip_prefix(r"\\?\")
         .unwrap_or(folder)
@@ -94,89 +81,10 @@ fn shown(folder: &str) -> String {
 }
 
 impl Browser {
-    /// The address of the page DevTools is attached to.
-    fn devtools_page_url(&self) -> Option<String> {
-        let id = self.devtools_tab.as_deref()?;
-        self.tabs.iter().find(|t| t.id == id).map(|t| t.url.clone())
-    }
-
-    /// The port of that page, when it is a localhost page.
-    fn devtools_local_port(&self) -> Option<u16> {
-        let address = self.devtools_page_url()?;
-        if !is_local_url(&address) {
-            return None;
-        }
-        url::Url::parse(&address).ok()?.port_or_known_default()
-    }
-
-    /// Folders that may hold the page's source, best first, each with where it came from: the
-    /// one set in Settings, then the one found running on the page's port.
-    fn project_roots(&self, port: u16) -> Vec<(String, String)> {
-        let mut roots = Vec::new();
-        if !self.p.project_folder.is_empty() {
-            roots.push((
-                self.p.project_folder.clone(),
-                "set in Settings > Developer".to_string(),
-            ));
-        }
-        if let Some(found) = self.devtools_source.detected.get(&port) {
-            let folder = found.to_string_lossy().into_owned();
-            roots.push((
-                folder,
-                format!("found from the program listening on port {port}"),
-            ));
-        }
-        roots
-    }
-
-    fn source_reply(&self, callback: &str, reply: &Value) {
+    pub(super) fn source_reply(&self, callback: &str, reply: &Value) {
         self.devtools_run(&format!(
             "window.__devtools&&window.__devtools.{callback}({reply})"
         ));
-    }
-
-    fn tell_project(&self, folder: &Path) {
-        let text = shown(&folder.to_string_lossy());
-        let name = text.rsplit('/').next().unwrap_or("").to_string();
-        self.source_reply("project", &json!({ "folder": text, "name": name }));
-    }
-
-    /// The panel asks which project runs on the page's port. The answer comes later, from a
-    /// short thread (it starts system tools), as `UserEvent::DevProject`.
-    pub(super) fn devtools_detect(&mut self, sheets: Vec<String>) {
-        let Some(port) = self.devtools_local_port() else {
-            return;
-        };
-        if let Some(found) = self.devtools_source.detected.get(&port).cloned() {
-            return self.tell_project(&found);
-        }
-        if self.devtools_source.detecting {
-            return;
-        }
-        self.devtools_source.detecting = true;
-        let sheets: Vec<String> = sheets
-            .into_iter()
-            .filter(|s| s.len() <= 500)
-            .take(40)
-            .collect();
-        let proxy = self.proxy.clone();
-        std::thread::spawn(move || {
-            let folder = super::project::detect(port, &sheets);
-            let _ = proxy.send_event(UserEvent::DevProject { port, folder });
-        });
-    }
-
-    pub(in crate::browser) fn on_dev_project(&mut self, port: u16, folder: Option<PathBuf>) {
-        self.devtools_source.detecting = false;
-        match folder {
-            Some(found) => {
-                self.devtools_source.detected.insert(port, found.clone());
-                if self.devtools_local_port() == Some(port) {
-                    self.tell_project(&found);
-                }
-            }
-            None => self.source_reply("project", &json!({ "folder": null })),
-        }
     }
 
     /// The panel asks what writing its changes to the project would do.
@@ -314,16 +222,6 @@ impl Browser {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_local_pages_can_be_written() {
-        assert!(is_local_url("http://localhost:5173/signup"));
-        assert!(is_local_url("http://127.0.0.1:3000/"));
-        assert!(is_local_url("http://[::1]:8080/"));
-        assert!(!is_local_url("https://example.com/"));
-        assert!(!is_local_url("http://localhost.evil.com/"));
-        assert!(!is_local_url("file:///etc/passwd"));
-    }
 
     #[test]
     fn boost_css_is_built_from_checked_parts_only() {

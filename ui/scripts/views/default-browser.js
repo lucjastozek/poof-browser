@@ -1,8 +1,6 @@
-/* ---------- default browser ----------
-   Shared by the Settings row and the welcome tour. The native side answers `default_browser_status`
-   with `window.__setDefaultBrowser({supported, is_default})`. It sends the same answer again when
-   the browser window gets focus back, because the user has usually just come back from the system's
-   Default apps page. "Check again" asks once more by hand, in case a focus change was missed. */
+/* The default-browser status, shared by the Settings row and the welcome tour. The native side answers
+   `default_browser_status` with `window.__setDefaultBrowser({supported, is_default})`, again on each window
+   focus (the user has usually just come back from the system's Default apps page). */
 
 /* A headline and a hint, in the same two-line style as the other settings rows. */
 const DEFAULT_BROWSER_TEXT = {
@@ -53,15 +51,32 @@ function watchDefaultBrowser(render, isOpen) {
   send({ cmd: "default_browser_status" });
 }
 
-/* The Settings row: a status mark, the words, and the actions the state needs. */
-function defaultBrowserSettingsField() {
+/* The layout every status row shares: a mark, a headline over a hint, and the buttons for the state.
+   `extraClass` is added to the row; `[headline, hint]` is the text it starts with. */
+function statusRow(extraClass, [headline, hint]) {
   const mark = el("span", "status-mark");
   mark.setAttribute("aria-hidden", "true");
-  mark.append(ic("refresh-2", 17));
-  const title = el("span", null, DEFAULT_BROWSER_TEXT.checking[0]);
-  const hint = el("small", null, DEFAULT_BROWSER_TEXT.checking[1]);
+  const title = el("span", null, headline);
+  const small = el("small", null, hint);
   const text = el("span", "t");
-  text.append(title, hint);
+  text.append(title, small);
+  const buttons = el("div", "status-actions");
+  const row = el(
+    "div",
+    "default-browser status-row" + (extraClass ? " " + extraClass : ""),
+  );
+  row.dataset.tone = "idle";
+  row.append(mark, text, buttons);
+  return { row, mark, title, hint: small, buttons };
+}
+
+/* The Settings row: a status mark, the words, and the actions the state needs. */
+function defaultBrowserSettingsField() {
+  const { row, mark, title, hint, buttons } = statusRow(
+    "",
+    DEFAULT_BROWSER_TEXT.checking,
+  );
+  mark.append(ic("refresh-2", 17));
   const makeDefault = btn("sm primary", "Make default", () => {
     makeDefault.disabled = true;
     send({ cmd: "set_default_browser" });
@@ -75,12 +90,8 @@ function defaultBrowserSettingsField() {
     "aria-label",
     "Check again whether poof is the default browser",
   );
-  const buttons = el("div", "status-actions");
   buttons.append(makeDefault, recheck);
-  const row = el("div", "default-browser status-row");
-  row.dataset.tone = "idle";
   row.toggleAttribute("data-busy", true);
-  row.append(mark, text, buttons);
   watchDefaultBrowser(
     (status) => {
       if (!row.isConnected) return;

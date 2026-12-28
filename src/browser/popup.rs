@@ -1,6 +1,6 @@
-//! Popup windows (Google sign-in, `window.open`) shown as a poof window: the same top bar and
-//! window buttons as the main window, the page below it, no URL bar. Any failure falls back to
-//! the default popup, so a login can never break.
+//! Popup windows (Google sign-in, `window.open`) shown as a poof window: the main window's top bar
+//! and buttons, the page below, no URL bar. Any failure falls back to the default popup, so a login
+//! cannot break.
 
 use super::popup_watch::{watch_close, watch_popups};
 use super::*;
@@ -11,7 +11,7 @@ use tao::{
 
 /// Size used when the page does not ask for one, in logical pixels.
 const POPUP_DEFAULT_SIZE: (f64, f64) = (500.0, 650.0);
-/// Bounds that keep a page-requested size usable.
+/// Bounds that keep a page-requested size usable, in logical pixels.
 const POPUP_MIN_SIZE: (f64, f64) = (320.0, 240.0);
 const POPUP_MAX_SIZE: (f64, f64) = (1600.0, 1200.0);
 /// Height of the top bar in logical pixels: `--topbar-height` in `ui/styles/layout/topbar.css`.
@@ -70,12 +70,13 @@ impl Popup {
 }
 
 impl Browser {
+    /// Whether `id` is the main browser window, not a popup.
     pub(crate) fn is_main_window(&self, id: WindowId) -> bool {
         self.window.id() == id
     }
 
-    /// Builds the popup window and attaches it to the page that asked for it. On any failure
-    /// the default popup is used instead.
+    /// Builds the popup window and attaches it to the page that asked for it. On failure the
+    /// default popup is used instead.
     #[cfg(windows)]
     pub(crate) fn open_popup_window(
         &mut self,
@@ -227,7 +228,7 @@ impl Browser {
         let _ = popup.bar.evaluate_script(&script);
     }
 
-    /// A title bar button or drag. Only these exact commands are accepted.
+    /// A title bar button or drag. Only these commands are accepted.
     pub(crate) fn on_popup_cmd(&mut self, window: WindowId, cmd: &str) {
         let Some(popup) = self.popups.get(&window) else {
             return;
@@ -261,7 +262,7 @@ impl Browser {
         }
     }
 
-    /// Resizes a popup's bar and page, and forgets it once it was closed.
+    /// Resizes a popup's bar and page, and forgets the popup once it is closed.
     pub(crate) fn on_popup_window_event(&mut self, window: WindowId, event: &WindowEvent) {
         match event {
             WindowEvent::Resized(_) => {

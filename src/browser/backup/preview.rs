@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// The name of a profile in the backup, or "Imported" when the file does not name a usable one.
+fn profile_label(profiles: &[BProfile], id: &str) -> String {
+    profiles
+        .iter()
+        .find(|p| p.id == id)
+        .map(|p| clip(p.name.trim(), 40))
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "Imported".into())
+}
+
 impl Browser {
     /// Reads a backup and tells the sidebar what is in it. Nothing is changed.
     pub(in crate::browser) fn preview_backup(&mut self, data: &str) {
@@ -36,51 +46,13 @@ impl Browser {
             .filter_map(Boost::cleaned)
             .take(BOOSTS_MAX)
             .collect();
-        let profile_name = |id: &str| {
-            b.profiles
-                .iter()
-                .find(|p| p.id == id)
-                .map(|p| clip(p.name.trim(), 40))
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| "Imported".into())
-        };
-
         let spaces: Vec<Value> = b
             .spaces
             .iter()
             .enumerate()
-            .map(|(i, s)| {
-                let pname = profile_name(&s.profile);
-                let here = self.existing_space(&pname, &s.name);
-                let present: HashSet<&str> = here
-                    .map(|h| {
-                        self.tabs
-                            .iter()
-                            .filter(|t| t.space_id.as_deref() == Some(h.id.as_str()))
-                            .map(|t| t.url.as_str())
-                            .collect()
-                    })
-                    .unwrap_or_default();
-                let new_tabs = s
-                    .tabs
-                    .iter()
-                    .filter(|t| !present.contains(t.url.as_str()))
-                    .count();
-                json!({
-                    "key": i, "name": clip(s.name.trim(), 40), "icon": s.icon, "color": s.color,
-                    "profile": pname, "tabs": s.tabs.len(), "folders": s.folders.len(),
-                    "exists": here.is_some(), "new_tabs": new_tabs,
-                })
-            })
+            .map(|(i, s)| self.space_row(i, s, &b.profiles))
             .collect();
-        let (mut boosts_new, mut boosts_same, mut boosts_changed) = (0, 0, 0);
-        for boost in &b.boosts {
-            match self.p.boosts.iter().find(|x| x.domain == boost.domain) {
-                None => boosts_new += 1,
-                Some(x) if x == boost => boosts_same += 1,
-                Some(_) => boosts_changed += 1,
-            }
-        }
+        let (boosts_new, boosts_same, boosts_changed) = self.boost_counts(&b.boosts);
         let preview = json!({
             "ok": true,
             "created": b.created,
@@ -94,5 +66,44 @@ impl Browser {
         });
         self.pending_backup = Some(Box::new(b));
         self.report_backup("__backupPreview", preview);
+    }
+
+    /// One space of the backup as a row for the sidebar: whether it exists here, and how many of
+    /// its tabs are new.
+    fn space_row(&self, index: usize, s: &BSpace, profiles: &[BProfile]) -> Value {
+        let pname = profile_label(profiles, &s.profile);
+        let here = self.existing_space(&pname, &s.name);
+        let present: HashSet<&str> = here
+            .map(|h| {
+                self.tabs
+                    .iter()
+                    .filter(|t| t.space_id.as_deref() == Some(h.id.as_str()))
+                    .map(|t| t.url.as_str())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let new_tabs = s
+            .tabs
+            .iter()
+            .filter(|t| !present.contains(t.url.as_str()))
+            .count();
+        json!({
+            "key": index, "name": clip(s.name.trim(), 40), "icon": s.icon, "color": s.color,
+            "profile": pname, "tabs": s.tabs.len(), "folders": s.folders.len(),
+            "exists": here.is_some(), "new_tabs": new_tabs,
+        })
+    }
+
+    /// How many of the backup's boosts are new, identical to one here, or differ from it.
+    fn boost_counts(&self, incoming: &[Boost]) -> (usize, usize, usize) {
+        let (mut new, mut same, mut changed) = (0, 0, 0);
+        for boost in incoming {
+            match self.p.boosts.iter().find(|x| x.domain == boost.domain) {
+                None => new += 1,
+                Some(x) if x == boost => same += 1,
+                Some(_) => changed += 1,
+            }
+        }
+        (new, same, changed)
     }
 }

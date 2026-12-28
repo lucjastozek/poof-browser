@@ -2,6 +2,10 @@
 
 use super::*;
 
+/// Retention periods a profile may choose, in hours: one to fourteen days.
+const RETENTION_CHOICES_HOURS: [u64; 5] = [24, 48, 72, 168, 336];
+const SECS_PER_HOUR: u64 = 3600;
+
 impl Browser {
     /// Applies the retention settings of the current space's profile.
     pub(super) fn update_profile_cleanup(&mut self, hours: CleanupHours) {
@@ -11,9 +15,8 @@ impl Browser {
             cache_retention_hours,
             history_retention_hours,
         } = hours;
-        let valid = |v: u64, allow_off: bool| {
-            (allow_off && v == 0) || matches!(v, 24 | 48 | 72 | 168 | 336)
-        };
+        let valid =
+            |v: u64, allow_off: bool| (allow_off && v == 0) || RETENTION_CHOICES_HOURS.contains(&v);
         let profile_id = self.cur_space().profile_id.clone();
         if let Some(profile) = self.p.profiles.iter_mut().find(|p| p.id == profile_id) {
             if valid(tab_retention_hours, false) {
@@ -34,19 +37,9 @@ impl Browser {
         self.prune_history();
     }
 
+    /// Clears each profile's cookies, cache and history older than its retention, at most once an hour.
     #[cfg(windows)]
     pub(super) fn cleanup_profile_data(&mut self) {
-        use webview2_com::{
-            ClearBrowsingDataCompletedHandler,
-            Microsoft::Web::WebView2::Win32::{
-                ICoreWebView2Profile2, ICoreWebView2_13,
-                COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
-                COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES,
-                COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
-            },
-        };
-        use windows::core::Interface;
-
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or(Duration::ZERO)
@@ -60,7 +53,7 @@ impl Browser {
                     || p.cache_retention_hours > 0
                     || p.history_retention_hours > 0
             })
-            .filter(|p| now.saturating_sub(p.last_cleanup_at) >= 3600)
+            .filter(|p| now.saturating_sub(p.last_cleanup_at) >= SECS_PER_HOUR)
             .map(|p| p.id.clone())
             .collect();
 
@@ -73,8 +66,7 @@ impl Browser {
             else {
                 continue;
             };
-
-            let settings = self
+            let hours = self
                 .p
                 .profiles
                 .iter()
@@ -87,34 +79,7 @@ impl Browser {
                     )
                 })
                 .unwrap_or((0, 0, 0));
-
-            let result = (|| -> anyhow::Result<()> {
-                unsafe {
-                    let core = webview.controller().CoreWebView2()?;
-                    let core13: ICoreWebView2_13 = core.cast()?;
-                    let profile = core13.Profile()?;
-                    let profile2: ICoreWebView2Profile2 = profile.cast()?;
-                    for (hours, kind) in [
-                        (settings.0, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES),
-                        (settings.1, COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE),
-                        (
-                            settings.2,
-                            COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
-                        ),
-                    ] {
-                        if hours == 0 {
-                            continue;
-                        }
-                        let cutoff = now.saturating_sub(hours.saturating_mul(3600)) as f64;
-                        let handler =
-                            ClearBrowsingDataCompletedHandler::create(Box::new(|_| Ok(())));
-                        profile2.ClearBrowsingDataInTimeRange(kind, 0.0, cutoff, &handler)?;
-                    }
-                }
-                Ok(())
-            })();
-
-            match result {
+            match clear_profile_browsing_data(webview, hours, now) {
                 Ok(()) => {
                     if let Some(p) = self.p.profiles.iter_mut().find(|p| p.id == profile_id) {
                         p.last_cleanup_at = now;
@@ -129,4 +94,42 @@ impl Browser {
     /// Age-scoped profile cleanup is only available through WebView2.
     #[cfg(not(windows))]
     pub(super) fn cleanup_profile_data(&mut self) {}
+}
+
+/// Asks WebView2 to clear the browsing data of one profile that is older than its retention. `hours`
+/// holds the cookie, cache and history retention in that order; zero keeps that kind of data.
+#[cfg(windows)]
+fn clear_profile_browsing_data(
+    webview: &WebView,
+    hours: (u64, u64, u64),
+    now: u64,
+) -> anyhow::Result<()> {
+    use webview2_com::{
+        ClearBrowsingDataCompletedHandler,
+        Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2Profile2, ICoreWebView2_13,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY,
+            COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES, COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE,
+        },
+    };
+    use windows::core::Interface;
+
+    unsafe {
+        let core = webview.controller().CoreWebView2()?;
+        let core13: ICoreWebView2_13 = core.cast()?;
+        let profile2: ICoreWebView2Profile2 = core13.Profile()?.cast()?;
+        for (retention_hours, kind) in [
+            (hours.0, COREWEBVIEW2_BROWSING_DATA_KINDS_COOKIES),
+            (hours.1, COREWEBVIEW2_BROWSING_DATA_KINDS_DISK_CACHE),
+            (hours.2, COREWEBVIEW2_BROWSING_DATA_KINDS_BROWSING_HISTORY),
+        ] {
+            if retention_hours == 0 {
+                continue;
+            }
+            let cutoff = now.saturating_sub(retention_hours.saturating_mul(SECS_PER_HOUR)) as f64;
+            let handler = ClearBrowsingDataCompletedHandler::create(Box::new(|_| Ok(())));
+            profile2.ClearBrowsingDataInTimeRange(kind, 0.0, cutoff, &handler)?;
+        }
+    }
+    Ok(())
 }

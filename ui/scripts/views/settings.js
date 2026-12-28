@@ -1,30 +1,13 @@
-/* ---------- settings: a full-area view, a rail of tabs and one panel at a time ----------
-   The rail is a column on a wide window and a row on a narrow one (settings.css). A tab is
-   [id, icon, label, subtitle]; each panel is built by the function named in `buildSettings`. */
+/* settings: a full-area view with a rail of tabs and one panel at a time. A tab is [id, icon, label]. */
 const SETTINGS_TABS = [
-  [
-    "general",
-    "settings-3",
-    "General",
-    "Browsing, updates and your default browser",
-  ],
-  ["appearance", "sun", "Appearance", "Theme, size and how pages read"],
-  ["privacy", "lock", "Privacy & data", "What poof keeps, and for how long"],
-  [
-    "links",
-    "airplane",
-    "Air Traffic Control",
-    "Choose the space each link opens in",
-  ],
-  [
-    "boosts",
-    "magic-2",
-    "Boosts",
-    "Styles and scripts for the sites you choose",
-  ],
-  ["import", "download-2", "Import & backup", "Bring things in, or save them"],
-  ["shortcuts", "key-2", "Shortcuts", "Keys for everything poof does"],
-  ["developer", "code", "Developer", "Tools for people who build for the web"],
+  ["general", "settings-3", "General"],
+  ["appearance", "sun", "Appearance"],
+  ["privacy", "lock", "Privacy & data"],
+  ["links", "airplane", "Air Traffic Control"],
+  ["boosts", "magic-2", "Boosts"],
+  ["import", "download-2", "Import & backup"],
+  ["shortcuts", "key-2", "Shortcuts"],
+  ["developer", "code", "Developer"],
 ];
 let settingsTab = "general";
 
@@ -32,8 +15,7 @@ function tabIndex(tab) {
   return SETTINGS_TABS.findIndex((t) => t[0] === tab);
 }
 
-/* Rows that `field()` put straight into a section go into one rounded card, so the sections of
-   every panel (also the ones built in other files) share a look. */
+/* Wraps the rows of each section in one card, so every panel (also those in other files) looks alike. */
 function groupSections(body) {
   body.querySelectorAll(":scope > .fl:not(.bare)").forEach((fl, n) => {
     const label = fl.querySelector(":scope > .label");
@@ -71,7 +53,8 @@ function settingsTabButton(id, icon, label) {
   return b;
 }
 
-function buildSettings(v) {
+/* The modal's frame: the rail (title and tab list) and the content area beside it. */
+function settingsFrame() {
   const wrap = el("div", "settings-scrim");
   const modal = el("div", "settings-modal");
   modal.setAttribute("role", "dialog");
@@ -88,7 +71,14 @@ function buildSettings(v) {
   tabs.append(indicator);
   nav.append(el("div", "settings-nav-title", "Settings"), tabs);
   const content = el("div", "settings-content");
-  const panels = {
+  modal.append(nav, content);
+  wrap.append(modal);
+  return { wrap, modal, tabs, indicator, content };
+}
+
+/* The builder of a tab's panel. The panels live in other files, so they are looked up when used. */
+function settingsPanelFor(tab) {
+  return {
     general: generalPanel,
     appearance: appearancePanel,
     privacy: privacyPanel,
@@ -96,22 +86,73 @@ function buildSettings(v) {
     boosts: boostsPanel,
     import: importPanel,
     developer: developerPanel,
+  }[tab];
+}
+
+/* Moves the pill onto the open tab. Measured, so it follows the layout (rail or row). */
+function moveIndicator(tabs, indicator) {
+  const on = tabs.querySelector(".settings-tab.on");
+  if (!on) return;
+  indicator.style.width = on.offsetWidth + "px";
+  indicator.style.height = on.offsetHeight + "px";
+  indicator.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
+}
+
+function findTabButton(tabs, id) {
+  return [...tabs.querySelectorAll(".settings-tab")].find(
+    (b) => b.dataset.tab === id,
+  );
+}
+
+/* Arrow keys and Home/End move to another tab, wrapping at the ends, and focus follows it. */
+function moveTabByKey(e, index, tabs, show) {
+  const last = SETTINGS_TABS.length - 1;
+  const next = {
+    ArrowDown: index + 1,
+    ArrowRight: index + 1,
+    ArrowUp: index - 1,
+    ArrowLeft: index - 1,
+    Home: 0,
+    End: last,
+  }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  const to = (next + last + 1) % (last + 1);
+  show(SETTINGS_TABS[to][0], false, to > index ? 1 : -1);
+  const button = findTabButton(tabs, SETTINGS_TABS[to][0]);
+  button.focus();
+  button.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+/* The pill follows the layout: a window that gets narrower turns the rail into a row. */
+function followTabLayout(tabs, indicator) {
+  const resizing = new ResizeObserver(() => {
+    if (!tabs.isConnected) return resizing.disconnect();
+    moveIndicator(tabs, indicator);
+  });
+  resizing.observe(tabs);
+}
+
+/* Repaints the open lists on every state push: a moved shortcut changes two rows. */
+function watchSettingsState() {
+  const base = window.__setState;
+  if (base._settingsWrapped) return;
+  const wrapped = (s) => {
+    base(s);
+    if (ov !== "settings") return;
+    if (window.__repaintShortcuts) window.__repaintShortcuts();
+    if (window.__repaintLinkRules) window.__repaintLinkRules();
+    if (window.__repaintBoosts) window.__repaintBoosts();
   };
+  wrapped._settingsWrapped = true;
+  window.__setState = wrapped;
+}
+
+function buildSettings(v) {
+  const { wrap, modal, tabs, indicator, content } = settingsFrame();
   let shortcutsHost = null;
 
-  const tabButtons = () => [...tabs.querySelectorAll(".settings-tab")];
-  const tabButton = (id) => tabButtons().find((b) => b.dataset.tab === id);
-
-  /* Moves the pill onto the open tab. Measured, so it follows the layout (rail or row). */
-  function moveIndicator() {
-    const on = tabs.querySelector(".settings-tab.on");
-    if (!on) return;
-    indicator.style.width = on.offsetWidth + "px";
-    indicator.style.height = on.offsetHeight + "px";
-    indicator.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
-  }
-
-  /* Draw a tab. `keep` re-draws the open one in place (same scroll, same focused control).
+  /* Draws a tab. `keep` re-draws the open one in place (same scroll, same focused control).
      `dir` (1 or -1) says which way a swipe or arrow key moved, so the panel slides that way. */
   function show(tab, keep, dir) {
     if (window.__stopShortcutCapture) window.__stopShortcutCapture();
@@ -124,14 +165,13 @@ function buildSettings(v) {
         : null;
     settingsTab = tab;
     shortcutsHost = null;
-    tabButtons().forEach((b) => {
+    tabs.querySelectorAll(".settings-tab").forEach((b) => {
       const on = b.dataset.tab === tab;
       b.classList.toggle("on", on);
       b.setAttribute("aria-selected", String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    moveIndicator();
-    const head = settingsHeader();
+    moveIndicator(tabs, indicator);
     const body = el("div", "settings-panel");
     body.id = "settings-panel";
     body.setAttribute("role", "tabpanel");
@@ -141,10 +181,10 @@ function buildSettings(v) {
       shortcutsHost = shortcutsPanel();
       body.append(shortcutsHost);
     } else {
-      body.append(...panels[tab]());
+      body.append(...settingsPanelFor(tab)());
       groupSections(body);
     }
-    content.replaceChildren(head, body);
+    content.replaceChildren(settingsHeader(), body);
     if (scroll) body.scrollTop = scroll;
     if (focusKey) {
       const again = [
@@ -164,7 +204,7 @@ function buildSettings(v) {
     const focusInTabs = tabs.contains(document.activeElement);
     show(SETTINGS_TABS[to][0], false, dir);
     if (focusInTabs)
-      tabButton(SETTINGS_TABS[to][0]).focus({ preventScroll: true });
+      findTabButton(tabs, SETTINGS_TABS[to][0]).focus({ preventScroll: true });
   }
 
   window.__reshowSettings = () => show(settingsTab, true);
@@ -172,35 +212,12 @@ function buildSettings(v) {
   SETTINGS_TABS.forEach(([id, icon, label], index) => {
     const b = settingsTabButton(id, icon, label);
     b.onclick = () => show(id, false, index - tabIndex(settingsTab));
-    b.onkeydown = (e) => {
-      const last = SETTINGS_TABS.length - 1;
-      const next = {
-        ArrowDown: index + 1,
-        ArrowRight: index + 1,
-        ArrowUp: index - 1,
-        ArrowLeft: index - 1,
-        Home: 0,
-        End: last,
-      }[e.key];
-      if (next === undefined) return;
-      e.preventDefault();
-      const to = (next + last + 1) % (last + 1);
-      show(SETTINGS_TABS[to][0], false, to > index ? 1 : -1);
-      tabButton(SETTINGS_TABS[to][0]).focus();
-      tabButton(SETTINGS_TABS[to][0]).scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
-    };
+    b.onkeydown = (e) => moveTabByKey(e, index, tabs, show);
     tabs.append(b);
   });
   attachSettingsSwipe(content, stepTab);
-  modal.append(nav, content);
-  wrap.append(modal);
-  // A floating panel over the page: a press outside it closes it, as before.
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.target === wrap) closeView();
-  });
+  // A floating panel over the page: a press outside it closes it.
+  closeOnBackdropPress(wrap, modal);
   v.replaceChildren(wrap);
   show(settingsTab);
   // Keyboard users land on the open tab; a mouse user sees no focus ring from this.
@@ -209,25 +226,7 @@ function buildSettings(v) {
     current.focus({ preventScroll: true });
     current.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  // The pill follows the layout: a window that gets narrower turns the rail into a row.
-  const resizing = new ResizeObserver(() => {
-    if (!tabs.isConnected) return resizing.disconnect();
-    moveIndicator();
-  });
-  resizing.observe(tabs);
-
-  // The shortcut list follows state pushes (a moved chord changes two rows).
-  const base = window.__setState;
-  if (!base._settingsWrapped) {
-    const wrapped = (s) => {
-      base(s);
-      if (ov !== "settings") return;
-      if (window.__repaintShortcuts) window.__repaintShortcuts();
-      if (window.__repaintLinkRules) window.__repaintLinkRules();
-      if (window.__repaintBoosts) window.__repaintBoosts();
-    };
-    wrapped._settingsWrapped = true;
-    window.__setState = wrapped;
-  }
+  followTabLayout(tabs, indicator);
+  watchSettingsState();
   window.__repaintShortcuts = () => shortcutsHost && shortcutsHost._repaint();
 }

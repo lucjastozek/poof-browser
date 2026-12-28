@@ -2,13 +2,18 @@
 
 use super::*;
 
+/// Most sites offered as address bar suggestions.
+const SUGGESTIONS_MAX: usize = 40;
+/// Most media rows (tabs playing in the background) the mini player lists.
+const MEDIA_ROWS_MAX: usize = 3;
+
 impl Browser {
     /// The sites the user has visited, most used first. Nothing is added that the user did not visit.
     pub(super) fn suggestions(&self) -> Vec<Value> {
         let mut user: Vec<_> = self.p.sites.iter().collect();
         user.sort_by(|a, b| b.1.count.cmp(&a.1.count).then(a.0.cmp(b.0)));
         user.into_iter()
-            .take(40)
+            .take(SUGGESTIONS_MAX)
             .map(|(host, s)| json!({"label": host, "url": s.url, "favicon": s.favicon, "visits": s.count}))
             .collect()
     }
@@ -94,7 +99,7 @@ impl Browser {
                 }))
             })
             .collect();
-        rows.truncate(3);
+        rows.truncate(MEDIA_ROWS_MAX);
         rows
     }
 
@@ -102,9 +107,7 @@ impl Browser {
         let sp = self.cur_space();
         let view = self.space_view(sp);
         let url = self
-            .visible
-            .as_ref()
-            .and_then(|id| self.tabs.iter().find(|t| &t.id == id))
+            .visible_tab()
             .map(|t| t.url.clone())
             .unwrap_or_default();
 
@@ -135,57 +138,81 @@ impl Browser {
             "sidebar_collapsed": self.p.sidebar_collapsed,
             "sidebar_width": self.p.sidebar_width,
             "sidebar_compact": self.p.sidebar_compact,
-            // A tip never comes back once its feature has been used in any space.
-            "hints": {
-                "favorites": TIP_TABS_OPENED.contains(&self.p.tabs_opened)
-                    && !(self.p.used_favorites || self.tabs.iter().any(|t| t.kind == Kind::Favorite)),
-                "pinned": TIP_TABS_OPENED.contains(&self.p.tabs_opened)
-                    && !(self.p.used_pinned || self.tabs.iter().any(|t| t.kind == Kind::Pinned)),
-            },
+            "hints": self.hints_json(),
             "schedules": self.p.schedules,
             "devtools_open": self.devtools_open,
             "devtools_position": self.p.devtools_position,
             "devtools_size": self.p.devtools_size,
             "sidebar_peek": self.peek,
-        "split": self.split.as_ref().map(|s| json!({"a": s.a, "b": s.b, "stacked": s.stacked})),
-                    "splits": self.saved_splits.iter()
-                .filter(|s| self.tabs.iter().any(|t| t.id == s.a) && self.tabs.iter().any(|t| t.id == s.b))
-                .map(|s| json!({"a": s.a, "b": s.b}))
-                .collect::<Vec<_>>(),
-            "profile_cleanup": self.p.profiles.iter()
-                .find(|p| p.id == sp.profile_id)
-                .map(|p| json!({
-                    "tab_retention_hours": p.tab_retention_hours,
-                    "cookie_retention_hours": p.cookie_retention_hours,
-                    "cache_retention_hours": p.cache_retention_hours,
-                    "history_retention_hours": p.history_retention_hours
-                }))
-                .unwrap_or_else(|| json!({})),
+            "split": self.split.as_ref().map(|s| json!({"a": s.a, "b": s.b, "stacked": s.stacked})),
+            "splits": self.saved_split_json(),
+            "profile_cleanup": self.profile_cleanup_json(&sp.profile_id),
         });
         drop(sugg_ref);
         if let Some(fields) = state.as_object_mut() {
             fields.extend(view);
-            // Kept out of the big `json!` above, which is at the macro recursion limit.
-            fields.insert("ui_scale".into(), json!(self.p.ui_scale));
-            let loading = self
-                .visible
-                .as_ref()
-                .and_then(|id| self.tabs.iter().find(|t| &t.id == id))
-                .is_some_and(|t| t.loading);
-            fields.insert("loading".into(), json!(loading));
-            fields.insert("high_contrast".into(), json!(self.p.high_contrast));
-            fields.insert("reading".into(), json!(self.p.reading));
-            fields.insert("site_zoom".into(), json!(self.p.site_zoom));
-            fields.insert("site_overrides".into(), json!(self.p.site_overrides));
-            fields.insert("override_presets".into(), json!(self.p.override_presets));
-            fields.insert("project_folder".into(), json!(self.p.project_folder));
-            fields.insert("dev_reload".into(), json!(self.p.dev_reload));
-            fields.insert("editor".into(), json!(self.p.editor));
-            fields.insert("dev_space".into(), json!(self.p.dev_space));
-            fields.insert("welcome".into(), json!(!self.p.welcome_done));
+            self.insert_extra_state_fields(fields);
         }
+        self.send_state_if_changed(&state);
+    }
 
-        // Skip the IPC round-trip and the sidebar re-render when nothing visible changed.
+    /// Which empty-list tips the sidebar shows. A tip never comes back once its feature has been used
+    /// in any space.
+    fn hints_json(&self) -> Value {
+        let tips_wanted = TIP_TABS_OPENED.contains(&self.p.tabs_opened);
+        json!({
+            "favorites": tips_wanted
+                && !(self.p.used_favorites || self.tabs.iter().any(|t| t.kind == Kind::Favorite)),
+            "pinned": tips_wanted
+                && !(self.p.used_pinned || self.tabs.iter().any(|t| t.kind == Kind::Pinned)),
+        })
+    }
+
+    /// The remembered splits whose two tabs still exist.
+    fn saved_split_json(&self) -> Vec<Value> {
+        self.saved_splits
+            .iter()
+            .filter(|s| self.tab_by_id(&s.a).is_some() && self.tab_by_id(&s.b).is_some())
+            .map(|s| json!({"a": s.a, "b": s.b}))
+            .collect()
+    }
+
+    /// The profile's retention settings, or an empty object when the profile is gone.
+    fn profile_cleanup_json(&self, profile_id: &str) -> Value {
+        self.p
+            .profiles
+            .iter()
+            .find(|p| p.id == profile_id)
+            .map(|p| {
+                json!({
+                    "tab_retention_hours": p.tab_retention_hours,
+                    "cookie_retention_hours": p.cookie_retention_hours,
+                    "cache_retention_hours": p.cache_retention_hours,
+                    "history_retention_hours": p.history_retention_hours
+                })
+            })
+            .unwrap_or_else(|| json!({}))
+    }
+
+    /// Fields kept out of the big `json!` in `push_state`, which is at the macro recursion limit.
+    fn insert_extra_state_fields(&self, fields: &mut serde_json::Map<String, Value>) {
+        let loading = self.visible_tab().is_some_and(|t| t.loading);
+        fields.insert("ui_scale".into(), json!(self.p.ui_scale));
+        fields.insert("loading".into(), json!(loading));
+        fields.insert("high_contrast".into(), json!(self.p.high_contrast));
+        fields.insert("reading".into(), json!(self.p.reading));
+        fields.insert("site_zoom".into(), json!(self.p.site_zoom));
+        fields.insert("site_overrides".into(), json!(self.p.site_overrides));
+        fields.insert("override_presets".into(), json!(self.p.override_presets));
+        fields.insert("project_folder".into(), json!(self.p.project_folder));
+        fields.insert("dev_reload".into(), json!(self.p.dev_reload));
+        fields.insert("editor".into(), json!(self.p.editor));
+        fields.insert("dev_space".into(), json!(self.p.dev_space));
+        fields.insert("welcome".into(), json!(!self.p.welcome_done));
+    }
+
+    /// Sends the state to the sidebar, unless it is the same as the last state sent.
+    fn send_state_if_changed(&self, state: &Value) {
         let payload = state.to_string();
         let mut hasher = DefaultHasher::new();
         payload.hash(&mut hasher);

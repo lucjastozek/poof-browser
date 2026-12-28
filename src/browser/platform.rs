@@ -27,8 +27,7 @@ pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, scale: f64) -> Re
             size.height,
             SWP_NOACTIVATE | SWP_NOZORDER,
         )?;
-        // Set the controller's own bounds synchronously too, so the renderer's viewport
-        // follows the window right away instead of keeping its previous size.
+        // Also set the controller's bounds now, so the renderer's viewport follows the window at once.
         wv.controller().SetBounds(RECT {
             left: 0,
             top: 0,
@@ -73,6 +72,10 @@ pub(super) fn apply_webview_bounds(wv: &WebView, bounds: Rect, _scale: f64) -> R
     Ok(())
 }
 
+/// Corner radius of a rounded WebView, in logical pixels (the window's rounded corners).
+#[cfg(windows)]
+const WINDOW_CORNER_RADIUS: f64 = 8.0;
+
 #[cfg(windows)]
 pub(super) fn apply_webview_radius(
     wv: &WebView,
@@ -101,7 +104,7 @@ pub(super) fn apply_webview_radius(
         }
         let w = (width * scale).round().max(1.0) as i32;
         let h = (height * scale).round().max(1.0) as i32;
-        let rad = (8.0 * scale).round().max(1.0) as i32;
+        let rad = (WINDOW_CORNER_RADIUS * scale).round().max(1.0) as i32;
         let region = if rounded {
             CreateRoundRectRgn(0, 0, w, h, rad * 2, rad * 2)
         } else {
@@ -129,15 +132,23 @@ pub(super) fn apply_webview_radius(
     }
 }
 
+/// Reads a string WebView2 allocated for us, then frees it. `value` must not be null.
+#[cfg(windows)]
+pub(super) fn take_com_string(value: windows::core::PWSTR) -> Option<String> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    let text = unsafe { value.to_string() }.ok();
+    unsafe { CoTaskMemFree(Some(value.0 as *const std::ffi::c_void)) };
+    text
+}
+
 pub(super) fn rect_parts(r: Rect, scale: f64) -> (f64, f64, f64, f64) {
     let p = r.position.to_logical::<f64>(scale);
     let s = r.size.to_logical::<f64>(scale);
     (p.x, p.y, s.width, s.height)
 }
 
-/// Asks WebView2 to trim (LOW) or restore (NORMAL) the memory it keeps for this page. Hidden
-/// tabs get LOW so the engine drops caches and compresses memory right away; best effort, and
-/// silently ignored on runtimes that predate the API.
+/// Asks WebView2 to trim (LOW) or restore (NORMAL) the memory it keeps for this page. Hidden tabs get
+/// LOW so the engine drops caches now. Best effort: runtimes that predate the API ignore it.
 #[cfg(windows)]
 pub(super) fn set_memory_level(wv: &WebView, low: bool) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -188,11 +199,16 @@ pub(super) fn is_playing_audio(_wv: &WebView) -> bool {
     false
 }
 
+#[cfg(windows)]
+const VK_CONTROL: i32 = 0x11;
+#[cfg(windows)]
+const VK_MBUTTON: i32 = 0x04;
+
 /// Ctrl or the middle mouse button is held: a link opened now belongs in a background tab.
 #[cfg(windows)]
 pub(super) fn background_click_modifier() -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-    unsafe { GetAsyncKeyState(0x11) < 0 || GetAsyncKeyState(0x04) < 0 } // VK_CONTROL, VK_MBUTTON
+    unsafe { GetAsyncKeyState(VK_CONTROL) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0 }
 }
 
 #[cfg(not(windows))]
@@ -203,12 +219,13 @@ pub(super) fn background_click_modifier() -> bool {
 #[cfg(windows)]
 pub(super) fn ctrl_held() -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-    unsafe { GetAsyncKeyState(0x11) < 0 } // VK_CONTROL
+    unsafe { GetAsyncKeyState(VK_CONTROL) < 0 }
 }
 
+/// Off Windows the switcher closes on the sidebar's key release alone, so Ctrl counts as held.
 #[cfg(not(windows))]
 pub(super) fn ctrl_held() -> bool {
-    true // there, only the sidebar's keyup (Ctrl released) closes the switcher
+    true
 }
 
 /// Runs a helper program without flashing a console window. Failures are only logged.
@@ -255,9 +272,8 @@ pub(super) fn reveal_in_file_manager(path: &Path) {
     spawn_quietly("xdg-open", &[path.parent().unwrap_or(path).as_os_str()]);
 }
 
-/// Whether the browser window is the one the user is working in. Focus moving between its own views
-/// (the sidebar, a page) keeps it in front, so a focus loss is checked against the system's foreground
-/// window. Elsewhere the focus event alone decides.
+/// Whether the browser window is the one the user works in. Focus moving between its own views keeps
+/// it in front, so a focus loss is checked against the system's foreground window.
 #[cfg(windows)]
 pub(super) fn main_window_in_front(window: &Window) -> bool {
     use tao::platform::windows::WindowExtWindows;

@@ -1,11 +1,9 @@
-/* ---------- settings: Boosts ----------
-   Per-site custom CSS and JavaScript, and elements zapped off a page. The native side owns
-   the list; edits are sent when a field loses focus. Repaints only when the list changes, so
-   typing in a box is never interrupted by a state push. */
+/* Settings: Boosts, per-site custom CSS and JavaScript and the elements zapped off a page. Edits are
+   sent when a field loses focus; the list repaints only when it changes, so typing is not interrupted. */
 const boostHost = () => {
   try {
     return new URL(S.url).hostname.replace(/^www\./, "");
-  } catch (e) {
+  } catch {
     return "";
   }
 };
@@ -66,24 +64,8 @@ function boostCard(b) {
   return card;
 }
 
-function boostsPanel() {
-  const list = el("div", "boost-list");
-  const signature = () => JSON.stringify([S.boosts]);
-  let painted = "";
-  const paint = () => {
-    painted = signature();
-    const boosts = S.boosts || [];
-    list.replaceChildren(
-      ...(boosts.length
-        ? boosts.map((b) => boostCard({ ...b, zap: [...b.zap] }))
-        : [el("p", "note", "No boosts yet. Add a site below.")]),
-    );
-  };
-  paint();
-  window.__repaintBoosts = () => {
-    if (list.isConnected && signature() !== painted) paint();
-  };
-
+/* A box for a site and the button that adds its boost (Enter adds too). */
+function boostAddRow() {
   const domain = el("input", "inp");
   domain.placeholder = "example.com";
   domain.value = boostHost();
@@ -106,6 +88,26 @@ function boostsPanel() {
   };
   const addRow = el("div", "boost-add");
   addRow.append(domain, btn("primary sm", "Add boost", add));
+  return addRow;
+}
+
+function boostsPanel() {
+  const list = el("div", "boost-list");
+  const signature = () => JSON.stringify([S.boosts]);
+  let painted = "";
+  const paint = () => {
+    painted = signature();
+    const boosts = S.boosts || [];
+    list.replaceChildren(
+      ...(boosts.length
+        ? boosts.map((b) => boostCard({ ...b, zap: [...b.zap] }))
+        : [el("p", "note", "No boosts yet. Add a site below.")]),
+    );
+  };
+  paint();
+  window.__repaintBoosts = () => {
+    if (list.isConnected && signature() !== painted) paint();
+  };
 
   const zap = btn("sm", "Start zapping", () => {
     closeView();
@@ -122,7 +124,7 @@ function boostsPanel() {
       ),
       list,
     ),
-    bareField("Add a boost", addRow),
+    bareField("Add a boost", boostAddRow()),
     field(
       "Zap",
       settingRow(

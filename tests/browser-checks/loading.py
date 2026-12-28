@@ -1,5 +1,5 @@
-"""In-between feedback: the page-loading line, the reload button that stops a load, the ring on a tab that is
-loading or waking up, and a pinned icon that is busy while its popup is on its way."""
+"""In-between feedback in the sidebar: the reload button that stops a load, and a pinned icon that is busy
+while its popup is on its way. The loading line and tab rings are drawn natively (load_bar.rs), not here."""
 import os
 from playwright.sync_api import sync_playwright
 
@@ -44,29 +44,12 @@ def sent(pg, cmd):
     return [m for m in pg.evaluate("window.__sent") if m.get("cmd") == cmd]
 
 
-def progress_opacity(pg):
-    return pg.evaluate("getComputedStyle(document.getElementById('pageProgress')).opacity")
-
-
 def after_name(pg, sel):
     return pg.evaluate("(s) => getComputedStyle(document.querySelector(s), '::after').animationName", sel)
 
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
-
-    # --- the line under the address bar: shown while the page loads, hidden otherwise
-    ctx, pg = fresh(b)
-    state(pg, {"welcome": False, "tabs": [TAB], "active": "t1", "loading": False})
-    pg.wait_for_timeout(300)
-    check(not pg.evaluate("document.body.classList.contains('page-loading')") and progress_opacity(pg) == "0",
-          "a page that is not loading shows no line")
-    state(pg, {"welcome": False, "tabs": [dict(TAB, loading=True)], "active": "t1", "loading": True})
-    pg.wait_for_timeout(300)
-    check(pg.evaluate("document.body.classList.contains('page-loading')") and progress_opacity(pg) == "1",
-          "a loading page shows the line")
-    check(after_name(pg, "#pageProgress") == "page-sweep", "the line sweeps while the page loads")
-    ctx.close()
 
     # --- reload becomes stop while the page loads, and stops the load
     ctx, pg = fresh(b)
@@ -79,25 +62,6 @@ with sync_playwright() as p:
     reloads_before = len(sent(pg, "reload"))
     pg.locator("#pageNav button[aria-label='Stop']").click(); pg.wait_for_timeout(30)
     check(sent(pg, "stop_loading") and len(sent(pg, "reload")) == reloads_before, "stop sends stop_loading, not a reload")
-    ctx.close()
-
-    # --- a tab that is loading shows a ring on its icon
-    ctx, pg = fresh(b)
-    state(pg, {"welcome": False, "tabs": [dict(TAB, loading=True)], "active": "t1", "loading": True})
-    check(pg.locator(".row[data-id='t1']").get_attribute("class").find("loading") >= 0, "a loading tab is marked loading")
-    check(after_name(pg, ".row[data-id='t1'] .ico") == "ring-spin", "a loading tab shows a turning ring")
-    ctx.close()
-
-    # --- an idle tab shows that it is waking up from the click, until it is awake
-    ctx, pg = fresh(b)
-    idle = dict(TAB, id="t2", title="Later", url="https://later.test/", loaded=False)
-    state(pg, {"welcome": False, "tabs": [TAB, idle], "active": "t1", "loading": False})
-    pg.locator(".row[data-id='t2']").click(); pg.wait_for_timeout(20)
-    check("waking" in pg.locator(".row[data-id='t2']").get_attribute("class"),
-          "the picked idle tab is waking at once, not after the browser replies")
-    state(pg, {"welcome": False, "tabs": [TAB, dict(idle, loaded=True)], "active": "t2", "loading": False})
-    check("waking" not in (pg.locator(".row[data-id='t2']").get_attribute("class") or ""),
-          "once the tab is awake, it stops waking")
     ctx.close()
 
     # --- a pinned icon is busy from the click until its popup is shown
@@ -116,11 +80,12 @@ with sync_playwright() as p:
     check("busy" not in icon.get_attribute("class"), "a popup the browser closed leaves no busy icon behind")
     ctx.close()
 
-    # --- reduced motion: the same states, drawn still
+    # --- reduced motion: the busy ring on a pinned icon is drawn still
     ctx, pg = fresh(b, reduced=True)
-    state(pg, {"welcome": False, "tabs": [dict(TAB, loading=True)], "active": "t1", "loading": True})
-    check(after_name(pg, "#pageProgress") == "none", "reduced motion: the line is drawn still")
-    check(after_name(pg, ".row[data-id='t1'] .ico") == "none", "reduced motion: the ring does not turn")
+    state(pg, {"welcome": False, "tabs": [TAB], "active": "t1", "loading": False})
+    pg.evaluate("(l) => window.__setExts(l)", [EXT]); pg.wait_for_timeout(40)
+    pg.locator("#pinnedExts .pinned-ext").first.click(); pg.wait_for_timeout(20)
+    check(after_name(pg, "#pinnedExts .pinned-ext.busy") == "none", "reduced motion: the busy ring does not turn")
     ctx.close()
 
     b.close()

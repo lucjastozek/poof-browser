@@ -14,10 +14,12 @@ Run, from this folder:
 
     python build_page.py             # writes sidebar.html (run again after any UI change)
     python flow.py                   # the welcome tour, step by step, Settings, every way out (71 checks)
-    python palette.py                # the command palette and the empty stage, which replace the start page (43 checks)
+    python palette.py                # the command palette and the empty stage, which replace the start page (44 checks)
     python compact.py                # the favicon rail, light and dark (20 checks)
     python toast_contrast.py         # toast and resume-card text contrast, both themes (AA)
-    python extensions.py             # the extensions manager, pins, installing, the Web Store button (39 checks)
+    python extensions.py             # the extensions manager, pins, installing, the Web Store button (69 checks)
+    python loading.py                # reload turns into stop while a page loads; busy pinned icons (8 checks)
+    python popup_size.py             # the popup of a pinned extension fits its content (6 checks)
     python narrow.py                 # tour layout at narrow window sizes
 
 Screenshots are written to `shots/`. If the icon package lives somewhere else, set `MINGCUTE_SVG`

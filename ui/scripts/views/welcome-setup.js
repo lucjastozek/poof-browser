@@ -1,6 +1,4 @@
-/* ---------- welcome tour: bring things over, make a space, make poof the default ---------- */
-
-/* ---- 3. import ---- */
+/* Welcome tour steps: import, and making poof the default browser. */
 
 function drawTourImport(page) {
   tourHead(
@@ -60,8 +58,6 @@ function importCard(src) {
   );
   return card;
 }
-
-/* ---- 5. default browser ---- */
 
 function drawTourDefault(page) {
   page.append(defaultScene());

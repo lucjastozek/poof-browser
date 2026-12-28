@@ -1,5 +1,4 @@
-/* ---------- downloads: the words and icons a download row uses ----------
-   Pure functions of one download entry; the list and the toolbar button are in downloads.js. */
+/* The words and icons a download row uses: pure functions of one download entry (shared with file tabs). */
 const DownloadText = (() => {
   const isLive = (d) => d.status === "active" || d.status === "paused";
 
@@ -48,7 +47,6 @@ const DownloadText = (() => {
     mpeg: "video",
     mpg: "video",
     "3gp": "video",
-    ts: "video",
     mts: "video",
     mp3: "audio",
     wav: "audio",

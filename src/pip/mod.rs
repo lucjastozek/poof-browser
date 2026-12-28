@@ -1,8 +1,7 @@
-//! Auto Picture-in-Picture: when you leave a tab that is playing video, or the browser goes to another
-//! app, pop it out.
-//!
-//! `requestPictureInPicture()` needs a user gesture. We can't get one from the page, so on
-//! Windows `gesture::eval_with_gesture` supplies one through the DevTools protocol.
+//! Auto Picture-in-Picture: pops a playing video out when the user leaves its tab or the browser.
+//! `requestPictureInPicture()` needs a user gesture, which on Windows `gesture::eval_with_gesture`
+//! supplies through the DevTools protocol.
+
 use crate::gesture::eval_with_gesture;
 use wry::WebView;
 

@@ -133,16 +133,26 @@ impl Browser {
         self.layout_tools_popover();
         self.sync_fullscreen_backdrop();
         let layout = self.layout();
+        self.place_page(layout.page, scale);
+        self.place_split_view(layout.other, scale);
+        self.layout_load_bar(layout.page, scale);
+        self.place_devtools(layout.tools, scale);
+        self.sync_devtools_chrome(&layout);
+        self.sync_split_chrome(&layout);
+        self.sync_device_chrome(&layout);
+    }
 
+    /// Places the visible page; hidden while an overlay or a tab drag covers it.
+    fn place_page(&self, page: Rect, scale: f64) {
         let hide_pages = self.overlay || self.tab_drag;
         if let Some(wv) = self.visible_webview() {
-            if let Err(error) = apply_webview_bounds(wv, layout.page, scale) {
+            if let Err(error) = apply_webview_bounds(wv, page, scale) {
                 log::warn!("resizing content WebView failed: {error:#}");
             }
             let _ = wv.set_visible(!hide_pages);
             #[cfg(windows)]
             {
-                let (px, py, pw, ph) = rect_parts(layout.page, scale);
+                let (px, py, pw, ph) = rect_parts(page, scale);
                 apply_webview_radius(
                     wv,
                     pw,
@@ -156,12 +166,16 @@ impl Browser {
                 }
             }
         }
+    }
+
+    /// Places the other pane of a split view, or hides its WebView when there is none.
+    fn place_split_view(&self, other: Option<Rect>, scale: f64) {
         if let Some(wv) = self
             .split_other_id()
             .and_then(|id| self.tabs.iter().find(|t| t.id == id))
             .and_then(|t| t.webview.as_ref())
         {
-            match layout.other {
+            match other {
                 Some(r) => {
                     if let Err(error) = apply_webview_bounds(wv, r, scale) {
                         log::warn!("resizing split WebView failed: {error:#}");
@@ -181,11 +195,12 @@ impl Browser {
                 }
             }
         }
+    }
 
-        self.layout_load_bar(layout.page, scale);
-
+    /// Places the DevTools panel's WebView in its tools area, or hides it.
+    fn place_devtools(&self, tools: Option<Rect>, scale: f64) {
         if let Some(devtools) = self.devtools.as_ref() {
-            match layout.tools {
+            match tools {
                 Some(bounds) => {
                     if let Err(error) = apply_webview_bounds(devtools, bounds, scale) {
                         log::warn!("resizing DevTools WebView failed: {error:#}");
@@ -207,9 +222,5 @@ impl Browser {
                 }
             }
         }
-
-        self.sync_devtools_chrome(&layout);
-        self.sync_split_chrome(&layout);
-        self.sync_device_chrome(&layout);
     }
 }

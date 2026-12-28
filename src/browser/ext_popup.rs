@@ -1,9 +1,5 @@
-//! The popup of a pinned extension: a bubble under the toolbar, where the browser shows an extension's
-//! popup. It is a page view over the page area (the way the link preview is), so the toolbar is never
-//! covered. Only one is open at a time, and clicking the page, the sidebar or the same icon closes it.
-//!
-//! The bubble takes the size its page reports (see popup-size.js), the way Chrome sizes a popup to its
-//! content. A popup whose page fails to load is opened once more before the browser gives up.
+//! The popup of a pinned extension: a bubble under the toolbar, drawn as a page view over the page
+//! area so the toolbar is never covered. It takes the size its page reports (`js/popup-size.js`).
 
 use super::*;
 use crate::events::UserEvent;
@@ -89,22 +85,52 @@ impl Browser {
         self.open_popup_at(&url, anchor_right, 0);
     }
 
-    /// Opens the popup page at a window position (`anchor_right` in window pixels). It is created hidden, and
-    /// shown once its page has loaded, so no blank view or error page reaches the screen.
+    /// Opens the popup page at a window position. It is created hidden and shown once its page has
+    /// loaded, so no blank view or error page reaches the screen.
     fn open_popup_at(&mut self, url: &str, anchor_right: f64, attempt: u8) {
-        // A popup that was open is replaced: the sidebar already knows about the new one.
+        // The sidebar already knows about the new popup, so the old one is simply replaced.
         self.ext_popup = None;
-        // The extension is loaded in each profile's browser environment: use the visible tab's profile.
-        let profile = self
-            .visible
+        let Some(profile) = self.popup_profile() else {
+            return self.popup_not_open();
+        };
+        let bounds = popup_box(self.content_box(), anchor_right, None);
+        match self.build_popup_view(url, profile, bounds) {
+            Ok(view) => {
+                #[cfg(windows)]
+                watch_popup_failure(&view, &self.proxy);
+                self.ext_popup = Some(ExtPopup {
+                    view,
+                    url: url.to_string(),
+                    anchor_right,
+                    size: None,
+                    attempt,
+                });
+            }
+            Err(error) => {
+                log::warn!("opening the extension popup failed: {error}");
+                self.popup_not_open();
+                self.toast("Couldn’t open this extension’s popup.");
+            }
+        }
+    }
+
+    /// The extension is loaded in each profile's browser environment, so the visible tab's profile
+    /// is used (the first profile when no tab is visible).
+    fn popup_profile(&self) -> Option<String> {
+        self.visible
             .as_ref()
             .and_then(|id| self.tabs.iter().find(|t| &t.id == id))
             .map(|t| t.profile_id.clone())
-            .or_else(|| self.p.profiles.first().map(|p| p.id.clone()));
-        let Some(profile) = profile else {
-            return self.popup_not_open();
-        };
-        let [x, y, w, h] = popup_box(self.content_box(), anchor_right, None);
+            .or_else(|| self.p.profiles.first().map(|p| p.id.clone()))
+    }
+
+    fn build_popup_view(
+        &mut self,
+        url: &str,
+        profile: String,
+        bounds: [f64; 4],
+    ) -> Result<WebView> {
+        let [x, y, w, h] = bounds;
         let dir = self.root.join("profiles").join(&profile);
         let proxy = self.proxy.clone();
         let size_proxy = self.proxy.clone();
@@ -135,24 +161,7 @@ impl Browser {
                 .with_browser_extensions_enabled(true)
                 .with_additional_browser_args(WEBVIEW2_BROWSER_ARGS)
         };
-        match builder.build_as_child(&self.window) {
-            Ok(view) => {
-                #[cfg(windows)]
-                watch_popup_failure(&view, &self.proxy);
-                self.ext_popup = Some(ExtPopup {
-                    view,
-                    url: url.to_string(),
-                    anchor_right,
-                    size: None,
-                    attempt,
-                });
-            }
-            Err(error) => {
-                log::warn!("opening the extension popup failed: {error}");
-                self.popup_not_open();
-                self.toast("Couldn’t open this extension’s popup.");
-            }
-        }
+        Ok(builder.build_as_child(&self.window)?)
     }
 
     /// Shows the popup once its page is in place, and gives it the keyboard.
@@ -244,79 +253,4 @@ impl Browser {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const ID: &str = "abcdefghijklmnopabcdefghijklmnop";
-    const CONTENT: [f64; 4] = [300.0, 40.0, 900.0, 700.0];
-
-    #[test]
-    fn only_an_extensions_own_pages_are_popups() {
-        assert!(is_extension_page(&format!(
-            "chrome-extension://{ID}/popup.html"
-        )));
-        assert!(!is_extension_page(&format!(
-            "https://{ID}.example/popup.html"
-        )));
-        assert!(!is_extension_page(
-            "chrome-extension://not-an-id/popup.html"
-        ));
-        assert!(!is_extension_page("not a url"));
-    }
-
-    #[test]
-    fn a_popup_reports_its_size_and_nothing_else_counts() {
-        assert_eq!(
-            parse_popup_size(r#"{"t":"popup_size","w":310,"h":420}"#),
-            Some([310.0, 420.0])
-        );
-        assert_eq!(parse_popup_size(r#"{"t":"other","w":310,"h":420}"#), None);
-        assert_eq!(
-            parse_popup_size(r#"{"t":"popup_size","w":0,"h":420}"#),
-            None
-        );
-        assert_eq!(parse_popup_size("not json"), None);
-    }
-
-    #[test]
-    fn without_a_report_the_bubble_has_its_default_size() {
-        let [_, _, w, h] = popup_box(CONTENT, 1000.0, None);
-        assert_eq!((w, h), (POPUP_W, POPUP_H));
-    }
-
-    #[test]
-    fn the_bubble_takes_the_size_the_page_reports() {
-        let [x, y, w, h] = popup_box(CONTENT, 1000.0, Some([310.0, 420.0]));
-        assert_eq!((w, h), (310.0, 420.0));
-        assert_eq!(x + w, 1000.0, "its right edge is still the button's");
-        assert_eq!(
-            y,
-            40.0 + POPUP_MARGIN,
-            "it starts below the toolbar, never over it"
-        );
-    }
-
-    #[test]
-    fn a_reported_size_is_kept_within_limits() {
-        let [_, _, w, h] = popup_box(CONTENT, 1000.0, Some([5.0, 5000.0]));
-        assert_eq!((w, h), (POPUP_MIN_W, POPUP_MAX_H));
-    }
-
-    #[test]
-    fn the_bubble_stays_inside_the_page_area() {
-        let [x, _, w, _] = popup_box(CONTENT, 310.0, None);
-        assert!(x >= 300.0 + POPUP_MARGIN, "not pushed over the sidebar");
-        let [x, _, w2, _] = popup_box(CONTENT, 2000.0, None);
-        assert!(
-            x + w2 <= 300.0 + 900.0 - POPUP_MARGIN,
-            "not pushed past the window"
-        );
-        assert!(w > 0.0 && w2 > 0.0);
-    }
-
-    #[test]
-    fn a_tiny_window_still_gives_a_valid_box() {
-        let [_, _, w, h] = popup_box([0.0, 0.0, 10.0, 10.0], 5.0, Some([400.0, 400.0]));
-        assert!(w >= 1.0 && h >= 1.0);
-    }
-}
+mod tests;

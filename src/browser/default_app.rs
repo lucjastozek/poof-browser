@@ -1,9 +1,5 @@
-//! "Make poof the default browser": the setting in the sidebar and its status.
-//!
-//! Asking the system is slow (registry and `xdg-settings` calls), so it runs on a worker thread and
-//! the answer comes back as `UserEvent::DefaultBrowserChecked`. The status is asked again whenever
-//! the main window regains focus while settings is open, because the user usually just came back
-//! from the system's Default apps page.
+//! "Make poof the default browser": the setting and its status. Asking the system is slow, so it runs
+//! on a worker thread (`UserEvent::DefaultBrowserChecked`), and again when the window regains focus.
 
 use super::*;
 

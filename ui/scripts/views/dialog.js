@@ -1,4 +1,3 @@
-/* ---------- dialog scaffold ---------- */
 function dialog(v, title, body, foot) {
   const wrap = el("div", "dlg-wrap"),
     d = el("div", "dlg");
@@ -15,12 +14,10 @@ function dialog(v, title, body, foot) {
     d.append(f);
   }
   wrap.append(d);
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.target === wrap) closeView();
-  });
+  closeOnBackdropPress(wrap, d);
   v.replaceChildren(wrap);
 }
-/* Escape closes any dialog-style view (shortcut capture handles its own). The blank stage has nothing to close. */
+/* Escape closes any dialog-style view. The blank stage has nothing to close. */
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.defaultPrevented || !ov || ov === "blank") return;
   if (e.target.closest && e.target.closest(".folder-rename")) return;

@@ -1,9 +1,5 @@
-//! Files and folders from the computer pinned in the sidebar. They sit loose in a space's pinned
-//! area or inside a folder, open with one click, and can be dragged out of the window to other
-//! apps (a folder drags all its files at once, so a folder of photos can go straight to a mail).
-//!
-//! Dropping files on a folder or space pins them there. Completed downloads dropped on the tab
-//! lists open as tabs; other files dropped on lists are pinned there.
+//! Files and folders from the computer pinned in the sidebar: loose in a space's pinned area or
+//! inside a folder, opened with one click. Drops and drags are in `file_drop.rs`.
 
 use super::*;
 use crate::state::SidebarFile;
@@ -121,83 +117,6 @@ impl Browser {
         added
     }
 
-    pub(super) fn on_file_drag(&self, pos: Option<(i32, i32)>) {
-        let arg = match pos {
-            Some((x, y)) => {
-                let k = self.window.scale_factor() * self.ui_zoom();
-                json!([f64::from(x) / k, f64::from(y) / k]).to_string()
-            }
-            None => "null".to_string(),
-        };
-        let _ = self
-            .sidebar
-            .evaluate_script(&format!("window.__fileOver&&window.__fileOver({arg})"));
-    }
-
-    /// Files landed on the sidebar: keep them until the sidebar says what was under the pointer.
-    pub(super) fn on_file_drop(&mut self, paths: Vec<PathBuf>, pos: (i32, i32)) {
-        self.on_file_drag(None);
-        if paths.is_empty() {
-            return;
-        }
-        self.pending_drop = paths;
-        let k = self.window.scale_factor() * self.ui_zoom();
-        let _ = self.sidebar.evaluate_script(&format!(
-            "window.__fileDropped&&window.__fileDropped({},{})",
-            f64::from(pos.0) / k,
-            f64::from(pos.1) / k
-        ));
-    }
-
-    /// The sidebar's answer to a drop. It is trusted UI, but the files themselves never pass
-    /// through it: they were kept natively.
-    pub(super) fn drop_target(&mut self, kind: &str, id: Option<String>) {
-        let paths = std::mem::take(&mut self.pending_drop);
-        if paths.is_empty() {
-            return;
-        }
-        let current = self.p.current_space.clone();
-        let target = match (kind, id) {
-            ("folder", Some(id)) => Some((current.clone(), Some(id))),
-            ("space", Some(id)) => Some((id, None)),
-            ("pinned" | "tabs", _) => Some((current, None)),
-            _ => None,
-        };
-        let (open_paths, pin_paths) = match &target {
-            Some(_) if matches!(kind, "pinned" | "tabs") => paths
-                .into_iter()
-                .partition(|path| is_completed_download(path, &self.downloads)),
-            Some(_) => (Vec::new(), paths),
-            None => (paths, Vec::new()),
-        };
-        for path in open_paths.iter().take(10) {
-            if let Ok(address) = url::Url::from_file_path(path) {
-                self.on_external_launch(Some(address.to_string()));
-            }
-        }
-        let Some((space, folder)) = target else {
-            return;
-        };
-        if pin_paths.is_empty() {
-            return;
-        }
-        let n = self.add_files(&pin_paths, &space, folder);
-        if n > 0 {
-            let where_ = self
-                .p
-                .spaces
-                .iter()
-                .find(|s| s.id == space)
-                .map(|s| clip(&s.name, 24))
-                .unwrap_or_default();
-            self.toast(&format!(
-                "Pinned {n} {} to {where_}",
-                if n == 1 { "file" } else { "files" }
-            ));
-        }
-        self.push_state();
-    }
-
     /// Opens a pinned file in its default app or, with `with_app`, in an app the user picks. A
     /// file that is gone is marked missing.
     pub(super) fn open_file(&mut self, id: &str, with_app: bool) {
@@ -263,74 +182,5 @@ impl Browser {
             f.folder_id = folder_id;
             self.save();
         }
-    }
-
-    /// Native drag of sidebar files out of the window (the pointer is still down): dropped on a
-    /// page they are uploaded, in a mail they are attached, in a folder they are copied.
-    pub(super) fn drag_files(&mut self, ids: &[String], folder_id: Option<&str>) {
-        let paths: Vec<PathBuf> = self
-            .p
-            .files
-            .iter()
-            .filter(|f| match folder_id {
-                Some(folder) => {
-                    f.folder_id.as_deref() == Some(folder) && f.space_id == self.p.current_space
-                }
-                None => ids.contains(&f.id),
-            })
-            .map(|f| PathBuf::from(&f.path))
-            .filter(|p| p.exists())
-            .collect();
-        if paths.is_empty() {
-            self.toast("There are no files to drag.");
-            return;
-        }
-        #[cfg(any(windows, target_os = "macos"))]
-        {
-            let result = drag::start_drag(
-                &self.window,
-                drag::DragItem::Files(paths),
-                drag::Image::Raw(downloads::DRAG_PREVIEW.to_vec()),
-                |_, _| {},
-                drag::Options::default(),
-            );
-            if let Err(e) = result {
-                log::warn!("sidebar file drag failed: {e}");
-            }
-        }
-        #[cfg(not(any(windows, target_os = "macos")))]
-        log::info!("dragging files out is not supported on this platform: {paths:?}");
-    }
-}
-
-/// True when a path belongs to a completed download.
-fn is_completed_download(path: &Path, downloads: &[DownloadEntry]) -> bool {
-    downloads.iter().any(|download| {
-        download.status == DownloadStatus::Completed && Path::new(&download.path) == path
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_completed_downloads_match_their_saved_path() {
-        let path = Path::new("Downloads/report.pdf");
-        let mut download = DownloadEntry::new(
-            "id".into(),
-            "https://example.test/report.pdf".into(),
-            path,
-            1,
-            1,
-        );
-        download.status = DownloadStatus::Completed;
-        assert!(is_completed_download(path, &[download.clone()]));
-        assert!(!is_completed_download(
-            Path::new("Downloads/other.pdf"),
-            &[download.clone()]
-        ));
-        download.status = DownloadStatus::Failed;
-        assert!(!is_completed_download(path, &[download]));
     }
 }

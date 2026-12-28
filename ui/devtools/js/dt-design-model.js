@@ -1,6 +1,6 @@
-/* DevTools panel: the Design tab's model: the changes made to one element and the small pure
-   helpers they need (style text, colours, contrast, plain-English names). No protocol calls and
-   nothing drawn here, so it can be tested on its own (tools/design-model.test.js). */
+/* DevTools panel: the Design tab's model: the changes made to one element, and pure helpers (style
+   text, colours, contrast, plain names). Nothing is drawn or sent here, so tools/design-model.test.js
+   can load it alone. */
 "use strict";
 
 const DesignModel = (() => {
@@ -11,7 +11,7 @@ const DesignModel = (() => {
   const round = (n) => Math.round(n * 100) / 100;
   const toPx = (n) => round(n) + "px";
 
-  /** Four sides as the shortest CSS form: "12px", "12px 24px", "1px 2px 3px" or all four. */
+  /** Four sides in the shortest CSS form. */
   function shorthand4(top, right, bottom, left) {
     const [t, r, b, l] = [top, right, bottom, left].map(toPx);
     if (t === r && r === b && b === l) return t;
@@ -20,7 +20,7 @@ const DesignModel = (() => {
     return t + " " + r + " " + b + " " + l;
   }
 
-  /** A style attribute as [name, value] pairs. `;` inside quotes or brackets does not split. */
+  /** A style attribute as [name, value] pairs; a `;` inside quotes or brackets does not split. */
   function parseDecls(text) {
     const source = String(text || "");
     const out = [];
@@ -55,7 +55,7 @@ const DesignModel = (() => {
   const joinDecls = (pairs) =>
     pairs.map(([name, value]) => name + ": " + value + ";").join(" ");
 
-  /** A style attribute with `props` (name -> value) set; an empty value removes the property. */
+  /** A style attribute with `props` (name, value pairs) set; an empty value removes a property. */
   function mergeInline(text, props) {
     const pairs = parseDecls(text);
     for (const [name, value] of props) {
@@ -68,7 +68,7 @@ const DesignModel = (() => {
     return joinDecls(pairs);
   }
 
-  /** [r, g, b, a] of an `rgb()`, `rgba()` or `#hex` colour, or null. */
+  /** [r, g, b, a] of an `rgb()`, `rgba()` or `#hex` colour; null for anything else. */
   function parseColor(text) {
     const value = String(text || "").trim();
     const fn =
@@ -105,7 +105,7 @@ const DesignModel = (() => {
       )
       .join("");
 
-  /** RGB and HSV conversions used by the Design tab's colour wheel. */
+  /** RGB to HSV (hue in degrees, saturation and value from 0 to 1). */
   function rgb2hsv([r, g, b]) {
     r /= 255;
     g /= 255;
@@ -144,7 +144,7 @@ const DesignModel = (() => {
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   }
 
-  /** WCAG contrast ratio of two colours (alpha ignored), one decimal. */
+  /** WCAG contrast ratio of two colours, to one decimal (alpha ignored). */
   function contrast(foreground, background) {
     const a = luminance(foreground);
     const b = luminance(background);
@@ -156,7 +156,7 @@ const DesignModel = (() => {
   const grade = (ratio) =>
     ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : ratio >= 3 ? "AA large" : "Low";
 
-  /** Friendly labels used in the review summary. */
+  /** Plain names of the properties, for the review summary. */
   const LABELS = {
     display: "Layout",
     "flex-direction": "Direction",
@@ -175,7 +175,14 @@ const DesignModel = (() => {
   };
   const label = (prop) => LABELS[prop] || prop;
 
-  /** What a control does, shown in a tooltip after a moment: [title, text]. */
+  /** A CSS rule: `selector { name: value; ... }` from [name, value] pairs. */
+  const cssBlock = (selector, pairs) =>
+    selector +
+    " {\n" +
+    pairs.map(([name, value]) => "  " + name + ": " + value + ";").join("\n") +
+    "\n}";
+
+  /** What a control does, for its tooltip: [title, text]. */
   const HELP = {
     display: [
       "Layout",
@@ -238,7 +245,7 @@ const DesignModel = (() => {
     ],
   };
 
-  /** The changes made to one element: property -> { before, after }, and its style text. */
+  /** The changes made to one element: property -> { before, after }, and the style text. */
   class ChangeSet {
     constructor(originalInline) {
       this.original = originalInline || "";
@@ -259,16 +266,16 @@ const DesignModel = (() => {
     get size() {
       return this.items.size;
     }
-    /** What the style attribute should hold after `props` are applied (and remembers it). */
+    /** The style text after `props` are applied (remembered as the current one). */
     write(props) {
       this.inline = mergeInline(this.inline, props);
       return this.inline;
     }
-    /** The style text with every change left out. */
+    /** The style text with no changes. */
     withoutChanges() {
       return this.original;
     }
-    /** The style text with every change in. */
+    /** The style text with all changes. */
     withChanges() {
       return this.inline;
     }
@@ -279,10 +286,10 @@ const DesignModel = (() => {
     }
     /** The changes as a CSS block for `selector`. */
     asCss(selector) {
-      const lines = [...this.items].map(
-        ([name, v]) => "  " + name + ": " + v.after + ";",
+      return cssBlock(
+        selector,
+        [...this.items].map(([name, v]) => [name, v.after]),
       );
-      return selector + " {\n" + lines.join("\n") + "\n}";
     }
   }
 
@@ -299,7 +306,7 @@ const DesignModel = (() => {
     contrast,
     grade,
     label,
-    LABELS,
+    cssBlock,
     HELP,
     ChangeSet,
   };

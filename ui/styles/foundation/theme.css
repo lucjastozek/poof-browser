@@ -18,27 +18,21 @@
   --orange: rgb(145, 60, 3);
   --yellow: rgb(111, 80, 6);
   --green1: rgb(32, 91, 51);
-  --green2: rgb(20, 89, 29);
   --blue1: rgb(15, 90, 118);
-  --blue2: rgb(31, 78, 97);
   --purple1: rgb(100, 78, 110);
   --purple2: rgb(87, 50, 128);
   --cherry: rgb(131, 34, 50);
   --barbie: rgb(137, 31, 64);
-  --peach: rgb(137, 62, 47);
 
   --oppred: rgb(238, 117, 99);
   --opporange: rgb(234, 134, 68);
   --oppyellow: rgb(235, 205, 71);
   --oppgreen1: rgb(86, 200, 118);
-  --oppgreen2: rgb(79, 181, 97);
   --oppblue1: rgb(109, 197, 226);
-  --oppblue2: rgb(58, 194, 222);
   --opppurple1: rgb(169, 144, 182);
   --opppurple2: rgb(177, 134, 213);
   --oppcherry: rgb(222, 124, 142);
   --oppbarbie: rgb(228, 119, 146);
-  --opppeach: rgb(233, 121, 103);
 
   --black: rgb(5, 5, 5);
   --beige: rgb(255, 251, 230);
@@ -46,14 +40,9 @@
   --orange-logo: rgb(250, 131, 52);
   --yellow-logo: rgb(234, 144, 16);
   --green1-logo: rgb(86, 200, 118);
-  --green2-logo: rgb(79, 181, 97);
   --blue1-logo: rgb(109, 197, 226);
-  --blue2-logo: rgb(35, 181, 211);
-  --purple1-logo: rgb(162, 136, 177);
   --purple2-logo: rgb(140, 77, 192);
-  --cherry-logo: rgb(131, 34, 50);
   --barbie-logo: rgb(218, 65, 103);
-  --peach-logo: rgb(232, 116, 97);
 
   /* ---- file kinds: the same in light and dark, so a type is recognised at a glance ---- */
   --kind-pdf: #e56b6b;
@@ -67,16 +56,6 @@
   --kind-code: #9a91d8;
   --kind-executable: #7e94b1;
   --kind-font: #c28cba;
-  /* Solid badge fills for pinned files, white text on top. */
-  --badge-pdf: #e5484d;
-  --badge-image: #8e4ec6;
-  --badge-document: #3e63dd;
-  --badge-spreadsheet: #30a46c;
-  --badge-presentation: #f76b15;
-  --badge-archive: #a18072;
-  --badge-code: #0090ff;
-  --badge-audio: #e93d82;
-  --badge-video: #d6409f;
   /* The Windows close button turns red on hover, whatever the theme. */
   --window-close: #c42b1c;
 

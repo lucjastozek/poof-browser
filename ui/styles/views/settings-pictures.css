@@ -1,0 +1,100 @@
+/* Settings: the small pictures inside option cards (theme, dock side, reading font). */
+
+/* Theme pictures: the palette's light and dark, side by side for "System". */
+.pv-theme {
+  display: flex;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pv-half {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--pv-bg);
+}
+.pv-light {
+  --pv-bg: var(--bg);
+  --pv-ink: var(--font);
+  --pv-accent: var(--blue1);
+}
+.pv-dark {
+  --pv-bg: var(--black);
+  --pv-ink: var(--beige);
+  --pv-accent: var(--oppblue1);
+}
+.pv-bar {
+  width: 45%;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pv-accent);
+}
+.pv-line {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pv-ink);
+  opacity: 0.22;
+}
+.pv-line.short {
+  width: 60%;
+}
+
+/* Dock picture: the page, with the tools panel on the chosen edge. */
+.pv-dock {
+  display: flex;
+  flex-direction: row;
+  gap: 3px;
+  width: 100%;
+  height: 56px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--chrome);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pv-dock-page {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--raised);
+}
+.pv-dock-panel {
+  flex: 0 0 36%;
+  border-radius: 4px;
+  background: var(--accent);
+  opacity: 0.8;
+}
+.pv-dock[data-side="left"] .pv-dock-panel {
+  order: -1;
+}
+.pv-dock[data-side="bottom"] {
+  flex-direction: column;
+}
+.pv-dock[data-side="bottom"] .pv-dock-panel {
+  flex: 0 0 40%;
+}
+.pv-dock[data-side="top"] {
+  flex-direction: column;
+}
+.pv-dock[data-side="top"] .pv-dock-panel {
+  flex: 0 0 40%;
+  order: -1;
+}
+
+/* Reading font pictures: "Aa" in each face. */
+.pv-aa {
+  min-height: 34px;
+  color: var(--ink);
+  font-size: 26px;
+  line-height: 1;
+}
+.pv-font-serif {
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+}
+.pv-font-sans {
+  font-family: var(--f-text);
+}
+.pv-font-mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}

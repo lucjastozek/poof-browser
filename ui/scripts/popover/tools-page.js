@@ -1,9 +1,8 @@
-/* The page tools menu, drawn in its own native view over the page. The sidebar (views/tools-popover.js) owns the
-   rows and what they run; this page shows the rows it was given, reports the one picked, and reports the menu's
-   size so the browser can place the view around it. Escape and Tab close it. Runs only in that view. */
+/* The page tools menu, drawn in its own native view over the page. It shows the rows the sidebar gave it,
+   reports the one picked and its size, so the browser can place the view. Escape and Tab close it. */
 (() => {
   const init = window.__toolsInit || { items: [], theme: "system" };
-  if (init.space) applyColor(init.space); // the current space's colour, so --chrome and --focus match the sidebar
+  if (init.space) applyColor(init.space);
   const post = (msg) => {
     try {
       window.ipc.postMessage(JSON.stringify(msg));

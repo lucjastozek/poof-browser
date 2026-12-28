@@ -1,7 +1,6 @@
-/* App shell: the toolbar and its menus. Part of app.js. */
+/* App shell: the toolbar and its menus (part of app.js). */
 "use strict";
 
-/* ---------- toolbar ---------- */
 function openMenu(anchor, items) {
   document.querySelectorAll(".menu").forEach((m) => m.remove());
   const menu = el("div", "menu");
@@ -71,6 +70,10 @@ function renderBar() {
 let pageInput;
 let zoomSelect;
 function viewerBar(bar) {
+  bar.append(viewerLeft(), viewerMid(), viewerRight());
+  syncZoomSelect();
+}
+function viewerLeft() {
   const left = el("div", "bar-left");
   const side = iconBtn(
     "sidebar-left",
@@ -83,7 +86,9 @@ function viewerBar(bar) {
   name.title = V.doc.name + " — properties";
   name.onclick = showProperties;
   left.append(side, name);
-
+  return left;
+}
+function viewerMid() {
   const mid = el("div", "bar-mid");
   pageInput = el("input", "field page-input");
   pageInput.value = V.current;
@@ -121,7 +126,9 @@ function viewerBar(bar) {
       () => setZoom(V.zoomMode === "width" ? "page" : "width"),
     ),
   );
-
+  return mid;
+}
+function viewerRight() {
   const right = el("div", "bar-right");
   const edit = btn(
     "Edit",
@@ -131,6 +138,17 @@ function viewerBar(bar) {
   );
   edit.id = "editBtn";
   const tools = btn("Tools", "grid", () => toolsMenu(tools), "small");
+  right.append(
+    iconBtn("search", "Find (Ctrl+F)", openFind),
+    edit,
+    tools,
+    iconBtn("download-2", "Download (Ctrl+S)", downloadDocument),
+    moreButton(),
+  );
+  return right;
+}
+/* The overflow menu: view options, print, properties and opening another file. */
+function moreButton() {
   const more = iconBtn("more-1", "More", () =>
     openMenu(more, [
       {
@@ -159,15 +177,7 @@ function viewerBar(bar) {
       { label: "Open another PDF…", icon: "folder-open", run: openFromDisk },
     ]),
   );
-  right.append(
-    iconBtn("search", "Find (Ctrl+F)", openFind),
-    edit,
-    tools,
-    iconBtn("download-2", "Download (Ctrl+S)", downloadDocument),
-    more,
-  );
-  bar.append(left, mid, right);
-  syncZoomSelect();
+  return more;
 }
 function syncZoomSelect() {
   if (!zoomSelect || view !== "viewer") return;

@@ -1,7 +1,4 @@
-/* Saved spaces may hold older names (Lucide, or MingCute's "home_1_line" spelling). Resolve
-   them to a key that exists in ICONS: exact name, then SPACE_ALIASES (Lucide names that
-   MingCute spells differently, from icon-aliases.js), then a normalised spelling.
-   Anything unknown falls back to "house". */
+/* Saved spaces may hold older icon names (Lucide, or "home_1_line"): map them to a key in ICONS. */
 const spaceIconName = (n) => {
   if (typeof n !== "string") return "house";
   if (n.startsWith("emoji:")) return n;
@@ -16,10 +13,8 @@ const spaceIconName = (n) => {
   }
   return "house";
 };
-/* Icons named in the UI sources are embedded; the rest of MingCute (~2 MB unpacked) is not
-   unpacked at startup. The gzipped pack in ICONS_PACKED is unpacked only when it is needed: when the space editor opens, or when a saved space uses an icon that is not in
-   the small embedded set. Once nothing needs it any more, __trimSpaceIcons drops everything
-   except the embedded icons and the ones spaces actually use, so the memory goes back. */
+/* The rest of MingCute (~2 MB unpacked) stays packed until a space editor or a space's icon needs it.
+   __trimSpaceIcons then drops it again, so the memory goes back. */
 const BASE_ICON_KEYS = new Set(Object.keys(ICONS));
 let packLoaded = false,
   packWait = null;

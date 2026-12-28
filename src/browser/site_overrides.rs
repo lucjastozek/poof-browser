@@ -1,9 +1,6 @@
-//! Per-site overrides (throttling, user agent, cookies, storage) and "clear site data".
-//!
-//! They are applied through the DevTools protocol, which WebView2 exposes on Windows only.
-//! An override is applied when a tab's WebView is created and when the tab moves to another
-//! host; leaving an overridden host resets it. A page that must load again to show the change
-//! is reloaded once.
+//! Per-site overrides (throttling, user agent, cookies, storage) and "clear site data". They use the
+//! DevTools protocol, which is Windows only. An override applies when a tab's WebView is created and
+//! when the tab moves to another host; leaving an overridden host resets it, with one reload if needed.
 
 use super::*;
 use crate::state::{clean_host, NameValue, OVERRIDE_PRESETS_MAX, SITE_OVERRIDES_MAX};
@@ -80,7 +77,7 @@ impl Browser {
         self.push_state();
     }
 
-    /// Forgets forgotten tabs' bookkeeping (called from the maintenance pass).
+    /// Drops the override bookkeeping of tabs that no longer exist (from the maintenance pass).
     pub(super) fn prune_override_state(&mut self) {
         let tabs = &self.tabs;
         self.override_applied

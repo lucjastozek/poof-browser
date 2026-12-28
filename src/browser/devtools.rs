@@ -94,56 +94,56 @@ impl Browser {
             return Ok(());
         }
         #[cfg(windows)]
-        {
-            let started = self
-                .tabs
-                .iter()
-                .find(|tab| tab.id == tab_id)
-                .and_then(|tab| tab.webview.as_ref())
-                .map(|wv| {
-                    DevToolsSession::start(
-                        wv,
-                        Arc::clone(&self.devtools_events),
-                        self.proxy.clone(),
-                    )
-                });
-            let session = match started {
-                None => {
-                    self.close_devtools();
-                    return Ok(());
-                }
-                Some(Err(error)) => {
-                    self.close_devtools();
-                    self.toast(&format!("Developer Tools could not attach: {error}"));
-                    return Ok(());
-                }
-                Some(Ok(session)) => session,
-            };
-            self.devtools_events.clear();
-            // The old connection (another tab) switches itself off as it is replaced.
-            self.devtools_session = Some(session);
-            if self.devtools.is_some() {
-                self.devtools_run("window.__devtools&&window.__devtools.reset()");
-            } else if let Err(error) = self.open_devtools_view(&tab_id) {
-                self.close_devtools();
-                self.toast(&format!("Could not open Developer Tools: {error}"));
-                return Ok(());
-            }
-            self.devtools_tab = Some(tab_id);
-            self.push_devtools_config();
-            self.relayout();
-            if !self.overlay && !self.fullscreen {
-                if let Some(devtools) = self.devtools.as_ref() {
-                    let _ = devtools.focus();
-                }
-            }
-        }
+        self.attach_to_tab(&tab_id);
         #[cfg(not(windows))]
         {
             self.close_devtools();
             self.toast("Embedded Developer Tools are available on Windows only.");
         }
         Ok(())
+    }
+
+    /// Starts the protocol session on the tab's page and shows the panel for it.
+    #[cfg(windows)]
+    fn attach_to_tab(&mut self, tab_id: &str) {
+        let started = self
+            .tabs
+            .iter()
+            .find(|tab| tab.id == tab_id)
+            .and_then(|tab| tab.webview.as_ref())
+            .map(|wv| {
+                DevToolsSession::start(wv, Arc::clone(&self.devtools_events), self.proxy.clone())
+            });
+        let session = match started {
+            None => {
+                self.close_devtools();
+                return;
+            }
+            Some(Err(error)) => {
+                self.close_devtools();
+                self.toast(&format!("Developer Tools could not attach: {error}"));
+                return;
+            }
+            Some(Ok(session)) => session,
+        };
+        self.devtools_events.clear();
+        // The old connection (another tab) switches itself off as it is replaced.
+        self.devtools_session = Some(session);
+        if self.devtools.is_some() {
+            self.devtools_run("window.__devtools&&window.__devtools.reset()");
+        } else if let Err(error) = self.open_devtools_view(tab_id) {
+            self.close_devtools();
+            self.toast(&format!("Could not open Developer Tools: {error}"));
+            return;
+        }
+        self.devtools_tab = Some(tab_id.to_string());
+        self.push_devtools_config();
+        self.relayout();
+        if !self.overlay && !self.fullscreen {
+            if let Some(devtools) = self.devtools.as_ref() {
+                let _ = devtools.focus();
+            }
+        }
     }
 
     /// Creates the panel's WebView with its page.

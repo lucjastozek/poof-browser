@@ -60,8 +60,6 @@ const ConsoleInput = (() => {
     field.setSelectionRange(field.value.length, field.value.length);
   }
 
-  /* ----- completion ----- */
-
   const OWN_AND_INHERITED = `function () {
     const names = new Set();
     let object = this;
@@ -182,8 +180,6 @@ const ConsoleInput = (() => {
     resize();
   }
 
-  /* ----- the field ----- */
-
   function onKey(event) {
     const open = !popup.hidden;
     if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -248,5 +244,5 @@ const ConsoleInput = (() => {
     root.append(bar);
   }
 
-  return { init, focus: () => field && field.focus(), run };
+  return { init, focus: () => field && field.focus() };
 })();

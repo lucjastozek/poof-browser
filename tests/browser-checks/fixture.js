@@ -47,7 +47,6 @@ window.makeState = (over = {}) => {
           visits: 7,
         },
       ],
-      store_ext: null,
       theme: "system",
       auto_pip: true,
       search_engine: "ecosia",

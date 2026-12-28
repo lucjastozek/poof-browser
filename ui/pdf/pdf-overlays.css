@@ -1,6 +1,5 @@
 /* PDF viewer: dialogs, menus, toasts and other overlays. */
 
-/* ---- overlays ---- */
 #layer {
   position: fixed;
   inset: 0;

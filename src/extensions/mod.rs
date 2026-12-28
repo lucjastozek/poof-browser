@@ -3,6 +3,8 @@
 //! On Windows we use WebView2's `Profile.AddBrowserExtension`, which loads *unpacked* Chromium
 //! (MV2/MV3) extensions into the profile's user-data folder. Drop each extension (a folder with
 //! manifest.json) into `<data dir>/extensions/<name>/`.
+
+pub mod manifest;
 pub mod store;
 
 use std::collections::BTreeMap;
@@ -10,9 +12,8 @@ use std::path::Path;
 use std::sync::Mutex;
 use wry::WebView;
 
-/// The ID WebView2 gave each loaded extension, by its folder name. An unpacked extension's ID comes from its
-/// manifest's `key` when there is one, and from its path otherwise, so it is not always the folder's name:
-/// the extension's own pages are addressed with the ID WebView2 knows.
+/// The ID WebView2 gave each loaded extension, by folder name. It is not always the folder name
+/// (a manifest `key` sets it), and the extension's pages are addressed with this one.
 static LOADED_IDS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 /// Records the ID WebView2 gave the extension in folder `folder`.

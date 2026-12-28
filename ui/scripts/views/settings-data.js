@@ -86,13 +86,11 @@ function privacyPanel() {
   ];
 }
 
-/* ---- import from other browsers ---- */
 let importBusy = false;
 let importOwner = null; // the status line of the import that is running: only it shows the result
 let importRuns = []; // the import buttons on screen, so all of them unlock when it ends
 
-/* Controls on screen at once are few; older entries are dropped. A button is registered before its
-   page is attached, so entries are not checked for being connected here. */
+// Older buttons are dropped. A new one is not checked for being connected, since it is registered before its panel is attached.
 const IMPORT_RUNS_MAX = 8;
 
 function registerImportRun(run) {
@@ -130,7 +128,6 @@ window.__importFinished = ({ ok, message }) => {
   if (window.__toast) window.__toast(message);
 };
 
-/* The Arc settings: what it brings, the choices, and the button. */
 function arcImportField() {
   const choice = { spaces: true, passwords: true };
   const status = el("div", "note", importBusy ? "Importing…" : "");
@@ -164,7 +161,6 @@ function arcImportField() {
   );
 }
 
-/* The Chrome settings: passwords only, with the limit that Chrome imposes. */
 function chromeImportField() {
   const status = el("div", "note", "");
   status.setAttribute("role", "status");

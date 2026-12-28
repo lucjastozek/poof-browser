@@ -1,5 +1,4 @@
-/* Rename a tab in place, the way folders are renamed: its title becomes a field. Enter keeps the
-   name, Escape drops the change, and an empty name goes back to the page's own title. */
+/* Renames a tab in place: Enter keeps the name, Escape drops the change, an empty name restores the page title. */
 function rowOfTab(id) {
   return (
     [...$("side").querySelectorAll(".row")].find((r) => r.dataset.id === id) ||

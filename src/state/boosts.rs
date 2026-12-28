@@ -1,6 +1,6 @@
 //! Boosts: per-site custom CSS, JavaScript and zapped (hidden) elements.
 
-use super::link_rules::{clean_pattern, host_of, RuleMatch};
+use super::link_rules::{clean_pattern, host_matches_domain, host_of, RuleMatch};
 use serde::{Deserialize, Serialize};
 
 pub const BOOSTS_MAX: usize = 100;
@@ -12,7 +12,7 @@ pub const BOOST_SELECTOR_MAX: usize = 500;
 pub struct Boost {
     /// Bare host; also covers its subdomains.
     pub domain: String,
-    #[serde(default = "on")]
+    #[serde(default = "enabled_by_default")]
     pub enabled: bool,
     #[serde(default)]
     pub css: String,
@@ -23,17 +23,14 @@ pub struct Boost {
     pub zap: Vec<String>,
 }
 
-fn on() -> bool {
+fn enabled_by_default() -> bool {
     true
 }
 
 impl Boost {
     pub fn applies_to_host(&self, host: &str) -> bool {
         let host = host.strip_prefix("www.").unwrap_or(host);
-        host == self.domain
-            || host
-                .strip_suffix(self.domain.as_str())
-                .is_some_and(|rest| rest.ends_with('.'))
+        host_matches_domain(host, &self.domain)
     }
 
     /// Trims the domain and limits sizes. `None` when the domain is unusable.

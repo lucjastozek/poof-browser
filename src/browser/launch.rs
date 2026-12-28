@@ -88,9 +88,7 @@ impl Browser {
             .unwrap_or_default()
     }
 
-    /// On launch, offers the space in use (the current one first) that has tabs left asleep:
-    /// one toast whose button wakes just those tabs. Only positions from `resume_tabs` are
-    /// used to look up tabs, and `get` keeps a stale position from panicking.
+    /// On launch, offers one toast to wake the sleeping tabs of the space in use (the current one first).
     pub(super) fn offer_resume(&self) {
         let current = self.p.current_space.as_str();
         let mut spaces: Vec<_> = self.p.spaces.iter().collect();
@@ -114,8 +112,7 @@ impl Browser {
         }
     }
 
-    /// Opens the space and wakes only the tabs it was last used with; other sleeping tabs
-    /// stay asleep. The most recently used one is shown.
+    /// Opens the space and wakes only the tabs it was last used with.
     pub(super) fn resume_space(&mut self, id: &str) -> Result<()> {
         if !self.p.spaces.iter().any(|s| s.id == id) {
             return Ok(());

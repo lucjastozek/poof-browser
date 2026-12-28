@@ -10,9 +10,14 @@ const ZOOM_MAX = 8;
 /* A canvas above this many pixels is rendered at lower resolution. */
 const CANVAS_MAX_PIXELS = 24e6;
 const RENDER_CONCURRENCY = 2;
+const PLACEHOLDER_PAGE = { w: 612, h: 792 }; // US Letter until the real sizes arrive
+const SIZE_BATCH = 24;
+const ZOOM_RERENDER_MS = 90;
+const RESIZE_RERENDER_MS = 120;
+const WHEEL_ZOOM_RATE = 0.0025;
 
 const V = {
-  doc: null, // {name, bytes, pdf, n, password}
+  doc: null, // {name, bytes, pdf, n, password, source}
   pages: [], // {num, el, w, h, top, rendered, want, busy, canvas, text, textDivs, textStr}
   tops: [],
   zoomMode: "width", // "width" | "page" | number
@@ -36,12 +41,10 @@ const scrollBox = () => $("scroll");
 const natural = (p) =>
   V.rotation % 180 ? { w: p.h, h: p.w } : { w: p.w, h: p.h };
 
-/* ---------- open / close ---------- */
 async function openDocument(bytes, name, source) {
   const task = pdfjsLib.getDocument({
     data: bytes.slice(),
     isEvalSupported: false,
-    password: undefined,
   });
   let password = "";
   let cancelled = false;
@@ -82,7 +85,6 @@ function closeDocument() {
   $("pages").replaceChildren();
 }
 
-/* ---------- layout ---------- */
 const io = new IntersectionObserver(
   (entries) => {
     for (const e of entries) {
@@ -106,7 +108,6 @@ function buildPages() {
   far.disconnect();
   holder.replaceChildren();
   V.pages = [];
-  const first = { w: 612, h: 792 };
   for (let i = 1; i <= V.doc.n; i++) {
     const el = document.createElement("div");
     el.className = "pg";
@@ -114,8 +115,8 @@ function buildPages() {
     const p = {
       num: i,
       el,
-      w: first.w,
-      h: first.h,
+      w: PLACEHOLDER_PAGE.w,
+      h: PLACEHOLDER_PAGE.h,
       rendered: false,
       want: false,
       busy: false,
@@ -139,9 +140,9 @@ async function loadSizes() {
   const doc = V.doc;
   if (!doc || sizesDoc === doc) return;
   sizesDoc = doc;
-  for (let start = 1; start <= doc.n; start += 24) {
+  for (let start = 1; start <= doc.n; start += SIZE_BATCH) {
     const batch = [];
-    for (let i = start; i < start + 24 && i <= doc.n; i++)
+    for (let i = start; i < start + SIZE_BATCH && i <= doc.n; i++)
       batch.push(doc.pdf.getPage(i));
     const pages = await Promise.all(batch).catch(() => null);
     if (V.doc !== doc || !pages) return;
@@ -217,14 +218,13 @@ function pageAt(y) {
   return lo;
 }
 
-/* ---------- zoom, rotate, navigate ---------- */
 let rerenderTimer = 0;
 function setZoom(mode) {
   V.zoomMode =
     typeof mode === "number" ? clamp(mode, ZOOM_MIN, ZOOM_MAX) : mode;
   relayout(true);
   clearTimeout(rerenderTimer);
-  rerenderTimer = setTimeout(rerenderAll, 90);
+  rerenderTimer = setTimeout(rerenderAll, ZOOM_RERENDER_MS);
 }
 const zoomBy = (factor) => setZoom(V.scale * factor);
 function rotateView(deg) {
@@ -265,7 +265,6 @@ function onScroll() {
   });
 }
 
-/* ---------- input ---------- */
 function initViewerInput() {
   const box = scrollBox();
   box.addEventListener("scroll", onScroll, { passive: true });
@@ -273,7 +272,7 @@ function initViewerInput() {
     if (V.doc && typeof V.zoomMode === "string") {
       relayout(true);
       clearTimeout(rerenderTimer);
-      rerenderTimer = setTimeout(rerenderAll, 120);
+      rerenderTimer = setTimeout(rerenderAll, RESIZE_RERENDER_MS);
     }
   }).observe(box);
   // Ctrl + wheel and pinch zoom the document, not the whole window.
@@ -282,7 +281,7 @@ function initViewerInput() {
     (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      zoomBy(Math.exp(-e.deltaY * 0.0025));
+      zoomBy(Math.exp(-e.deltaY * WHEEL_ZOOM_RATE));
     },
     { passive: false },
   );

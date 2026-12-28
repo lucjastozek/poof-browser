@@ -15,10 +15,8 @@
       window.__poofPost(JSON.stringify(o));
     } catch (e) {}
   }
-  // Fullscreen in a cross-origin iframe is isolated from the top document.
-  // Relay its state up the frame tree with postMessage; only the top document
-  // talks to native code. This is the signal that makes the APP window itself
-  // enter OS-level borderless fullscreen, rather than merely filling the WebView.
+  // Fullscreen in a cross-origin iframe is isolated from the top document, so its state is relayed
+  // up with postMessage; only the top document talks to native code (which goes borderless).
   var fullscreenRelay = "__poof_native_fullscreen__";
   document.addEventListener(
     "fullscreenchange",

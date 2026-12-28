@@ -1,8 +1,7 @@
-//! Password manager glue: login forms reported by pages, the "save password?" offer in the
-//! sidebar, autofill, and the saved-passwords list. Storage and encryption live in `crate::passwords`.
-//!
-//! Pages are untrusted. A page only says "a login form is here" or "the user submitted these
-//! values"; which site that is always comes from the tab's real address, never from the page.
+//! Password manager glue: login forms reported by pages, the "save password?" offer, autofill and
+//! the saved-passwords list. Storage and encryption live in `crate::passwords`. Pages are untrusted:
+//! a page says only "a login form is here" or "these values were submitted"; the site always comes
+//! from the tab's real address.
 
 use super::*;
 use crate::passwords::{origin_of, Offer};
@@ -26,7 +25,7 @@ impl Browser {
         Some((tab.profile_id.clone(), origin_of(&tab.url)?))
     }
 
-    /// The user submitted a login form: offer to save it, unless it is already saved or declined.
+    /// The user submitted a login form: offer to save it, unless it is saved or declined already.
     pub(super) fn on_page_password_submit(
         &mut self,
         tab: &str,
@@ -66,6 +65,7 @@ impl Browser {
         });
     }
 
+    /// Saves the login that the offer in the sidebar is about.
     pub(super) fn accept_password_offer(&mut self) {
         let Some(offer) = self.password_offer.take() else {
             return;
@@ -86,6 +86,7 @@ impl Browser {
         self.call_sidebar("__passwordOffer", &Value::Null);
     }
 
+    /// Closes the offer; `never` also remembers that this site must not ask again.
     pub(super) fn dismiss_password_offer(&mut self, never: bool) {
         if let Some(offer) = self.password_offer.take() {
             if never {
@@ -123,12 +124,7 @@ impl Browser {
             json!(login.password)
         );
         let script = call_script(FILL_JS, args);
-        if let Some(wv) = self
-            .tabs
-            .iter()
-            .find(|t| t.id == tab)
-            .and_then(|t| t.webview.as_ref())
-        {
+        if let Some(wv) = self.tab_webview(tab) {
             let _ = wv.evaluate_script(&script);
         }
     }
@@ -166,6 +162,7 @@ impl Browser {
         }
     }
 
+    /// Deletes a saved login and sends the updated list to the sidebar.
     pub(super) fn delete_password(&mut self, id: &str) {
         if let Err(error) = self.passwords.delete(id) {
             log::warn!("password vault: {error:#}");

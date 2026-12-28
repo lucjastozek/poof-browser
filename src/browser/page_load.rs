@@ -5,8 +5,8 @@
 use super::*;
 
 impl Browser {
-    /// Records whether a tab's page is loading, and tells the sidebar. Loads start and finish in bursts, so the
-    /// sidebar is told no more often than its other updates.
+    /// Records whether a tab's page is loading and tells the sidebar. Loads come in bursts, so the
+    /// sidebar hears about them no more often than its other updates.
     pub(super) fn set_tab_loading(&mut self, tab: &str, loading: bool) {
         if loading {
             super::quiet_failures::forget(tab);
@@ -26,7 +26,7 @@ impl Browser {
         self.refresh_load_bar();
     }
 
-    /// Stops the page loading in the visible tab. The tab is not loading after this, whatever WebView2 reports
+    /// Stops the visible tab's load. The tab is not loading afterwards, whatever WebView2 reports
     /// about the cancelled load.
     pub(super) fn stop_loading(&mut self) {
         let Some(id) = self.visible.clone() else {

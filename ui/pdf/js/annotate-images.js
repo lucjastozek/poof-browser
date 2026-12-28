@@ -1,7 +1,7 @@
-/* Editing layer: images already in the page, placed images and signatures. Part of annotate.js. */
+/* Editing layer: images already in the page, placed images and signatures (part of annotate.js). */
 "use strict";
 
-/* ---------- editing images that are already in the page ---------- */
+/* Product of two PDF-style affine matrices [a b c d e f]. */
 const mulM = (m, n) => [
   m[0] * n[0] + m[1] * n[2],
   m[0] * n[1] + m[1] * n[3],
@@ -10,6 +10,34 @@ const mulM = (m, n) => [
   m[4] * n[0] + m[5] * n[2] + n[4],
   m[4] * n[1] + m[5] * n[3] + n[5],
 ];
+/* Images smaller than this (page units) are ignored: they are almost always decoration. */
+const MIN_IMAGE_BOX = 6;
+const PLACED_IMAGE_FRACTION = 0.35;
+const MAX_EMBED_SIDE = 1600;
+
+/* Page-unit bounding box of the unit square drawn through matrix `ctm`. */
+function unitSquareBox(ctm, vp) {
+  const pts = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [1, 1],
+  ].map(([x, y]) =>
+    vp.convertToViewportPoint(
+      ctm[0] * x + ctm[2] * y + ctm[4],
+      ctm[1] * x + ctm[3] * y + ctm[5],
+    ),
+  );
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  return {
+    x: Math.min(...xs),
+    y: Math.min(...ys),
+    w: Math.max(...xs) - Math.min(...xs),
+    h: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
 /* Boxes (page units) of the images a page paints, found by following the content stream's transforms. */
 async function ensureImages(p) {
   if (p.imgBoxes || p.imgBusy || !V.doc) return;
@@ -40,26 +68,8 @@ async function ensureImages(p) {
           argsArray[i][0] && (ctm = mulM(argsArray[i][0], ctm)));
       else if (fn === O.paintFormXObjectEnd) ctm = stack.pop() || ctm;
       else if (painters.has(fn)) {
-        const pts = [
-          [0, 0],
-          [1, 0],
-          [0, 1],
-          [1, 1],
-        ].map(([x, y]) =>
-          vp.convertToViewportPoint(
-            ctm[0] * x + ctm[2] * y + ctm[4],
-            ctm[1] * x + ctm[3] * y + ctm[5],
-          ),
-        );
-        const xs = pts.map((q) => q[0]);
-        const ys = pts.map((q) => q[1]);
-        const box = {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          w: Math.max(...xs) - Math.min(...xs),
-          h: Math.max(...ys) - Math.min(...ys),
-        };
-        if (box.w >= 6 && box.h >= 6) boxes.push(box);
+        const box = unitSquareBox(ctm, vp);
+        if (box.w >= MIN_IMAGE_BOX && box.h >= MIN_IMAGE_BOX) boxes.push(box);
       }
     });
     p.imgBoxes = boxes;
@@ -162,7 +172,6 @@ async function replacePicked() {
   setTool("select");
 }
 
-/* ---------- images and signatures ---------- */
 async function placeImage(dataUrl) {
   if (!V.doc) return;
   const img = new Image();
@@ -170,7 +179,7 @@ async function placeImage(dataUrl) {
   await img.decode();
   const num = V.current;
   const p = V.pages[num - 1];
-  const w = Math.min(p.w * 0.35, img.naturalWidth);
+  const w = Math.min(p.w * PLACED_IMAGE_FRACTION, img.naturalWidth);
   const key = "img" + Ann.nextId;
   Ann.imgs.set(key, dataUrl);
   const ratio = img.naturalHeight / img.naturalWidth;
@@ -196,7 +205,7 @@ async function placeImage(dataUrl) {
 }
 async function fileToDataUrl(file) {
   const bitmap = await createImageBitmap(file);
-  const k = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const k = Math.min(1, MAX_EMBED_SIDE / Math.max(bitmap.width, bitmap.height));
   const c = document.createElement("canvas");
   c.width = Math.round(bitmap.width * k);
   c.height = Math.round(bitmap.height * k);

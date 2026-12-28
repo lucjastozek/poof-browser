@@ -1,9 +1,5 @@
-//! Responsive device mode and the one-click developer layouts.
-//!
-//! Device mode resizes the page WebView itself, so the page sees a real viewport of that size
-//! (media queries, `100vw`, `visualViewport`) and no emulation sits between it and the engine.
-//! The sidebar draws the toolbar and drag handles around the page (`js/device-chrome.js`). The
-//! size is remembered per site and as the start size for sites without one.
+//! Responsive device mode and the one-click developer layouts. The page WebView itself is resized,
+//! so the page sees a real viewport (no emulation); the sidebar draws the frame (`js/device-chrome.js`).
 
 use super::*;
 
@@ -17,7 +13,7 @@ impl Browser {
         Some([(x + (aw - fw) / 2.0).round(), y + DEVICE_BAR_H, fw, fh])
     }
 
-    /// Puts the page into the device frame when device mode is on (not in split view or fullscreen).
+    /// Puts the page into the device frame when device mode is on.
     pub(super) fn with_device(&self, mut out: Layout, area: [f64; 4]) -> Layout {
         if self.fullscreen || self.split.is_some() {
             return out;
@@ -29,8 +25,7 @@ impl Browser {
         out
     }
 
-    /// Turns device mode on or off. It is refused while a split view is open, because both want
-    /// the page area.
+    /// Turns device mode on or off. Refused while a split view is open (both need the page area).
     pub(super) fn toggle_device_mode(&mut self) {
         if self.device.take().is_some() {
             self.relayout();
@@ -62,8 +57,7 @@ impl Browser {
         })
     }
 
-    /// Sets the emulated size from the drag handles or a preset. `persist` is true when the
-    /// gesture ended: only then the size is written to disk and remembered for the site.
+    /// Sets the emulated size. Only `persist` (the gesture ended) writes it to disk and the site.
     pub(super) fn set_device_size(&mut self, w: f64, h: f64, persist: bool) {
         if self.device.is_none() || !w.is_finite() || !h.is_finite() {
             return;
@@ -76,8 +70,7 @@ impl Browser {
         self.relayout();
     }
 
-    /// Stores the last device size, globally and for the current host, so the next device-mode
-    /// session starts there.
+    /// Stores the last device size, globally and for the current host.
     fn remember_device_size(&mut self, size: [f64; 2]) {
         let stored = [size[0] as u32, size[1] as u32];
         self.p.device_last = Some(stored);
@@ -145,8 +138,7 @@ impl Browser {
         }
     }
 
-    /// One-click layouts for developers: "tools" (page + DevTools docked right) and "widths"
-    /// (the page twice, a phone width next to the full width).
+    /// One-click developer layouts: "tools" (page with DevTools docked right) and "widths" (two widths).
     pub(super) fn dev_layout(&mut self, kind: &str) {
         match kind {
             "tools" => self.layout_page_and_tools(),
@@ -155,8 +147,7 @@ impl Browser {
         }
     }
 
-    /// Device layout with the page next to the tools. It replaces a right-docked DevTools panel
-    /// and a split view, which would compete for the width.
+    /// Page next to the tools; replaces a right-docked DevTools panel and any split view.
     fn layout_page_and_tools(&mut self) {
         if self.devtools_open && self.p.devtools_position == "right" {
             self.close_devtools();
@@ -174,8 +165,7 @@ impl Browser {
         }
     }
 
-    /// Device layout that shows the same page at two widths side by side. It closes any split
-    /// view first.
+    /// The same page at two widths side by side; closes any split view first.
     fn layout_two_widths(&mut self) {
         if self.split.is_some() {
             self.close_split();

@@ -1,4 +1,3 @@
-/* ---------- light / dark ---------- */
 const mq = matchMedia("(prefers-color-scheme: dark)");
 let pref = "system";
 function applyMode(p) {

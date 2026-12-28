@@ -1,0 +1,155 @@
+/* ---------- history view (Ctrl+H): a panel where the stage is ---------- */
+#history-panel {
+  position: fixed;
+  z-index: 50;
+  left: calc(var(--sidebar-width, 280px) + 8px);
+  top: 40px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--stage);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: var(--f-text);
+  animation: fade var(--t-base) var(--ease);
+}
+body.compact #history-panel {
+  left: 64px;
+}
+body.collapsed #history-panel {
+  left: 8px;
+}
+#history-panel[hidden] {
+  display: none;
+}
+#history-panel .h-top {
+  flex: none;
+  padding: 28px 32px 14px;
+}
+#history-panel .h-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+}
+#history-panel .h-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+#history-panel h1 {
+  flex: 1;
+  margin: 0;
+  font: 600 24px/1.2 var(--f-display);
+  letter-spacing: -0.01em;
+}
+#history-panel .h-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#history-panel .h-keep {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  outline: 0;
+  cursor: pointer;
+}
+#history-panel .h-keep:hover {
+  border-color: var(--line-2);
+  color: var(--ink);
+}
+#history-panel .h-keep:focus-visible {
+  border-color: color-mix(in srgb, var(--space) 65%, var(--ink));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--space) 30%, transparent);
+}
+#history-panel .h-keep option {
+  background: var(--raised);
+  color: var(--ink);
+}
+#history-panel .field {
+  height: 40px;
+}
+#history-panel .h-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 32px 28px;
+}
+#history-panel .h-day {
+  padding: 20px 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+#history-panel .h-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 4px;
+}
+#history-panel .h-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 8px 0 10px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background 0.12s;
+}
+#history-panel .h-row:hover,
+#history-panel .h-row:focus-visible {
+  background: var(--hover);
+  outline: 0;
+}
+#history-panel .h-row:active {
+  background: var(--pressed);
+}
+#history-panel .h-time {
+  width: 58px;
+  flex: none;
+  font-size: 12px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+#history-panel .h-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+#history-panel .h-host {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+#history-panel .h-row .ib {
+  opacity: 0;
+  flex: none;
+}
+#history-panel .h-row:hover .ib,
+#history-panel .h-row:focus-within .ib {
+  opacity: 1;
+}
+#history-panel .h-empty {
+  padding: 72px 0;
+  text-align: center;
+  color: var(--ink-3);
+}

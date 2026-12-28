@@ -1,10 +1,6 @@
-//! Auto-update. A background thread checks the project's latest GitHub release right at startup;
-//! if a newer installer exists the browser asks the user. "Update now" downloads and verifies it,
-//! installs it and starts the browser again; "Later" downloads it quietly and installs it when
-//! the browser closes. Nothing runs without that answer.
-//!
-//! Enabled only for release builds made by CI (`POOF_UPDATE_REPO` is baked in at build time) and
-//! only on Windows, where the installer exists. Set `POOF_NO_UPDATE=1` to turn it off.
+//! Auto-update: checks the project's latest GitHub release at startup and asks the user. The
+//! installer is downloaded and verified in the background; it runs only after the user agrees.
+//! Enabled only for CI release builds on Windows (`POOF_UPDATE_REPO`); `POOF_NO_UPDATE=1` turns it off.
 
 mod download;
 mod release;

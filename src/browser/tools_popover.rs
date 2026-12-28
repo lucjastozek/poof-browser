@@ -1,14 +1,13 @@
-//! The page tools menu as a native popover: a small page view placed under the topbar's tools button, over the
-//! window, the way the extension popup is. The page is never hidden or captured for it, so opening the menu does
-//! not blank the screen. The sidebar owns what the rows do (`ui/scripts/views/tools-popover.js`): this module shows
-//! the rows it is sent, reports the one picked, and closes.
+//! The page tools menu as a native popover: a small page view under the topbar's tools button, over
+//! the window, like the extension popup. The page is never hidden for it. The sidebar owns what the
+//! rows do (`ui/scripts/views/tools-popover.js`); this module shows the rows, reports the pick and closes.
 
 use super::*;
 use crate::events::UserEvent;
 
-/// Space between the menu and the edge of its view, in window pixels. The view is the menu plus this much on every
-/// side, because a view cannot draw past its own edge and the menu's opening spring overshoots it. The menu page's CSS
-/// uses the same figure as its body padding (`ui/styles/views/tools-popover.css`).
+/// Space between the menu and the edge of its view, in window pixels. A view cannot draw past its
+/// edge and the menu's opening spring overshoots it. The menu page's CSS uses the same figure
+/// (`ui/styles/views/tools-popover.css`).
 const POPOVER_PAD: f64 = 14.0;
 /// Space between the tools button and the menu, in window pixels.
 const POPOVER_GAP: f64 = 6.0;
@@ -26,7 +25,7 @@ const POPOVER_STYLES: &[&str] = &[
 ];
 const POPOVER_SCRIPTS: &[&str] = &[
     include_str!("../../ui/scripts/core/menu-keys.js"),
-    // `applyColor`: sets the space colour the menu is tinted with, as the sidebar does.
+    // Needed by `applyColor`, which tints the menu with the space colour.
     include_str!("../../ui/scripts/core/colors.js"),
     include_str!("../../ui/scripts/popover/tools-page.js"),
 ];
@@ -51,7 +50,7 @@ pub(super) struct ToolsPopover {
     size: Option<[f64; 2]>,
 }
 
-/// Reads a message from the menu page. Anything it does not recognise, or a size that is not a real size, is None.
+/// Reads a message from the menu page. Anything unknown, or a size that is not a real size, is `None`.
 pub(super) fn parse_popover_msg(body: &str) -> Option<PopoverMsg> {
     let msg: Value = serde_json::from_str(body).ok()?;
     match msg["t"].as_str()? {
@@ -71,8 +70,8 @@ fn keep(value: f64, low: f64, high: f64) -> f64 {
     value.min(high).max(low)
 }
 
-/// The view's box `[x, y, w, h]` in window pixels for a menu of `menu` pixels under a button whose bottom-right
-/// corner is `anchor`: the menu's right edge lines up with the button, and both stay inside a window of `window`.
+/// The view's box `[x, y, w, h]` in window pixels: the menu's right edge lines up with the button,
+/// and the view stays inside the window.
 pub(super) fn popover_box(window: [f64; 2], anchor: [f64; 2], menu: [f64; 2]) -> [f64; 4] {
     let [window_w, window_h] = window;
     let [anchor_x, anchor_y] = anchor;
@@ -96,9 +95,9 @@ pub(super) fn popover_box(window: [f64; 2], anchor: [f64; 2], menu: [f64; 2]) ->
     ]
 }
 
-/// The menu page as one document: its styles and scripts inlined, and the rows, theme and space colour it opens
-/// with. The rows are JSON with `<` escaped, so nothing in them can end the script early. A space colour that is
-/// not a plain `#rrggbb` is left out, and the page keeps its default accent.
+/// The menu page as one document, with its styles and scripts inlined and the rows, theme and space
+/// colour it opens with. The JSON escapes `<` so the rows cannot end the script early; a colour that is
+/// not `#rrggbb` is left out.
 fn popover_html(items: &Value, theme: &str, space: &str) -> String {
     let space = ok_color(space).then_some(space);
     let init = json!({ "items": items, "theme": theme, "space": space })
@@ -118,9 +117,9 @@ fn popover_html(items: &Value, theme: &str, space: &str) -> String {
 }
 
 impl Browser {
-    /// Opens the page tools menu with the rows `items` (see the sidebar's `toolRowsForPopover`) under the tools
-    /// button, whose bottom-right corner is (`right`, `bottom`) in CSS pixels. Opening one replaces the other. If
-    /// the view cannot be made, the sidebar is told, and shows the same rows in its own float menu instead.
+    /// Opens the page tools menu with the rows `items` under the tools button, whose bottom-right
+    /// corner is (`right`, `bottom`) in CSS pixels. Opening one replaces the other. If the view cannot
+    /// be made, the sidebar shows the same rows in its float menu.
     pub(super) fn open_tools_popover(&mut self, items: Value, right: f64, bottom: f64) {
         self.tools_popover = None;
         if !(right.is_finite() && bottom.is_finite()) {
@@ -138,7 +137,7 @@ impl Browser {
         }
     }
 
-    /// Builds the menu's view. It starts hidden and is shown once its page reports the menu's size, so no empty
+    /// Builds the menu's view. It stays hidden until its page reports the menu's size, so no empty
     /// view reaches the screen.
     fn build_tools_popover(&mut self, html: &str, anchor: [f64; 2]) -> Result<ToolsPopover> {
         let (width, height) = logical(&self.window);
@@ -211,7 +210,7 @@ impl Browser {
         let _ = popover.view.set_bounds(rect(x, y, w, h));
     }
 
-    /// The browser could not show the menu as a view. The sidebar shows the same rows in its float menu instead.
+    /// Tells the sidebar to show the rows in its float menu instead.
     fn tools_popover_failed(&self) {
         self.call_sidebar("__toolsPopoverFailed", &Value::Null);
     }

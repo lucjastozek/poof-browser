@@ -42,12 +42,18 @@ pub fn generate() {
     let mut all = load(&package.join("core-filled"), "-fill");
     all.extend(outline.clone());
 
-    // Sidebar: referenced icons as plain text, every other outline icon packed.
+    write_sidebar_icons(&root, &out, &all, outline);
+    write_pdf_icons(&root, &out, &all);
+    write_devtools_icons(&root, &out, &all);
+}
+
+/// The sidebar gets its referenced icons as plain text and every other outline icon as a gzipped pack.
+fn write_sidebar_icons(root: &Path, out: &Path, all: &Icons, outline: Icons) {
     let mut sources = Vec::new();
     collect(&root.join("ui/scripts"), &mut sources);
     // Evaluated inside the sidebar, so it draws from the same set.
     sources.push(root.join("src/browser/js/devtools-chrome.js"));
-    let embedded = referenced(&sources, &all);
+    let embedded = referenced(&sources, all);
     let rest: Icons = outline
         .into_iter()
         .filter(|(name, _)| !embedded.contains_key(name))
@@ -65,22 +71,26 @@ pub fn generate() {
         "sidebar icons are {} bytes, over the {SIDEBAR_ICONS_MAX} limit",
         sidebar.len()
     );
-    write(&out, "icons.js", &sidebar);
+    write(out, "icons.js", &sidebar);
+}
 
-    // PDF viewer: only what it references.
+/// The PDF viewer gets only the icons it references.
+fn write_pdf_icons(root: &Path, out: &Path, all: &Icons) {
     let mut sources = Vec::new();
     collect(&root.join("ui/pdf/js"), &mut sources);
-    let pdf = format!("const ICONS = {};\n", json(&referenced(&sources, &all)));
-    write(&out, "pdf-icons.js", &pdf);
+    let pdf = format!("const ICONS = {};\n", json(&referenced(&sources, all)));
+    write(out, "pdf-icons.js", &pdf);
+}
 
-    // The DevTools panel is a separate page from the sidebar and embeds only its own icons.
+/// The DevTools panel is a separate page from the sidebar and embeds only its own icons.
+fn write_devtools_icons(root: &Path, out: &Path, all: &Icons) {
     let mut sources = Vec::new();
     collect(&root.join("ui/devtools/js"), &mut sources);
     let devtools = format!(
         "const MINGCUTE_ICONS = {};\n",
-        json(&referenced(&sources, &all))
+        json(&referenced(&sources, all))
     );
-    write(&out, "devtools-icons.js", &devtools);
+    write(out, "devtools-icons.js", &devtools);
 }
 
 /// Reads one style folder. Only the markup inside `<svg>` is kept; the UI supplies the wrapper.
@@ -117,9 +127,23 @@ fn collect(dir: &Path, files: &mut Vec<PathBuf>) {
     }
 }
 
-/// Icons whose names appear as string literals in `files`. A name passed straight to an icon
-/// helper must exist, so a typo fails the build instead of leaving a blank button.
+/// Icons whose names appear as string literals in `files`.
 fn referenced(files: &[PathBuf], all: &Icons) -> Icons {
+    let mut names = BTreeSet::new();
+    for file in files {
+        let text = fs::read_to_string(file).unwrap();
+        check_icon_calls(file, &text, all);
+        names.extend(quoted_names(&text));
+    }
+    all.iter()
+        .filter(|(name, _)| names.contains(name.as_str()))
+        .map(|(name, svg)| (name.clone(), svg.clone()))
+        .collect()
+}
+
+/// A name passed straight to an icon helper must exist, so a typo fails the build instead of leaving a
+/// blank button.
+fn check_icon_calls(file: &Path, text: &str, all: &Icons) {
     const CALLS: &[&str] = &[
         "ic(\"",
         "ib(\"",
@@ -129,38 +153,36 @@ fn referenced(files: &[PathBuf], all: &Icons) -> Icons {
         "actionBtn(\"",
         "icon: \"",
     ];
-    let mut names = BTreeSet::new();
-    for file in files {
-        let text = fs::read_to_string(file).unwrap();
-        for call in CALLS {
-            for (at, _) in text.match_indices(call) {
-                let name = text[at + call.len()..].split('"').next().unwrap_or("");
-                assert!(
-                    name.is_empty() || all.contains_key(name),
-                    "{}: no MingCute icon named `{name}`",
-                    file.display()
-                );
-            }
-        }
-        let bytes = text.as_bytes();
-        for (start, &quote) in bytes.iter().enumerate() {
-            if !matches!(quote, b'"' | b'\'' | b'`') {
-                continue;
-            }
-            let tail = &bytes[start + 1..];
-            let len = tail
-                .iter()
-                .take_while(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || **b == b'-')
-                .count();
-            if len > 0 && tail.get(len) == Some(&quote) {
-                names.insert(text[start + 1..start + 1 + len].to_string());
-            }
+    for call in CALLS {
+        for (at, _) in text.match_indices(call) {
+            let name = text[at + call.len()..].split('"').next().unwrap_or("");
+            assert!(
+                name.is_empty() || all.contains_key(name),
+                "{}: no MingCute icon named `{name}`",
+                file.display()
+            );
         }
     }
-    all.iter()
-        .filter(|(name, _)| names.contains(name.as_str()))
-        .map(|(name, svg)| (name.clone(), svg.clone()))
-        .collect()
+}
+
+/// Quoted strings made only of lowercase letters, digits and hyphens: the names an icon can have.
+fn quoted_names(text: &str) -> BTreeSet<String> {
+    let bytes = text.as_bytes();
+    let mut names = BTreeSet::new();
+    for (start, &quote) in bytes.iter().enumerate() {
+        if !matches!(quote, b'"' | b'\'' | b'`') {
+            continue;
+        }
+        let tail = &bytes[start + 1..];
+        let len = tail
+            .iter()
+            .take_while(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || **b == b'-')
+            .count();
+        if len > 0 && tail.get(len) == Some(&quote) {
+            names.insert(text[start + 1..start + 1 + len].to_string());
+        }
+    }
+    names
 }
 
 fn json(icons: &Icons) -> String {

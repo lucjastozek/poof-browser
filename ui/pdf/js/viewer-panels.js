@@ -74,7 +74,6 @@ function buildSidePanel() {
   show(Panels.tab);
 }
 
-/* ---------- thumbnails ---------- */
 function buildThumbs(body) {
   Panels.observer?.disconnect();
   Panels.queue = [];
@@ -187,116 +186,6 @@ function markThumb(n) {
   const b = Panels.thumbs[n - 1];
   if (b && !$("side").hidden && Panels.tab === "thumbs")
     b.scrollIntoView({ block: "nearest" });
-}
-
-/* ---------- outline ---------- */
-async function buildOutline(body) {
-  Panels.observer?.disconnect();
-  body.replaceChildren();
-  body.classList.add("outline");
-  if (!V.doc) return;
-  const doc = V.doc;
-  const items = await doc.pdf.getOutline().catch(() => null);
-  if (V.doc !== doc || Panels.tab !== "outline") return;
-  if (!items || !items.length)
-    return body.append(el("p", "muted pad", "This document has no outline."));
-  body.append(outlineList(items, 0));
-}
-function outlineList(items, depth) {
-  const ul = el("ul", "tree");
-  for (const item of items) {
-    const li = el("li");
-    const row = el("div", "tree-row");
-    const kids = item.items && item.items.length;
-    const twist = el("button", "twist");
-    twist.type = "button";
-    twist.setAttribute("aria-label", "Expand");
-    if (kids) twist.append(ic("right", 14));
-    const link = el("button", "tree-link", item.title || "Untitled");
-    link.type = "button";
-    link.onclick = () =>
-      item.url && /^https?:/i.test(item.url)
-        ? window.open(item.url)
-        : goToDestination(item.dest);
-    row.append(twist, link);
-    li.append(row);
-    if (kids) {
-      const sub = outlineList(item.items, depth + 1);
-      sub.hidden = true;
-      li.append(sub);
-      twist.onclick = () => {
-        sub.hidden = !sub.hidden;
-        twist.classList.toggle("open", !sub.hidden);
-      };
-    }
-    ul.append(li);
-  }
-  return ul;
-}
-
-/* ---------- properties ---------- */
-async function showProperties() {
-  if (!V.doc) return;
-  const { info } = await V.doc.pdf.getMetadata().catch(() => ({ info: {} }));
-  const page = await V.doc.pdf.getPage(1);
-  const v = page.getViewport({ scale: 1 });
-  const mm = (pt) => Math.round((pt / 72) * 25.4);
-  const rows = [
-    ["File", V.doc.name],
-    ["Size", fmtBytes(V.doc.bytes.length)],
-    ["Pages", V.doc.n],
-    ["Page size", `${mm(v.width)} × ${mm(v.height)} mm`],
-    ["Title", info.Title],
-    ["Author", info.Author],
-    ["Subject", info.Subject],
-    ["Created with", info.Creator],
-    ["PDF producer", info.Producer],
-    ["PDF version", info.PDFFormatVersion],
-  ].filter((r) => r[1]);
-  const dl = el("dl", "props");
-  rows.forEach(([k, val]) =>
-    dl.append(el("dt", "", k), el("dd", "", String(val))),
-  );
-  dialog("Document properties", dl);
-}
-
-/* ---------- print ---------- */
-async function printDocument() {
-  if (!V.doc) return;
-  const area = $("printArea");
-  const urls = [];
-  const doc = V.doc;
-  await withBusy("Preparing to print…", async (b) => {
-    area.replaceChildren();
-    for (let i = 1; i <= doc.n; i++) {
-      b.set((i - 1) / doc.n, `Preparing page ${i} of ${doc.n}`);
-      const page = await doc.pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 2 });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await page.render({
-        canvasContext: canvas.getContext("2d", { alpha: false }),
-        viewport,
-      }).promise;
-      const url = URL.createObjectURL(
-        await canvasBlob(canvas, "image/jpeg", 0.92),
-      );
-      urls.push(url);
-      const img = new Image();
-      img.src = url;
-      area.append(img);
-      canvas.width = canvas.height = 0;
-    }
-  });
-  if (!area.children.length) return;
-  await Promise.all([...area.children].map((i) => i.decode().catch(() => {})));
-  const cleanup = () => {
-    area.replaceChildren();
-    urls.forEach(URL.revokeObjectURL);
-  };
-  window.addEventListener("afterprint", cleanup, { once: true });
-  window.print();
 }
 
 V.on("doc", () => {

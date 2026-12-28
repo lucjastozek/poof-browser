@@ -1,11 +1,9 @@
-/* DevTools panel: small DOM helpers, icons and the DevTools-protocol client.
-   Everything shown here comes from the inspected page, so it is only ever put on screen with
-   textContent, never as HTML. */
+/* DevTools panel: DOM helpers, icons and the DevTools-protocol client. Page text is only ever
+   put on screen with textContent. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
 
-/** An element with a class and, optionally, text. */
 function h(tag, cls, text) {
   const element = document.createElement(tag);
   if (cls) element.className = cls;
@@ -51,9 +49,65 @@ function iconButton(name, label, onClick) {
   return button;
 }
 
+/** A text button; `cls` adds a class beside `dt-btn`, and `onClick` gets the button. */
+function textButton(text, cls, onClick) {
+  const button = h("button", "dt-btn" + (cls ? " " + cls : ""), text);
+  button.type = "button";
+  if (onClick) button.addEventListener("click", () => onClick(button));
+  return button;
+}
+
+/** A row of toggle buttons where `active` (an id) is pressed; `onPick(id)` runs on a click. */
+function segmented(options, active, onPick, label) {
+  const box = h("div", "dt-d-seg");
+  box.setAttribute("role", "group");
+  if (label) box.setAttribute("aria-label", label);
+  for (const [id, text] of options) {
+    const button = h(
+      "button",
+      "dt-d-seg-btn" + (id === active ? " on" : ""),
+      text,
+    );
+    button.type = "button";
+    button.dataset.value = id;
+    button.setAttribute("aria-label", text);
+    button.setAttribute("aria-pressed", String(id === active));
+    button.addEventListener("click", () => onPick(id));
+    box.append(button);
+  }
+  return box;
+}
+
+/**
+ * Turns `span` into a text box. Enter calls `onEnter(value, restore)` (`restore` puts `span`
+ * back, and a caller may leave the box to be replaced); Escape or leaving the box puts it back.
+ */
+function inlineEdit(span, initial, widthLimit, onEnter) {
+  const input = h("input", "dt-inline");
+  input.value = initial;
+  input.style.width = Math.max(4, Math.min(initial.length + 2, widthLimit)) + "ch";
+  const restore = () => input.replaceWith(span);
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (apply) => {
+    if (done) return;
+    done = true;
+    if (apply) onEnter(input.value, restore);
+    else restore();
+  };
+  input.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key === "Enter") finish(true);
+    else if (event.key === "Escape") finish(false);
+  });
+  input.addEventListener("blur", () => finish(false));
+}
+
 const post = (message) => window.ipc.postMessage(JSON.stringify(message));
 
-/** Calls to the page's DevTools protocol go out through native code; replies and events come back. */
+/** Protocol calls go out through native code; replies and events come back through `window.__cdp`. */
 const cdp = (() => {
   const TIMEOUT_MS = 15000;
   const waiting = new Map();
@@ -85,7 +139,7 @@ const cdp = (() => {
     }
   }
 
-  /** `batch` is a list of [eventName, params]; native code sends them in groups. */
+  /** `batch` is a list of [eventName, params]. */
   function events(batch) {
     for (const [name, params] of batch) {
       for (const handler of handlers.get(name) || []) {
@@ -107,10 +161,9 @@ const cdp = (() => {
   return { send, on };
 })();
 
-/** Messages a rejected call can be shown with. */
 const errorText = (error) => (error && error.message) || String(error);
 
-/** Runs `fn` at most once per frame, however often it is asked for. */
+/** Runs `fn` at most once per frame. */
 function perFrame(fn) {
   let queued = false;
   return () => {
@@ -123,7 +176,7 @@ function perFrame(fn) {
   };
 }
 
-/** Copies text to the clipboard. */
+/** Copies text to the clipboard through a hidden text area. */
 function copyText(text) {
   const area = h("textarea");
   area.value = text;

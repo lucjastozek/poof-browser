@@ -1,7 +1,6 @@
-/* Editing layer: text boxes and editing the text already in the page. Part of annotate.js. */
+/* Editing layer: text boxes and editing the text already in the page (part of annotate.js). */
 "use strict";
 
-/* ---------- text ---------- */
 function startText(page, pt) {
   snapshot();
   const item = {
@@ -89,7 +88,6 @@ function editText(item, existing = false) {
   setTimeout(() => (area.focus(), area.select()), 0);
 }
 
-/* ---------- editing existing text ---------- */
 /* Text runs of a page in page units: [{x, base, w, size, text, font}], upright text only. */
 async function ensureRuns(p) {
   if (p.runs || p.runsBusy || !V.doc) return;
@@ -255,20 +253,29 @@ function sampleColors(p, run, box = runBox(run)) {
     c.n++;
     counts.set(key, c);
   };
-  for (let x = 0; x < w; x++) (ring(x, 0), ring(x, h - 1));
-  for (let y = 0; y < h; y++) (ring(0, y), ring(w - 1, y));
+  for (let x = 0; x < w; x++) {
+    ring(x, 0);
+    ring(x, h - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    ring(0, y);
+    ring(w - 1, y);
+  }
   const bg = [...counts.values()].sort((a, b) => b.n - a.n)[0];
-  let far = 0;
+  let farthest = 0;
   let ink = [0, 0, 0];
   for (let i = 0; i < d.length; i += 4) {
     const dist =
       (d[i] - bg.r) ** 2 + (d[i + 1] - bg.g) ** 2 + (d[i + 2] - bg.b) ** 2;
-    if (dist > far) ((far = dist), (ink = [d[i], d[i + 1], d[i + 2]]));
+    if (dist > farthest) {
+      farthest = dist;
+      ink = [d[i], d[i + 1], d[i + 2]];
+    }
   }
   const hex = (c) =>
     "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
   return {
     bg: hex([bg.r, bg.g, bg.b]),
-    text: far < 40 * 40 ? "#000000" : hex(ink),
+    text: farthest < 40 * 40 ? "#000000" : hex(ink),
   };
 }

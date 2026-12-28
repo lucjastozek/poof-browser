@@ -1,5 +1,4 @@
-/* ---------- command palette (views/command-palette.js) ----------
-   A panel near the top of the page area. Over a page it sits on a dimmed picture of that page
+/* The command palette panel (command-palette.js). Over a page it sits on a dimmed picture of that page
    (#stage.has-backdrop, see settings.css); over the empty stage it sits on the stage itself. */
 
 .pal-wrap {

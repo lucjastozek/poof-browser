@@ -2,15 +2,13 @@
 
 use super::*;
 
-/// Builds a call of a script file that holds one function expression. Formatters such as Prettier
-/// rewrite such a file to end in `;`, which would be a syntax error inside the parentheses.
+/// Calls a script that holds one function expression; a trailing `;` from a formatter would break the parentheses.
 pub(super) fn call_script(function: &str, args: impl std::fmt::Display) -> String {
     let function = function.trim_end().trim_end_matches(';');
     format!("({function})({args})")
 }
 
-/// Runs in every page (main frame) before the page scripts.
-/// Reports live capture / calls so such tabs are never put to sleep.
+/// Runs in every page (main frame) before the page scripts; reports live capture so the tab is never slept.
 pub(super) const LIVE_JS: &str = include_str!("js/live.js");
 pub(super) const SLEEP_GUARD_JS: &str = include_str!("js/sleep-guard.js");
 
@@ -43,23 +41,6 @@ pub(super) fn is_dev_url(url: &str) -> bool {
     }
     .to_ascii_lowercase();
     host == "localhost" || host.ends_with(".localhost") || host == "127.0.0.1" || host == "::1"
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pdf_sources_and_the_internal_viewer_are_not_dev_tabs() {
-        assert!(!is_dev_url(
-            "http://poofpdf.localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
-        ));
-        assert!(!is_dev_url(
-            "poofpdf://localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
-        ));
-        assert!(!is_dev_url("http://localhost:3000/document.pdf"));
-        assert!(is_dev_url("http://localhost:3000/"));
-    }
 }
 
 pub(super) const BOOST_JS: &str = include_str!("js/boost.js");
@@ -98,11 +79,27 @@ pub(super) fn scrollbar_script(accent: &str, visible: bool) -> String {
         .replace("__VISIBLE__", if visible { "true" } else { "false" })
 }
 
-/// Draws the DevTools resize handle and header strip. They live in the sidebar WebView, whose IPC
-/// is known to work, so neither depends on the panel page. Called with a config object, or null to
-/// hide both.
+/// Draws the DevTools resize handle and header strip in the sidebar WebView (not the panel page);
+/// called with a config object, or null to hide both.
 pub(super) const DEVTOOLS_CHROME_JS: &str = include_str!("js/devtools-chrome.js");
 
 /// Toolbar and drag handles around the page in device mode (runs in the sidebar).
 pub(super) const DEVICE_CHROME_JS: &str = include_str!("js/device-chrome.js");
 pub(super) const SPLIT_CHROME_JS: &str = include_str!("js/split-chrome.js");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pdf_sources_and_the_internal_viewer_are_not_dev_tabs() {
+        assert!(!is_dev_url(
+            "http://poofpdf.localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
+        ));
+        assert!(!is_dev_url(
+            "poofpdf://localhost/?u=file%3A%2F%2F%2Fdoc.pdf"
+        ));
+        assert!(!is_dev_url("http://localhost:3000/document.pdf"));
+        assert!(is_dev_url("http://localhost:3000/"));
+    }
+}

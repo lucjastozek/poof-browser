@@ -1,12 +1,7 @@
-// Two-finger horizontal swipe over the sidebar, like Arc. While swiping, every space is drawn as
-// a slide (its favorites, pinned tabs and tabs) in a carousel that follows the fingers one to
-// one, so you see what you swipe through. When the fingers lift, the carousel settles on the
-// nearest space at once and tells native code to switch; it hands over to the real sidebar
-// once that has caught up, so the carousel never waits for the (slow) page switch.
-//
-// A touchpad swipe is a stream of wheel events, inertia included; there is no "fingers up"
-// event, so silence for SWIPE_IDLE_MS means the swipe is over. The frame loop and its timers run
-// only while a swipe is in progress.
+// Two-finger horizontal swipe over the sidebar, like Arc: a carousel of the spaces follows the
+// fingers. On release it settles on the nearest space and switches; it hands over to the real
+// sidebar once native code has caught up. A touchpad has no "fingers up" event, so silence for
+// SWIPE_IDLE_MS ends the swipe. The frame loop runs only during a swipe.
 const SWIPE_STEP = 0.9; // fraction of the sidebar width that one space takes
 const SWIPE_IDLE_MS = 70; // silence that ends a swipe (touchpad events come every ~8-16ms)
 const SWIPE_FLICK_MS = 60; // how far ahead the release velocity is projected
@@ -72,12 +67,8 @@ function swipeSlide(sp) {
   favs.replaceChildren(...v.favorites.map((t) => favTile(v, t)));
   favs.classList.toggle("empty", !v.favorites.length);
 
-  const chipi = el("span", "chipi");
-  chipi.append(sic(sp.icon, 15));
-  const pen = el("span", "pen");
-  pen.append(ic("pencil", 14));
   const hdr = $("hdr").cloneNode(false);
-  hdr.replaceChildren(chipi, el("b", null, sp.name), pen);
+  hdr.replaceChildren(...spaceHeaderParts(sp));
   const pinned = $("pinned").cloneNode(false);
   pinned.replaceChildren(...folderArea(v, true));
   const tabs = $("tabs").cloneNode(false);
@@ -241,9 +232,8 @@ function swipeEnd() {
 $("side").addEventListener(
   "wheel",
   (e) => {
-    // Pinch-zoom arrives as ctrl+wheel; mouse wheels report lines; vertical belongs to the lists.
-    // The command palette and the blank stage are what an empty space shows, so they must not block
-    // swiping; other full-area views (settings, space editor, ...) do. `go` closes them when the switch is sent.
+    // Pinch-zoom is ctrl+wheel and mouse wheels report lines: both are left alone. The palette and
+    // the blank stage do not block a swipe; other full-area views do.
     if (e.ctrlKey || e.deltaMode !== 0 || !S || drag || S.spaces.length < 2)
       return;
     if (ov && ov !== "palette" && ov !== "blank") return;

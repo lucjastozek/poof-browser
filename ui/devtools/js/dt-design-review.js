@@ -1,6 +1,6 @@
-/* DevTools panel: the review dialog of the Design tab. It says in plain words what changed, how
-   far it reaches, and shows the exact code change before anything is written. Native code builds
-   the diff; the panel only shows it (as text) and asks for the write by the plan's number. */
+/* DevTools panel: the Design tab's review dialog: what changed in plain words, how far it reaches,
+   and the exact code change before anything is written. Native code builds the diff; the panel
+   shows it as text and asks for the write by the plan's number. */
 "use strict";
 
 const DesignReview = (() => {
@@ -16,6 +16,11 @@ const DesignReview = (() => {
   const CONFIDENCE = {
     exact: ["Exact match", "ok"],
     likely: ["Likely match, check the diff", "warn"],
+  };
+  const MODE_NOTES = {
+    code: "Nothing on your disk changes until you press Write to code.",
+    boost: "A Boost is only in your poof, on this site. Nothing on the web page's server changes.",
+    none: "Its styles come from a script, an inline style or a rule poof cannot trace to a file. You can keep the change as a Boost for this site instead.",
   };
 
   function close() {
@@ -98,12 +103,7 @@ const DesignReview = (() => {
 
   function buttons() {
     const row = h("div", "dt-d-rbuttons");
-    const make = (text, cls, onClick) => {
-      const el = h("button", "dt-btn" + (cls ? " " + cls : ""), text);
-      el.type = "button";
-      el.addEventListener("click", onClick);
-      return el;
-    };
+    const make = textButton;
     row.append(make("Cancel", "", close));
     if (spec.mode === "code") {
       copyButton = make("Copy diff", "", () => copyText(diffText));
@@ -145,31 +145,7 @@ const DesignReview = (() => {
     box.setAttribute("aria-labelledby", title.id);
     box.append(title);
     body = h("div", "dt-d-rbody");
-    if (spec.mode === "none") {
-      body.append(
-        h(
-          "div",
-          "dt-d-note",
-          "Its styles come from a script, an inline style or a rule poof cannot trace to a file. You can keep the change as a Boost for this site instead.",
-        ),
-      );
-    } else if (spec.mode === "boost") {
-      body.append(
-        h(
-          "div",
-          "dt-d-note",
-          "A Boost is only in your poof, on this site. Nothing on the web page's server changes.",
-        ),
-      );
-    } else {
-      body.append(
-        h(
-          "div",
-          "dt-d-note",
-          "Nothing on your disk changes until you press Write to code.",
-        ),
-      );
-    }
+    body.append(h("div", "dt-d-note", MODE_NOTES[spec.mode]));
     if (spec.mode !== "none") body.append(scopeNote());
     body.append(changesList());
     if (spec.mode === "code") body.append(codeSection());
@@ -186,33 +162,7 @@ const DesignReview = (() => {
     const foot = spec.mode === "none" ? makeNone() : buttons();
     box.append(body, foot);
     overlay.append(box);
-    overlay.addEventListener("keydown", (event) => {
-      event.stopPropagation();
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const focusable = [
-        ...overlay.querySelectorAll(
-          'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
-        ),
-      ];
-      if (!focusable.length) {
-        event.preventDefault();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    });
+    overlay.addEventListener("keydown", trapKeys);
     overlay.addEventListener(
       "pointerdown",
       (event) => event.target === overlay && close(),
@@ -220,6 +170,35 @@ const DesignReview = (() => {
     document.body.append(overlay);
     const first = overlay.querySelector(".dt-btn");
     if (first) first.focus();
+  }
+
+  /** Escape closes the dialog; Tab moves between its controls and does not leave it. */
+  function trapKeys(event) {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [
+      ...overlay.querySelectorAll(
+        'button:not(:disabled), input:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+      ),
+    ];
+    if (!focusable.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   function makeNone() {

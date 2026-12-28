@@ -21,7 +21,6 @@ function showView(name) {
   }
 }
 
-/* ---------- opening ---------- */
 async function openInViewer(bytes, name, opts = {}) {
   if (!(await settleEdits())) return;
   const ok = await withBusy("Opening " + name, async () => {
@@ -192,7 +191,6 @@ async function downloadDocument() {
   saveBytes(V.doc.bytes, V.doc.name.replace(/\.pdf$/i, "") + ".pdf");
 }
 
-/* ---------- drag and drop ---------- */
 let dragDepth = 0;
 function initDrop() {
   const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
@@ -215,7 +213,6 @@ function initDrop() {
   });
 }
 
-/* ---------- keyboard ---------- */
 function initKeys() {
   addEventListener("keydown", (e) => {
     if (document.querySelector(".scrim")) return;
@@ -241,7 +238,6 @@ function initKeys() {
   });
 }
 
-/* ---------- boot ---------- */
 function boot() {
   initViewerInput();
   initDrop();

@@ -43,6 +43,51 @@ function initialValue(a, kind) {
   return v == null ? "" : String(v);
 }
 
+/* Field kind of a widget annotation, or null for push buttons and types the tools do not handle. */
+function widgetKind(a) {
+  if (a.fieldType === "Tx") return "text";
+  if (a.fieldType === "Ch") return a.combo ? "select" : "list";
+  if (a.fieldType !== "Btn" || a.pushButton) return null;
+  return a.radioButton ? "radio" : "check";
+}
+
+function widgetRecord(a, num, kind) {
+  const [x1, y1, x2, y2] = a.rect;
+  const flags = a.fieldFlags || 0;
+  return {
+    id: a.id || `${num}:${a.fieldName}:${x1}:${y1}`,
+    name: a.fieldName,
+    kind,
+    page: num,
+    rect: [
+      Math.min(x1, x2),
+      Math.min(y1, y2),
+      Math.max(x1, x2),
+      Math.max(y1, y2),
+    ],
+    req: !!(flags & 2),
+    ro: !!a.readOnly || !!(flags & 1),
+    multi: !!a.multiLine,
+    pw: !!(flags & 8192),
+    maxLen: a.maxLen || 0,
+    opts: a.options || [],
+    on: String(a.buttonValue ?? a.exportValue ?? a.id),
+    fs: a.defaultAppearanceData?.fontSize || 0,
+    label: a.alternativeText || a.fieldName,
+    init: initialValue(a, kind),
+  };
+}
+
+/* Records a widget's field once per name; a field with several widgets is required if any is. */
+function registerField(w) {
+  const m = Forms.names.get(w.name);
+  if (m) {
+    m.req ||= w.req;
+    m.ro &&= w.ro;
+  } else Forms.names.set(w.name, { kind: w.kind, req: w.req, ro: w.ro });
+  if (!Forms.values.has(w.name)) Forms.values.set(w.name, w.init);
+}
+
 async function widgetsOf(num) {
   if (Forms.pages.has(num)) return Forms.pages.get(num);
   const page = await V.doc.pdf.getPage(num);
@@ -50,48 +95,12 @@ async function widgetsOf(num) {
   const list = [];
   for (const a of annots) {
     if (a.subtype !== "Widget" || a.hidden || !a.fieldName) continue;
-    let kind = null;
-    if (a.fieldType === "Tx") kind = "text";
-    else if (a.fieldType === "Btn") {
-      if (a.pushButton) continue;
-      kind = a.radioButton ? "radio" : "check";
-    } else if (a.fieldType === "Ch") kind = a.combo ? "select" : "list";
-    else continue;
-    const [x1, y1, x2, y2] = a.rect;
-    const flags = a.fieldFlags || 0;
-    list.push({
-      id: a.id || `${num}:${a.fieldName}:${x1}:${y1}`,
-      name: a.fieldName,
-      kind,
-      page: num,
-      rect: [
-        Math.min(x1, x2),
-        Math.min(y1, y2),
-        Math.max(x1, x2),
-        Math.max(y1, y2),
-      ],
-      req: !!(flags & 2),
-      ro: !!a.readOnly || !!(flags & 1),
-      multi: !!a.multiLine,
-      pw: !!(flags & 8192),
-      maxLen: a.maxLen || 0,
-      opts: a.options || [],
-      on: String(a.buttonValue ?? a.exportValue ?? a.id),
-      fs: a.defaultAppearanceData?.fontSize || 0,
-      label: a.alternativeText || a.fieldName,
-      init: initialValue(a, kind),
-    });
+    const kind = widgetKind(a);
+    if (kind) list.push(widgetRecord(a, num, kind));
   }
   const sorted = rowSort(list);
   Forms.pages.set(num, sorted);
-  for (const w of sorted) {
-    const m = Forms.names.get(w.name);
-    if (m) {
-      m.req ||= w.req;
-      m.ro &&= w.ro;
-    } else Forms.names.set(w.name, { kind: w.kind, req: w.req, ro: w.ro });
-    if (!Forms.values.has(w.name)) Forms.values.set(w.name, w.init);
-  }
+  for (const w of sorted) registerField(w);
   return sorted;
 }
 
@@ -119,7 +128,10 @@ V.on("doc", async (doc) => {
     await widgetsOf(i);
     if (i % 8 === 0) await frame();
   }
-  if (Forms.names.size === 0) return void (Forms.has = false);
+  if (!Forms.names.size) {
+    Forms.has = false;
+    return;
+  }
   const seen = new Set();
   Forms.order = [...Forms.pages.keys()]
     .sort((a, b) => a - b)
@@ -135,7 +147,6 @@ V.on("doc", async (doc) => {
   rerenderAll(); // pages drawn before the fields were known get their layer
 });
 
-/* ---------- the input layer ---------- */
 async function buildForms(num, viewport) {
   if (!Forms.has) return null;
   const list = await widgetsOf(num);
@@ -165,49 +176,62 @@ async function buildForms(num, viewport) {
 
 function control(w, heightPx) {
   const value = Forms.values.get(w.name);
-  let c;
-  if (w.kind === "text") {
-    c = document.createElement(w.multi ? "textarea" : "input");
-    if (!w.multi) c.type = w.pw ? "password" : "text";
-    c.value = value ?? "";
-    if (w.maxLen) c.maxLength = w.maxLen;
-    c.spellcheck = false;
-    c.autocomplete = "off";
-    const fs =
-      w.fs > 0
-        ? w.fs * V.scale
-        : Math.min(heightPx * 0.62, (w.multi ? 12 : 16) * V.scale);
-    c.style.fontSize = Math.max(8, fs) + "px";
-    c.oninput = () => setFormValue(w.name, c.value, c);
-  } else if (w.kind === "check" || w.kind === "radio") {
-    c = document.createElement("input");
-    c.type = w.kind === "check" ? "checkbox" : "radio";
-    if (w.kind === "radio") c.name = "r:" + w.name;
-    c.checked = w.kind === "check" ? !!value : value === w.on;
-    c.onchange = () => {
-      if (w.kind === "check") setFormValue(w.name, c.checked, c);
-      else if (c.checked) setFormValue(w.name, w.on, c);
-    };
-  } else {
-    c = document.createElement("select");
-    if (w.kind === "list") c.size = Math.max(2, Math.min(w.opts.length, 6));
-    if (w.kind === "select") c.append(new Option("", ""));
-    for (const o of w.opts) {
-      const exp = typeof o === "string" ? o : (o.exportValue ?? o.displayValue);
-      const shown = typeof o === "string" ? o : (o.displayValue ?? exp);
-      c.append(new Option(shown, exp));
-    }
-    c.value = value ?? "";
-    c.style.fontSize =
-      Math.max(8, Math.min(heightPx * 0.6, 14 * V.scale)) + "px";
-    c.onchange = () => setFormValue(w.name, c.value, c);
-  }
+  const c =
+    w.kind === "text"
+      ? textControl(w, value, heightPx)
+      : w.kind === "check" || w.kind === "radio"
+        ? toggleControl(w, value)
+        : choiceControl(w, value, heightPx);
   c.disabled = w.ro;
   c.dataset.fid = w.id;
   c.setAttribute("aria-label", w.label);
   if (w.req) c.setAttribute("aria-required", "true");
   c.title = w.label + (w.req ? " (required)" : "");
   c.onkeydown = (e) => onFieldKey(e, w);
+  return c;
+}
+
+function textControl(w, value, heightPx) {
+  const c = document.createElement(w.multi ? "textarea" : "input");
+  if (!w.multi) c.type = w.pw ? "password" : "text";
+  c.value = value ?? "";
+  if (w.maxLen) c.maxLength = w.maxLen;
+  c.spellcheck = false;
+  c.autocomplete = "off";
+  const fs =
+    w.fs > 0
+      ? w.fs * V.scale
+      : Math.min(heightPx * 0.62, (w.multi ? 12 : 16) * V.scale);
+  c.style.fontSize = Math.max(8, fs) + "px";
+  c.oninput = () => setFormValue(w.name, c.value, c);
+  return c;
+}
+
+function toggleControl(w, value) {
+  const c = document.createElement("input");
+  c.type = w.kind === "check" ? "checkbox" : "radio";
+  if (w.kind === "radio") c.name = "r:" + w.name;
+  c.checked = w.kind === "check" ? !!value : value === w.on;
+  c.onchange = () => {
+    if (w.kind === "check") setFormValue(w.name, c.checked, c);
+    else if (c.checked) setFormValue(w.name, w.on, c);
+  };
+  return c;
+}
+
+function choiceControl(w, value, heightPx) {
+  const c = document.createElement("select");
+  if (w.kind === "list") c.size = Math.max(2, Math.min(w.opts.length, 6));
+  if (w.kind === "select") c.append(new Option("", ""));
+  for (const o of w.opts) {
+    const exp = typeof o === "string" ? o : (o.exportValue ?? o.displayValue);
+    const shown = typeof o === "string" ? o : (o.displayValue ?? exp);
+    c.append(new Option(shown, exp));
+  }
+  c.value = value ?? "";
+  c.style.fontSize =
+    Math.max(8, Math.min(heightPx * 0.6, 14 * V.scale)) + "px";
+  c.onchange = () => setFormValue(w.name, c.value, c);
   return c;
 }
 
@@ -238,7 +262,6 @@ function resetForms() {
   updateFormBar();
 }
 
-/* ---------- saving ---------- */
 /* Writes the values the person typed into the pdf-lib copy that is about to be saved. */
 function applyForms(lib) {
   if (!Forms.touched.size) return 0;

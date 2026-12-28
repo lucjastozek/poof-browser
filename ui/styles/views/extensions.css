@@ -1,5 +1,5 @@
-/* ---------- extensions manager (views/extensions-view.js) and the toolbar pins (views/extensions.js) ----------
-   Floats over the page like the command palette: dimmed picture of the page behind it, or the empty stage. */
+/* The extensions manager (extensions-view.js) and the toolbar pins (extensions.js). It floats over the
+   page like the command palette. */
 
 .ext-wrap {
   position: absolute;

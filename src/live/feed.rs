@@ -85,6 +85,65 @@ impl Entry {
     }
 }
 
+#[derive(Default)]
+struct Collector {
+    items: Vec<LiveItem>,
+    entry: Option<Entry>,
+}
+
+impl Collector {
+    fn on_event(&mut self, event: Event<'_>, base: &str) {
+        match event {
+            Event::Start(tag) => match self.entry.as_mut() {
+                Some(open) => open.start_child(&tag),
+                None if matches!(tag.local_name().as_ref(), b"item" | b"entry") => {
+                    self.entry = Some(Entry::default());
+                }
+                None => {}
+            },
+            Event::Empty(tag) => {
+                if let Some(open) = self.entry.as_mut().filter(|e| e.depth == 0) {
+                    if tag.local_name().as_ref() == b"link" {
+                        open.take_href(&tag);
+                    }
+                }
+            }
+            Event::Text(text) => {
+                if let Some(open) = self.entry.as_mut().filter(|e| e.depth == 1) {
+                    match text.unescape() {
+                        Ok(text) => open.push_text(&text),
+                        Err(_) => open.push_text(&String::from_utf8_lossy(&text)),
+                    }
+                }
+            }
+            Event::CData(data) => {
+                if let Some(open) = self.entry.as_mut().filter(|e| e.depth == 1) {
+                    open.push_text(&String::from_utf8_lossy(&data));
+                }
+            }
+            Event::End(_) => self.end_element(base),
+            _ => {}
+        }
+    }
+
+    /// Closes the innermost open element; closing the entry itself keeps it unless it is a duplicate.
+    fn end_element(&mut self, base: &str) {
+        let Some(open) = self.entry.as_mut() else {
+            return;
+        };
+        if open.depth > 0 {
+            if open.depth == 1 {
+                open.field = None;
+            }
+            open.depth -= 1;
+        } else if let Some(item) = self.entry.take().and_then(|e| e.finish(base)) {
+            if !self.items.iter().any(|known| known.url == item.url) {
+                self.items.push(item);
+            }
+        }
+    }
+}
+
 /// The entries of the feed in `xml`; `base` (the feed's address) resolves relative links.
 pub fn parse(xml: &str, base: &str) -> Result<Vec<LiveItem>> {
     let mut reader = Reader::from_str(xml);
@@ -92,59 +151,17 @@ pub fn parse(xml: &str, base: &str) -> Result<Vec<LiveItem>> {
     config.check_end_names = false;
     config.trim_text(true);
 
-    let mut items: Vec<LiveItem> = Vec::new();
-    let mut entry: Option<Entry> = None;
-    while items.len() < LIVE_ITEMS_MAX {
+    let mut collector = Collector::default();
+    while collector.items.len() < LIVE_ITEMS_MAX {
         match reader.read_event() {
-            Ok(Event::Start(tag)) => match entry.as_mut() {
-                Some(open) => open.start_child(&tag),
-                None if matches!(tag.local_name().as_ref(), b"item" | b"entry") => {
-                    entry = Some(Entry::default());
-                }
-                None => {}
-            },
-            Ok(Event::Empty(tag)) => {
-                if let Some(open) = entry.as_mut().filter(|e| e.depth == 0) {
-                    if tag.local_name().as_ref() == b"link" {
-                        open.take_href(&tag);
-                    }
-                }
-            }
-            Ok(Event::Text(text)) => {
-                if let Some(open) = entry.as_mut().filter(|e| e.depth == 1) {
-                    match text.unescape() {
-                        Ok(text) => open.push_text(&text),
-                        Err(_) => open.push_text(&String::from_utf8_lossy(&text)),
-                    }
-                }
-            }
-            Ok(Event::CData(data)) => {
-                if let Some(open) = entry.as_mut().filter(|e| e.depth == 1) {
-                    open.push_text(&String::from_utf8_lossy(&data));
-                }
-            }
-            Ok(Event::End(_)) => {
-                if let Some(open) = entry.as_mut() {
-                    if open.depth > 0 {
-                        if open.depth == 1 {
-                            open.field = None;
-                        }
-                        open.depth -= 1;
-                    } else if let Some(item) = entry.take().and_then(|e| e.finish(base)) {
-                        if !items.iter().any(|known| known.url == item.url) {
-                            items.push(item);
-                        }
-                    }
-                }
-            }
             Ok(Event::Eof) | Err(_) => break,
-            Ok(_) => {}
+            Ok(event) => collector.on_event(event, base),
         }
     }
-    if items.is_empty() {
+    if collector.items.is_empty() {
         bail!("This address does not look like an RSS or Atom feed.");
     }
-    Ok(items)
+    Ok(collector.items)
 }
 
 #[cfg(test)]

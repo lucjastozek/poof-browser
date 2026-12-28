@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Lets the browser paint between heavy steps. */
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
-/* ---------- icons: MingCute; `ICONS` is generated into icons.js by tools/icons.rs ---------- */
+/* `ICONS` is generated into icons.js by tools/icons.rs. */
 function ic(name, size = 18) {
   const s = el("span", "ic");
   s.innerHTML =
@@ -39,7 +39,6 @@ function iconBtn(icon, title, onClick, cls = "") {
   return b;
 }
 
-/* ---------- theme: follows the system ---------- */
 const colorQuery = matchMedia("(prefers-color-scheme: dark)");
 const applyScheme = () =>
   (document.documentElement.dataset.theme = colorQuery.matches
@@ -48,7 +47,6 @@ const applyScheme = () =>
 colorQuery.addEventListener("change", applyScheme);
 applyScheme();
 
-/* ---------- toast, dialog, busy ---------- */
 let toastTimer = 0;
 function toast(msg, ms = 3200, action) {
   let t = $("toast");
@@ -195,7 +193,6 @@ function friendlyError(e) {
   return "Something went wrong: " + m.slice(0, 160);
 }
 
-/* ---------- files ---------- */
 const fmtBytes = (n) =>
   n < 1024
     ? n + " B"

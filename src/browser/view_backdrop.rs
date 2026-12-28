@@ -42,8 +42,7 @@ impl Browser {
         if !self.awaiting_backdrop {
             return;
         }
-        // No picture (none could be taken, or it is too big) is still reported: the sidebar is always told
-        // before the page is hidden, so views waiting for it are not left waiting.
+        // Sent even without a picture, so views waiting for one are not left waiting.
         let picture = png.filter(|p| p.len() <= MAX_SNAPSHOT_BYTES);
         let argument = match picture {
             Some(picture) => Value::String(format!(

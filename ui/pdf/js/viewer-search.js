@@ -131,11 +131,8 @@ function resetMarks(p) {
   p.marked = null;
 }
 
-/* Marks every match on a rendered page; the current one is emphasised and scrolled to. */
-function paintHighlights(p) {
-  resetMarks(p);
-  if (!Find.q || !p.textStr || !p.textDivs || Find.token === 0) return;
-  const strs = p.textStr;
+/* Spans [start, end, isCurrent] of the matches on page p, keyed by the index of their text item. */
+function matchSpans(p, strs) {
   const offsets = [];
   let total = 0;
   for (const s of strs) {
@@ -144,19 +141,33 @@ function paintHighlights(p) {
   }
   const text = strs.join("");
   const current = Find.flat[Find.idx];
-  const segs = new Map(); // div index -> [[start, end, isCurrent]]
+  const segs = new Map();
   let k = 0;
   for (const m of text.matchAll(findRegex())) {
     const isCur = !!current && current.page === p.num && current.k === k++;
     const start = m.index;
     const end = start + m[0].length;
-    let i = upperBound(offsets, start);
-    for (; i < strs.length && offsets[i] < end; i++) {
+    for (
+      let i = upperBound(offsets, start);
+      i < strs.length && offsets[i] < end;
+      i++
+    ) {
       const s = Math.max(start, offsets[i]) - offsets[i];
       const e = Math.min(end, offsets[i] + strs[i].length) - offsets[i];
-      if (e > s) (segs.get(i) || segs.set(i, []).get(i)).push([s, e, isCur]);
+      if (e <= s) continue;
+      if (!segs.has(i)) segs.set(i, []);
+      segs.get(i).push([s, e, isCur]);
     }
   }
+  return segs;
+}
+
+/* Marks every match on a rendered page; the current one is emphasised and scrolled to. */
+function paintHighlights(p) {
+  resetMarks(p);
+  if (!Find.q || !p.textStr || !p.textDivs || Find.token === 0) return;
+  const strs = p.textStr;
+  const segs = matchSpans(p, strs);
   p.marked = [];
   let currentMark = null;
   for (const [i, list] of segs) {

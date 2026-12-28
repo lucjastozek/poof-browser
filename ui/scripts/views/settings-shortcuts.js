@@ -1,6 +1,5 @@
 /* settings: the keyboard shortcut editor. */
 
-/* ---- keyboard shortcuts ---- */
 const CODE_NAMES = {
   Tab: "Tab",
   Enter: "Enter",
@@ -49,6 +48,13 @@ function chordNode(chord) {
   return box;
 }
 
+/* The chord text for a key press: the modifiers that are held, then the key. */
+function chordFromEvent(e, key) {
+  return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", key]
+    .filter(Boolean)
+    .join("+");
+}
+
 function shortcutsPanel() {
   const host = el("div", "sc");
   let capturing = null;
@@ -83,14 +89,7 @@ function shortcutsPanel() {
       hint = "Include Ctrl or Alt, or use a function key.";
       return paint();
     }
-    const chord = [
-      e.ctrlKey && "Ctrl",
-      e.altKey && "Alt",
-      e.shiftKey && "Shift",
-      key,
-    ]
-      .filter(Boolean)
-      .join("+");
+    const chord = chordFromEvent(e, key);
     const id = capturing;
     stop();
     send({ cmd: "set_shortcut", id, chord });
@@ -123,8 +122,9 @@ function shortcutsPanel() {
     if (recording) {
       key.append(el("span", "sc-prompt", hint || "Press keys…"));
     } else {
-      key.append(chordNode(item.chord), ic("pencil", 14));
-      key.lastChild.classList.add("sc-edit");
+      const pencil = ic("pencil", 14);
+      pencil.classList.add("sc-edit");
+      key.append(chordNode(item.chord), pencil);
     }
     key.onclick = () => (recording ? stop() : start(item.id));
     const reset = el("span", "sc-reset");
@@ -145,14 +145,8 @@ function shortcutsPanel() {
     return r;
   }
 
-  function paint() {
-    const groups = new Map();
-    (S.shortcuts || []).forEach((item) => {
-      if (!groups.has(item.group)) groups.set(item.group, []);
-      groups.get(item.group).push(item);
-    });
-    const top = el("div", "sc-top");
-    // Two clicks to reset everything, like the delete buttons elsewhere (no confirm() here).
+  // Two clicks to reset everything, like the delete buttons elsewhere (no confirm() here).
+  function resetAllButton() {
     const resetAll = btn("ghost sm", "Reset all", () => {
       if (!resetAll.classList.contains("sure")) {
         resetAll.classList.remove("ghost");
@@ -165,6 +159,16 @@ function shortcutsPanel() {
       send({ cmd: "reset_shortcuts" });
     });
     resetAll.type = "button";
+    return resetAll;
+  }
+
+  function paint() {
+    const groups = new Map();
+    (S.shortcuts || []).forEach((item) => {
+      if (!groups.has(item.group)) groups.set(item.group, []);
+      groups.get(item.group).push(item);
+    });
+    const top = el("div", "sc-top");
     top.append(
       el(
         "p",
@@ -173,7 +177,7 @@ function shortcutsPanel() {
           ? "Press the new keys. Backspace removes the shortcut, Esc cancels."
           : "Click a shortcut to change it.",
       ),
-      resetAll,
+      resetAllButton(),
     );
     host.replaceChildren(top);
     groups.forEach((items, group) => {

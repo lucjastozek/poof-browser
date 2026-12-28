@@ -48,12 +48,12 @@
 .dt-tree-view:focus-within .dt-attrs.sel {
   background: color-mix(in srgb, var(--space) 34%, transparent);
 }
-/* A start tag too wide for one line: its attributes, one per line, indented one level deeper. */
+/* A start tag too wide for one line: its attributes, one per line. */
 .dt-attrs {
   white-space: pre;
   cursor: default;
 }
-/* `>` lines up with the `<` of the tag (the row starts with the arrow column), attributes one level in. */
+/* The `>` lines up with the `<`; the attributes sit one level in. */
 .dt-tail {
   padding-inline-start: calc(
     6px + var(--dt-depth, 0) * var(--dt-indent) + var(--dt-arrow)
@@ -65,13 +65,12 @@
       var(--dt-indent)
   );
 }
-/* The whole column beside the tag is the target: full row height, the hover shows where it is. */
+/* The whole column beside the tag is the target, at full row height. */
 .dt-arrow {
   display: inline-grid;
   place-items: center;
   align-self: stretch;
   width: var(--dt-arrow);
-  margin-inline-end: 0;
   border-radius: 3px;
   color: var(--ink-3);
   transition: transform 0.08s;

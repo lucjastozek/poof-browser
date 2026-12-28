@@ -3,8 +3,8 @@
 use super::*;
 
 impl Browser {
-    /// A shortcut native code saw pressed (`UserEvent::Shortcut`). Pages cannot send these: a
-    /// page that could would be able to close tabs, pin itself or open panels without a key press.
+    /// A shortcut native code saw pressed (`UserEvent::Shortcut`). Pages cannot send these: they
+    /// could close tabs or open panels without a key press.
     pub(super) fn on_shortcut(&mut self, tab: &str, command: &str) {
         match command {
             "undo" | "undo_soft" => {
@@ -45,7 +45,14 @@ impl Browser {
         if self.visible.as_deref() != Some(tab) {
             return;
         }
-        let r = match k {
+        if let Err(e) = self.run_tab_shortcut(tab, k) {
+            log::error!("{e:#}");
+        }
+    }
+
+    /// Shortcuts that act on the visible tab: navigation, tab and space switching, and the tab itself.
+    fn run_tab_shortcut(&mut self, tab: &str, k: &str) -> Result<()> {
+        match k {
             "focus_url" => {
                 let _ = self.sidebar.focus();
                 let _ = self
@@ -67,6 +74,10 @@ impl Browser {
                 self.eval_visible("location.reload()");
                 Ok(())
             }
+            "print" => {
+                self.eval_visible("window.print()");
+                Ok(())
+            }
             "space_next" => self.cycle_space(1),
             "space_prev" => self.cycle_space(-1),
             "tab_next" => self.switcher_step(1),
@@ -80,20 +91,23 @@ impl Browser {
                 };
                 self.activate_tab_index(index)
             }
-            "capture" => {
-                self.start_capture("area");
-                Ok(())
-            }
-            "print" => {
-                self.eval_visible("window.print()");
-                Ok(())
-            }
             "copy_clean_link" => {
                 self.copy_clean_link(tab);
                 Ok(())
             }
             "favorite" => {
                 self.set_kind(tab, Kind::Favorite);
+                Ok(())
+            }
+            _ => self.run_tool_shortcut(k),
+        }
+    }
+
+    /// Shortcuts for page tools: capture, reading view, DevTools, device mode, split and scrollbar.
+    fn run_tool_shortcut(&mut self, k: &str) -> Result<()> {
+        match k {
+            "capture" => {
+                self.start_capture("area");
                 Ok(())
             }
             "reading_view" => {
@@ -123,9 +137,6 @@ impl Browser {
                 Ok(())
             }
             _ => Ok(()),
-        };
-        if let Err(e) = r {
-            log::error!("{e:#}");
         }
     }
 }

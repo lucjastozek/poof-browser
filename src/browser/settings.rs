@@ -1,4 +1,4 @@
-//! Window theme and the page scrollbar.
+//! Window theme, the page scrollbar and the empty-list tips.
 
 use super::*;
 
@@ -33,5 +33,17 @@ impl Browser {
         if ok_color(c) {
             self.eval_visible(&format!("window.__poofSb&&window.__poofSb('{c}')"));
         }
+    }
+
+    /// Brings the empty-list tips back (Settings or the command palette).
+    pub(super) fn reset_hints(&mut self) {
+        self.p.used_favorites = false;
+        self.p.used_pinned = false;
+        self.p.tabs_opened = self
+            .p
+            .tabs_opened
+            .clamp(TIP_TABS_OPENED.start, TIP_TABS_OPENED.end - 1);
+        self.save();
+        self.toast("Tips are back where lists are empty");
     }
 }

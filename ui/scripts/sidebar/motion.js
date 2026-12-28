@@ -1,8 +1,5 @@
-/* ---------- motion: poof on close, and rows that glide instead of jump ----------
-   The native side removes a closed tab and the sidebar redraws the list at once. Two things hide
-   that: a short "poof" of a ghost where the row was, and a FLIP pass that slides the rows below it
-   up (the same pass animates reordering, pinning and opening). Both are skipped when the person
-   asks for reduced motion. */
+/* Motion: a closed row poofs away, and rows glide to their new places instead of jumping. Both are
+   skipped for reduced motion. */
 (() => {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const side = $("side");
@@ -12,13 +9,9 @@
     [...document.querySelectorAll(ROWS)].filter((n) => !n.closest("#swipe"));
   const keyOf = (n) => (window.__navKeyOf ? window.__navKeyOf(n) : null);
   const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+  const SPECK_COUNT = 6;
 
-  function poof(id) {
-    if (reduce.matches) return;
-    const row = rowsNow().find((r) => r.dataset.id === id);
-    if (!row) return;
-    const sr = side.getBoundingClientRect(),
-      r = row.getBoundingClientRect();
+  function poofGhost(row, sr, r) {
     const ghost = row.cloneNode(true);
     ghost.removeAttribute("id");
     ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
@@ -43,22 +36,21 @@
             filter: "blur(2px)",
           },
         ],
-        {
-          duration: 150,
-          easing: "cubic-bezier(0.4, 0, 1, 1)",
-          fill: "forwards",
-        },
+        { duration: 150, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
       )
       .finished.then(
         () => ghost.remove(),
         () => ghost.remove(),
       );
-    // A few specks fly out from the favicon.
+  }
+
+  // A few specks fly out from the favicon.
+  function poofSpecks(r, sr) {
     const cx = r.left - sr.left + 22,
       cy = r.top - sr.top + r.height / 2;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < SPECK_COUNT; i++) {
       const dot = el("span", "poof-dot");
-      const a = (Math.PI * 2 * i) / 6 + Math.random() * 0.8;
+      const a = (Math.PI * 2 * i) / SPECK_COUNT + Math.random() * 0.8;
       const d = 14 + Math.random() * 14;
       dot.style.left = cx - 2 + "px";
       dot.style.top = cy - 2 + "px";
@@ -72,17 +64,23 @@
               transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(0.3)`,
             },
           ],
-          {
-            duration: 150,
-            easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-            fill: "forwards",
-          },
+          { duration: 150, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "forwards" },
         )
         .finished.then(
           () => dot.remove(),
           () => dot.remove(),
         );
     }
+  }
+
+  function poof(id) {
+    if (reduce.matches) return;
+    const row = rowsNow().find((r) => r.dataset.id === id);
+    if (!row) return;
+    const sr = side.getBoundingClientRect(),
+      r = row.getBoundingClientRect();
+    poofGhost(row, sr, r);
+    poofSpecks(r, sr);
   }
   window.__poof = poof;
   window.__closeTab = (id) => {

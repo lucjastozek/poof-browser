@@ -1,8 +1,5 @@
-/* Title bar gestures, shared by the main window and popup windows.
-   A press only starts a window move once the pointer has really travelled. Starting the move on
-   press hands the mouse to the system's move loop, which swallows the second click of a
-   double-click, so it never reaches the page as a dblclick and the bar cannot maximize.
-   Double-clicking an empty part of the bar fits the window to the screen (maximize, or restore). */
+/* Title bar gestures for the main and popup windows. A move starts only after real travel: starting it
+   on press swallows the second click of a double-click, so the bar could never maximize. */
 const TITLEBAR_DRAG_PX = 4; // client pixels of travel before a press becomes a window move
 const TITLEBAR_NO_GESTURE =
   "button,input,textarea,select,a,[role=button],.window-controls";

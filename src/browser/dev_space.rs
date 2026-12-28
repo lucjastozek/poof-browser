@@ -11,9 +11,8 @@ const PROBE_TIMEOUT: Duration = Duration::from_millis(250);
 const DEV_SPACE_NAME: &str = "Dev";
 const DEV_SPACE_COLOR: &str = "#56c876";
 
-/// True when something on localhost:`port` answers like an HTTP server (a database or an SSH
-/// port that happens to be open is not a dev server). Tries IPv4 and IPv6: current Node
-/// servers often listen on `::1` only.
+/// True when something on localhost:`port` answers like an HTTP server (IPv4 and IPv6, since Node
+/// often listens on `::1` only).
 fn serves_http(port: u16) -> bool {
     [
         IpAddr::V4(Ipv4Addr::LOCALHOST),

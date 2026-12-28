@@ -1,6 +1,6 @@
-/* DevTools panel: the Network tab's detail sheet. It slides in over the list when a request is
-   chosen: why it was made, its headers, payload, response and timing, and what can be done with
-   it (send it again, copy it as cURL or fetch). Everything from the page is shown as text. */
+/* DevTools panel: the Network tab's detail sheet for one request: why it was made, headers,
+   payload, response and timing, and actions (send again, copy as cURL or fetch). Page text is
+   shown as text. */
 "use strict";
 
 const NetworkSheet = (() => {
@@ -141,7 +141,7 @@ const NetworkSheet = (() => {
     return [box];
   }
 
-  /** Sends the request again from the page itself (so it shows in the list like any other). */
+  /** Sends the request again from the page, so it shows in the list like any other. */
   async function resend(e, button) {
     const safe = ["GET", "HEAD", "OPTIONS"].includes(e.method);
     if (!safe && !confirming) {
@@ -192,7 +192,7 @@ const NetworkSheet = (() => {
       h("span", "dt-n-title-name", name),
       status,
     );
-    // Swiping right on the header closes the sheet, like pulling it back.
+    // Swiping right on the header closes the sheet.
     head.addEventListener("pointerdown", (down) => {
       const up = (event) => {
         head.removeEventListener("pointerup", up);
@@ -213,12 +213,7 @@ const NetworkSheet = (() => {
       link.addEventListener("click", () => DT.openSource(url, line, column));
       why.append(link);
     }
-    const button = (text, onClick, cls) => {
-      const el = h("button", "dt-btn" + (cls ? " " + cls : ""), text);
-      el.type = "button";
-      el.addEventListener("click", () => onClick(el));
-      return el;
-    };
+    const button = (text, onClick, cls) => textButton(text, cls, onClick);
     const actions = h("div", "dt-n-actions");
     actions.append(
       button("Send again", (el) => resend(e, el), "primary"),
@@ -226,7 +221,7 @@ const NetworkSheet = (() => {
       button("Copy as fetch()", () => copyText(M.toFetch(e))),
     );
     if (note) actions.append(h("span", "dt-n-note", note));
-    const tabs = DesignRows.segmented(VIEWS, view, (id) => {
+    const tabs = segmented(VIEWS, view, (id) => {
       view = id;
       render();
     });
@@ -274,8 +269,6 @@ const NetworkSheet = (() => {
     if (entry === e && sheet) render();
   }
 
-  const isOpen = () => !!sheet;
-
   return {
     init: (el) => {
       host = el;
@@ -283,7 +276,6 @@ const NetworkSheet = (() => {
     open,
     update,
     close: closeSheet,
-    isOpen,
     forget: () => bodies.clear(),
   };
 })();

@@ -1,10 +1,10 @@
 //! The browsing history file (history.json), kept apart from state.json so frequent writes stay small.
 
-use super::storage::write_json_atomically;
+use super::storage::{read_json, write_json_atomically};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::Path};
+use std::path::Path;
 
-/// One visited page. Stored in history.json, separate from state.json, so frequent writes stay small.
+/// One visited page.
 #[derive(Serialize, Deserialize, Clone)]
 pub struct HistoryEntry {
     pub id: String,
@@ -17,10 +17,7 @@ pub struct HistoryEntry {
 }
 
 pub fn load_history(path: &Path) -> Vec<HistoryEntry> {
-    fs::File::open(path)
-        .ok()
-        .and_then(|f| serde_json::from_reader(std::io::BufReader::new(f)).ok())
-        .unwrap_or_default()
+    read_json(path).unwrap_or_default()
 }
 
 pub fn save_history(entries: &[HistoryEntry], path: &Path) -> bool {

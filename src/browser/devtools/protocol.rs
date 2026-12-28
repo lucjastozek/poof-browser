@@ -6,10 +6,8 @@ use std::sync::{
     Mutex,
 };
 
-/// Protocol methods the panel may call. The panel shows content from the page, so it gets what an
-/// inspector needs and nothing else (no navigation, storage or browser control). From the
-/// network it gets the read-only request log (and the cache switch) for the Network tab: no
-/// cookies, no extra headers, no request interception, no throttling.
+/// Protocol methods the panel may call: what an inspector needs, nothing else (no navigation,
+/// storage, cookies, extra headers, interception or throttling).
 const ALLOWED_METHODS: &[&str] = &[
     "DOM.enable",
     "DOM.disable",

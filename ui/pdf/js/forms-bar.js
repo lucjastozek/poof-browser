@@ -1,7 +1,6 @@
 /* Forms: moving between fields and the form bar. Part of forms.js. */
 "use strict";
 
-/* ---------- moving between fields ---------- */
 function onFieldKey(e, w) {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const multiline = e.target.tagName === "TEXTAREA";
@@ -75,7 +74,6 @@ function nextRequired(dir = 1) {
   focusField(ahead || todo[dir > 0 ? 0 : todo.length - 1]);
 }
 
-/* ---------- the bar ---------- */
 function showFormBar() {
   if (!Forms.bar) {
     const bar = el("div", "formbar");

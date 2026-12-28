@@ -1,7 +1,5 @@
-//! The opt-in file watcher behind "reload Dev tabs when files change".
-//!
-//! The operating system reports changes (no polling). A helper thread waits for the first one,
-//! lets a burst of saves settle, then wakes the main loop once. Dropping the watcher stops it.
+//! The opt-in file watcher behind "reload Dev tabs when files change". The OS reports changes (no
+//! polling); a helper thread lets a burst of saves settle, then wakes the main loop once.
 
 use super::*;
 use notify::{EventKind, RecursiveMode, Watcher};

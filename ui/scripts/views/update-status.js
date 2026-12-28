@@ -1,8 +1,5 @@
 /* The "Version & updates" row in General settings. The native side answers `update_status` with
-   `window.__setUpdateStatus({version, status})`. `version` is the installed release. `status.state`
-   is off, checking, up_to_date, available, downloading, ready, download_failed or failed;
-   `status.version` is the release on offer, and `checked_at` is milliseconds since the Unix epoch.
-   Each state reads as one line of words, a mark, and the buttons that make sense next. */
+   `window.__setUpdateStatus({version, status})`; `checked_at` is milliseconds since the Unix epoch. */
 const updateStatusTime = (ms) =>
   new Date(ms).toLocaleString(undefined, {
     dateStyle: "medium",
@@ -92,17 +89,10 @@ const UPDATE_BUTTONS = {
 };
 
 function updateStatusField() {
-  const mark = el("span", "status-mark");
-  mark.setAttribute("aria-hidden", "true");
-  const title = el("span", null, "Checking for updates…");
-  const hint = el("small", null, "");
-  const text = el("span", "t");
-  text.append(title, hint);
-  const buttons = el("div", "status-actions");
-  const row = el("div", "default-browser status-row update-status");
-  row.dataset.tone = "idle";
-  row.append(mark, text, buttons);
-
+  const { row, mark, title, hint, buttons } = statusRow("update-status", [
+    "Checking for updates…",
+    "",
+  ]);
   window.__setUpdateStatus = ({ version, status }) => {
     if (!row.isConnected) return;
     const make = UPDATE_VIEWS[status.state] || UPDATE_VIEWS.checking;

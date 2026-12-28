@@ -53,9 +53,8 @@ function openView(name) {
   send({ cmd: "overlay", open: true, snapshot });
   build(name);
 }
-/* The browser captured the page: show it, then let the browser hide the real page. */
-/* Views that appear only once the page's picture is in place (the extension menu), so the page, which is
-   still on screen until then, cannot cover them. Each runs once. */
+/* Views that appear only once the page's picture is in place (the extension menu), so the page, still
+   on screen until then, cannot cover them. Each runs once. */
 const backdropWaiters = [];
 window.__whenBackdrop = (fn) => backdropWaiters.push(fn);
 
@@ -99,4 +98,16 @@ function closeView() {
   applyColor(curSpace().color);
   send({ cmd: "overlay", open: false });
   restoreViewFocus();
+}
+
+/* Closes a floating view when its backdrop is pressed. The panel's box counts as the panel, corners and
+   gaps included, so a press there does not close it. */
+function closeOnBackdropPress(wrap, panel) {
+  wrap.addEventListener("pointerdown", (e) => {
+    if (panel.contains(e.target)) return;
+    const r = panel.getBoundingClientRect();
+    const inBox =
+      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inBox) closeView();
+  });
 }

@@ -1,4 +1,4 @@
-/* ---------- address bar: shows the site name, the full address while editing ---------- */
+/* The address bar shows the site name, and the full address while it is edited. */
 const url = $("url");
 let urlDraft = null;
 let lastSyncedKey = null;
@@ -21,9 +21,7 @@ url.addEventListener("focus", () => {
     url.select();
   }
 });
-// Inline autofill: while typing, complete the address with the best matching visited
-// site and leave the completion selected, so Backspace removes it and
-// Enter accepts it.
+// Inline autofill: the completion is selected, so Backspace removes it and Enter accepts it.
 function autofillFor(typed) {
   if (!S || !typed || /\s/.test(typed)) return null;
   const bare = typed

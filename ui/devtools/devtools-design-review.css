@@ -1,0 +1,122 @@
+/* DevTools panel: the Design tab's review dialog and the code view. */
+.dt-d-css {
+  margin-inline-start: auto;
+  color: var(--ink-3);
+}
+.dt-d-codebox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 10px;
+}
+.dt-d-code {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  font: 12px/1.4 var(--dt-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dt-d-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(720px, 94vw);
+  min-width: 0;
+  max-height: 92vh;
+  padding: 20px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.dt-d-dtitle {
+  margin: 0;
+  font: 600 16px/1.35 var(--f-display);
+}
+.dt-d-rbody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+}
+.dt-d-note {
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.dt-d-change {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 28px;
+  min-width: 0;
+}
+.dt-d-change .dt-d-mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dt-d-clabel {
+  flex: 0 0 112px;
+  min-width: 0;
+}
+.dt-d-from,
+.dt-d-arrow {
+  color: var(--ink-3);
+}
+.dt-d-file {
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--stage);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dt-d-fhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.dt-d-fhead .dt-d-mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-d-diff {
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: 240px;
+}
+.dt-d-ln {
+  padding: 0 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dt-d-ln.add {
+  background: color-mix(in srgb, var(--syn-num) 14%, transparent);
+  color: var(--syn-num);
+}
+.dt-d-ln.del {
+  background: var(--syn-err-bg);
+  color: var(--syn-err);
+}
+.dt-d-ln.hunk {
+  color: var(--ink-3);
+}
+.dt-d-rbuttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dt-d-rbuttons .dt-btn {
+  height: 28px;
+}

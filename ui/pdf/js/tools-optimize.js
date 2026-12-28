@@ -137,7 +137,6 @@ defineTool({
   },
 });
 
-/* ---------- repair ---------- */
 /* Last resort for files pdf-lib cannot read: every page is drawn and saved as a picture. */
 async function rebuildFromPictures(f, progress) {
   const pdf = await pdfjsFor(f);
@@ -203,7 +202,6 @@ defineTool({
   },
 });
 
-/* ---------- protect / unlock ---------- */
 const randomHex = (n) =>
   [...crypto.getRandomValues(new Uint8Array(n))]
     .map((b) => b.toString(16).padStart(2, "0"))

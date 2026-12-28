@@ -48,14 +48,10 @@ pub(super) const DOWNLOAD_PROGRESS_INTERVAL: Duration = Duration::from_millis(25
 pub(super) const EXTERNAL_URL_MAX: usize = 4096;
 /// Left edge of the peek card at 100% scale; lines up with the page edge.
 pub(super) const PEEK_X: f64 = INSET;
-// Extra disabled features (hints/model downloads, media router, translate) trim background
-// work and memory. AudioServiceOutOfProcess keeps audio in the browser process instead of a
-// separate utility process, so it belongs to poof's own process tree: apps that capture
-// "this app's audio" (Discord, OBS) then find it. --in-process-gpu drops one GPU process per
-// profile, but only the sidebar uses it: page tabs must keep the separate GPU process, because
-// WebGL/WebGPU apps (Figma) render a blank canvas with the GPU inside the browser process.
-// There must be exactly one --disable-features switch (the last one wins), and these
-// arguments replace wry's defaults, so the sidebar uses the same list.
+// Trims background work and memory. Audio stays in the browser process so apps that capture "this
+// app's audio" (Discord, OBS) find it. Page tabs keep their own GPU process (WebGL apps such as Figma
+// render blank otherwise); only the sidebar runs in-process. There must be one --disable-features
+// switch (the last one wins), and these arguments replace wry's defaults.
 #[cfg(windows)]
 pub(super) const WEBVIEW2_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,OptimizationHints,OptimizationGuideModelDownloading,MediaRouter,Translate,AudioServiceOutOfProcess --disable-blink-features=AutomationControlled";
 /// The sidebar's own WebView2 environment: same process-saving switches as the page WebViews.

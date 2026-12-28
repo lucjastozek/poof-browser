@@ -12,6 +12,11 @@ pub enum UserEvent {
         tab: String,
         body: String,
     },
+    /// A failed navigation has settled: the error page to show in `tab`.
+    ShowErrorPage {
+        tab: String,
+        script: String,
+    },
     /// Native WebView2 notification that a page element entered or left fullscreen.
     Fullscreen {
         tab: String,
@@ -22,7 +27,7 @@ pub enum UserEvent {
     /// The project folder found for the localhost page on `port` (`None`: not found).
     DevProject {
         port: u16,
-        folder: Option<std::path::PathBuf>,
+        folder: Option<PathBuf>,
     },
     /// Files in the project folder changed (debounced by the watcher thread).
     DevFilesChanged,
@@ -69,7 +74,7 @@ pub enum UserEvent {
     ExtResult {
         ok: bool,
         msg: String,
-        dir: Option<std::path::PathBuf>,
+        dir: Option<PathBuf>,
         id: Option<String>,
     },
     /// What a live folder refresh found (or why it failed). `source` says what was fetched, so a
@@ -89,7 +94,7 @@ pub enum UserEvent {
     /// The result of an update check, automatic or asked for in settings.
     UpdateChecked(crate::updater::Check),
     /// The installer was downloaded and verified.
-    UpdateReady(std::path::PathBuf),
+    UpdateReady(PathBuf),
     UpdateFailed,
     /// The system's answer to "is poof the default browser?", asked on a worker thread.
     DefaultBrowserChecked(crate::default_browser::Status),
@@ -98,7 +103,7 @@ pub enum UserEvent {
     /// PNG of a captured area, element or page (`None` when capturing failed).
     CaptureDone(Option<Vec<u8>>),
     /// The system's screenshot tool made a new file.
-    SystemScreenshot(std::path::PathBuf),
+    SystemScreenshot(PathBuf),
     /// A file download reported by WebView2.
     Download(DownloadEvent),
     /// Another launch handed over a link or file (the address is UNTRUSTED), or just asked
@@ -122,8 +127,7 @@ pub enum UserEvent {
     OpenMini {
         url: String,
     },
-    /// The popup of an extension could not load (its page failed): it is opened again after a short wait, and
-    /// closed with a message if the last try fails too.
+    /// An extension popup failed to load: it is retried once, then closed with a message.
     ExtPopupFailed,
     /// The popup's page loaded: it is shown.
     ExtPopupReady,
@@ -134,8 +138,7 @@ pub enum UserEvent {
         attempt: u8,
         epoch: u64,
     },
-    /// A tab's page started (`loading`) or finished loading (WebView2's load events, or a navigation that was
-    /// refused or became a download).
+    /// A tab's page started or finished loading (a refused navigation or a download ends it too).
     PageLoading {
         tab: String,
         loading: bool,
@@ -163,7 +166,6 @@ pub enum UserEvent {
     PeekTitle {
         title: String,
     },
-    /// The title of a popup window's page changed.
     /// A button or drag on a popup window's title bar (UNTRUSTED text: matched exactly).
     PopupCmd {
         window: tao::window::WindowId,
@@ -173,6 +175,7 @@ pub enum UserEvent {
     PopupClose {
         window: tao::window::WindowId,
     },
+    /// The title of a popup window's page changed.
     PopupTitle {
         window: tao::window::WindowId,
         title: String,
@@ -186,8 +189,8 @@ pub struct ComSend<T>(pub T);
 #[cfg(windows)]
 unsafe impl<T> Send for ComSend<T> {}
 
-/// Asks the main thread for a popup window. The page's `NewWindowRequested` event stays
-/// deferred until the window exists and is attached (all on the UI thread).
+/// Asks the main thread for a popup window. The page's `NewWindowRequested` event stays deferred
+/// until the window is attached.
 pub struct PopupRequest {
     /// Content size the page asked for, in logical pixels.
     pub size: Option<(f64, f64)>,

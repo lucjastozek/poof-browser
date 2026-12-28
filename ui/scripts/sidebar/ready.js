@@ -1,5 +1,5 @@
-// Ask the native side to restore the current space only after this UI is ready
-// to receive its first state snapshot. The local time lets it apply the space schedule.
+// The native side restores the space only once this UI can take its first state; the local time
+// drives the space schedule.
 window.addEventListener(
   "load",
   () => {

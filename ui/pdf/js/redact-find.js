@@ -1,7 +1,6 @@
-/* Redaction: finding text to mark. Part of redact.js. */
+/* Redaction: finding text to mark (part of redact.js). */
 "use strict";
 
-/* ---------- finding text to mark ---------- */
 const REDACT_PRESETS = [
   ["email", "Email addresses", "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"],
   ["phone", "Phone numbers", "\\+?\\d[\\d\\s().-]{7,}\\d"],
@@ -45,6 +44,61 @@ function itemPartBox(it, viewport, a = 0, b = it.str.length) {
   };
 }
 
+/* Text of a page as one string, with the range each text item occupies in it. */
+function pageText(content) {
+  let full = "";
+  const spans = []; // [start, end, item] in `full`
+  for (const it of content.items) {
+    if (typeof it.str !== "string") continue;
+    spans.push([full.length, full.length + it.str.length, it]);
+    full += it.str + (it.hasEOL ? "\n" : "");
+  }
+  return { full, spans };
+}
+
+/* Boxes covering the characters [start, end) of a page's text. */
+function matchBoxes(spans, viewport, start, end) {
+  const parts = [];
+  for (const [s, e, it] of spans) {
+    if (e <= start || s >= end || !it.str.trim()) continue;
+    parts.push(
+      itemPartBox(
+        it,
+        viewport,
+        Math.max(0, start - s),
+        Math.min(it.str.length, end - s),
+      ),
+    );
+  }
+  return mergeLineBoxes(parts);
+}
+
+/* Pieces that sit on one line become one box. */
+function mergeLineBoxes(parts) {
+  const out = [];
+  let cur = null;
+  for (const p of parts) {
+    if (
+      cur &&
+      Math.abs(p.y + p.h / 2 - (cur.y + cur.h / 2)) < Math.max(p.h, cur.h) * 0.6
+    ) {
+      const x = Math.min(cur.x, p.x);
+      const y = Math.min(cur.y, p.y);
+      cur = {
+        x,
+        y,
+        w: Math.max(cur.x + cur.w, p.x + p.w) - x,
+        h: Math.max(cur.y + cur.h, p.y + p.h) - y,
+      };
+    } else {
+      if (cur) out.push(cur);
+      cur = { ...p };
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 /* Rectangles (page points) of every match of `re` in the document. */
 async function findTextRects(re, onPage) {
   const out = [];
@@ -53,14 +107,7 @@ async function findTextRects(re, onPage) {
     onPage && onPage(num);
     const page = await pdf.getPage(num);
     const viewport = page.getViewport({ scale: 1 });
-    const content = await page.getTextContent();
-    let full = "";
-    const spans = []; // [start, end, item] in `full`
-    for (const it of content.items) {
-      if (typeof it.str !== "string") continue;
-      spans.push([full.length, full.length + it.str.length, it]);
-      full += it.str + (it.hasEOL ? "\n" : "");
-    }
+    const { full, spans } = pageText(await page.getTextContent());
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(full))) {
@@ -68,41 +115,13 @@ async function findTextRects(re, onPage) {
         re.lastIndex++;
         continue;
       }
-      const end = m.index + m[0].length;
-      const parts = [];
-      for (const [s, e, it] of spans) {
-        if (e <= m.index || s >= end || !it.str.trim()) continue;
-        parts.push(
-          itemPartBox(
-            it,
-            viewport,
-            Math.max(0, m.index - s),
-            Math.min(it.str.length, end - s),
-          ),
-        );
-      }
-      // Pieces on one line become one box.
-      let cur = null;
-      for (const p of parts) {
-        if (
-          cur &&
-          Math.abs(p.y + p.h / 2 - (cur.y + cur.h / 2)) <
-            Math.max(p.h, cur.h) * 0.6
-        ) {
-          const x = Math.min(cur.x, p.x),
-            y = Math.min(cur.y, p.y);
-          cur = {
-            x,
-            y,
-            w: Math.max(cur.x + cur.w, p.x + p.w) - x,
-            h: Math.max(cur.y + cur.h, p.y + p.h) - y,
-          };
-        } else {
-          if (cur) out.push({ page: num, ...cur });
-          cur = { ...p };
-        }
-      }
-      if (cur) out.push({ page: num, ...cur });
+      for (const box of matchBoxes(
+        spans,
+        viewport,
+        m.index,
+        m.index + m[0].length,
+      ))
+        out.push({ page: num, ...box });
     }
   }
   // A little room around every box, so no edge of a letter is left showing.
@@ -114,6 +133,30 @@ async function findTextRects(re, onPage) {
     h: r.h + 3,
   }));
 }
+
+/* Adds a redact mark over each found rectangle and reports the count. */
+function markFound(found) {
+  snapshot();
+  for (const r of found)
+    Ann.items.push({
+      id: Ann.nextId++,
+      type: "redact",
+      page: r.page,
+      x: r.x,
+      y: r.y,
+      w: r.w,
+      h: r.h,
+      color: "#000000",
+      width: 1,
+    });
+  drawAll();
+  const pages = new Set(found.map((r) => r.page)).size;
+  toast(
+    `Marked ${found.length} match${found.length === 1 ? "" : "es"} on ${pages} page${pages === 1 ? "" : "s"}. Review them, then Save.`,
+    7000,
+  );
+}
+
 
 async function openRedactFind() {
   const query = el("input", "field");
@@ -170,23 +213,5 @@ async function openRedactFind() {
   );
   if (!found) return;
   if (!found.length) return toast("Nothing found.");
-  snapshot();
-  for (const r of found)
-    Ann.items.push({
-      id: Ann.nextId++,
-      type: "redact",
-      page: r.page,
-      x: r.x,
-      y: r.y,
-      w: r.w,
-      h: r.h,
-      color: "#000000",
-      width: 1,
-    });
-  drawAll();
-  const pages = new Set(found.map((r) => r.page)).size;
-  toast(
-    `Marked ${found.length} match${found.length === 1 ? "" : "es"} on ${pages} page${pages === 1 ? "" : "s"}. Review them, then Save.`,
-    7000,
-  );
+  markFound(found);
 }

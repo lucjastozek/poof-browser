@@ -2,10 +2,12 @@
 
 use super::*;
 
+/// How long a deferred history or state write may wait for the event loop timer.
+const DISK_FLUSH_DELAY: Duration = Duration::from_millis(1500);
+
 impl Browser {
-    /// Marks the state dirty and writes it unless a write just happened; bursts of changes
-    /// (navigation, favicons, drags) are coalesced and flushed by `flush_save` from the event
-    /// loop timer, so the UI thread is not blocked by disk I/O on every event.
+    /// Marks the state dirty and writes it, unless a write just happened. Bursts of changes are
+    /// coalesced and flushed by `flush_save` from the event loop timer, off every event.
     pub fn save(&mut self) {
         if !self.p.used_favorites && self.tabs.iter().any(|t| t.kind == Kind::Favorite) {
             self.p.used_favorites = true;
@@ -29,7 +31,7 @@ impl Browser {
         if self.state_dirty.get() {
             Some(STATE_MIN_INTERVAL)
         } else if self.save_pending() {
-            Some(Duration::from_millis(1500))
+            Some(DISK_FLUSH_DELAY)
         } else {
             None
         }
@@ -37,8 +39,7 @@ impl Browser {
 
     /// Final, unconditional write on exit.
     pub fn shutdown(&mut self) {
-        // Out of sight first. While the state is written a window that stops answering is drawn by
-        // Windows as a faded "not responding" placeholder, so the window is hidden before any work.
+        // Hidden first: a window that stops answering while the state is written is drawn faded.
         self.window.set_visible(false);
         self.save_dirty = true;
         self.flush_history(true);
@@ -63,8 +64,25 @@ impl Browser {
             return;
         }
         let restore = self.p.restore_tabs;
-        self.p.saved = self
-            .tabs
+        self.p.saved = self.saved_tabs(restore);
+        self.update_resume();
+        self.p.active_tabs = if restore {
+            self.active.clone()
+        } else {
+            HashMap::new()
+        };
+        let ok = self.write_state_file();
+        self.last_save = Instant::now();
+        if ok {
+            self.save_dirty = false;
+        } else {
+            log::warn!("saving state.json failed; will retry");
+        }
+    }
+
+    /// The tabs that state.json keeps: pinned and favorite tabs always, normal tabs when restoring.
+    fn saved_tabs(&self, restore: bool) -> Vec<Saved> {
+        self.tabs
             .iter()
             .filter(|t| t.kind != Kind::Normal || (restore && t.url != "about:blank"))
             .map(|t| Saved {
@@ -85,25 +103,19 @@ impl Browser {
                 // Large inline icons are kept in memory only, not written to disk.
                 favicon: t.favicon.clone().filter(|f| f.len() <= FAVICON_PERSIST_MAX),
             })
-            .collect();
-        self.update_resume();
-        self.p.active_tabs = if restore {
-            self.active.clone()
-        } else {
-            HashMap::new()
-        };
+            .collect()
+    }
+
+    /// Writes state.json. A split view is saved with the sidebar state from before it, which is the
+    /// state to come back to.
+    fn write_state_file(&mut self) -> bool {
         let live_collapsed = self.p.sidebar_collapsed;
         if let Some(sp) = &self.split {
             self.p.sidebar_collapsed = sp.prev_collapsed;
         }
         let ok = self.p.save(&self.root.join("state.json"));
         self.p.sidebar_collapsed = live_collapsed;
-        self.last_save = Instant::now();
-        if ok {
-            self.save_dirty = false;
-        } else {
-            log::warn!("saving state.json failed; will retry");
-        }
+        ok
     }
 }
 

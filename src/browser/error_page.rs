@@ -1,5 +1,12 @@
 //! The local document shown when WebView2 cannot complete a page navigation.
 
+use super::*;
+use std::time::Duration;
+
+/// How long a failed navigation is watched before its error page is shown. A failure that another navigation
+/// follows at once (a redirect, a page reloading itself) is not an error to show.
+pub const SETTLE: Duration = Duration::from_millis(400);
+
 const HTML: &str = include_str!("../../ui/error.html");
 const CSS: &str = include_str!("../../ui/error.css");
 const P5_JS: &str = include_str!("../../node_modules/p5/lib/p5.min.js");
@@ -46,7 +53,7 @@ pub(super) fn injection_script(
     ))
 }
 
-/// Selects the provided sketch by status while seeding its p5.js randomness from that status.
+/// Picks one of the three sketches from the status code.
 fn error_art(seed: i32) -> &'static str {
     match seed.rem_euclid(3) {
         0 => TRUCHET_ART,
@@ -76,6 +83,23 @@ fn web_error_name(status: i32) -> &'static str {
         17 => "ERR_INVALID_AUTH_CREDENTIALS",
         18 => "ERR_PROXY_AUTH_REQUESTED",
         _ => "ERR_FAILED",
+    }
+}
+
+impl Browser {
+    /// Shows the error page in a tab whose failed navigation has settled (see `show_error_page_after_settling`).
+    pub(super) fn show_error_page(&self, tab: &str, script: &str) {
+        let Some(wv) = self
+            .tabs
+            .iter()
+            .find(|t| t.id == tab)
+            .and_then(|t| t.webview.as_ref())
+        else {
+            return;
+        };
+        if let Err(error) = wv.evaluate_script(script) {
+            log::warn!("showing the navigation error page failed: {error}");
+        }
     }
 }
 

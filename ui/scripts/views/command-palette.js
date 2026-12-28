@@ -1,8 +1,5 @@
-/* ---------- command palette ----------
-   The search for tabs, bookmarks, commands, visited sites and history. It opens as
-   a panel over the page that is showing (the page is dimmed; see SNAPSHOT_VIEWS in core/views.js) or
-   over the empty stage. Escape (dialog.js), a click on the dimmed area, or running an item closes it.
-   Items come from palette-items.js. */
+/* The command palette: search for tabs, bookmarks, commands, sites and history. It opens over the page
+   (dimmed, see SNAPSHOT_VIEWS in core/views.js) or the empty stage. Items come from palette-items.js. */
 
 let palInput = null;
 let palList = null;
@@ -13,12 +10,10 @@ let palTimer = 0;
 
 function buildPalette(v) {
   const wrap = el("div", "pal-wrap");
-  wrap.addEventListener("pointerdown", (e) => {
-    if (e.target === wrap) closeView();
-  });
   const panel = el("div", "pal");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Search and commands");
+  closeOnBackdropPress(wrap, panel);
   palInput = paletteInput();
   palList = el("div", "pal-list");
   palList.id = "pal-res";
@@ -63,7 +58,7 @@ function onPaletteInput() {
   );
 }
 
-/* Arrows move the selection and Enter runs it. Escape is left to dialog.js, which closes the view. */
+/* Arrows move the selection and Enter runs it. Escape is left to dialog.js. */
 function onPaletteKey(e) {
   const n = palItems.length;
   if (e.key === "ArrowDown" && n) {
@@ -176,7 +171,7 @@ function palHint(key, label) {
   return s;
 }
 
-/* Ctrl+T and the New tab row: focus the search if it is already open, else open it. */
+/* Ctrl+T and the New tab row: focus the search if the palette is already open. */
 window.__focusNewTab = () => {
   if (palInput) palInput.focus();
 };

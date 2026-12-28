@@ -1,10 +1,7 @@
 //! Keyboard shortcuts that must work while a page owns keyboard focus, and the user-editable
-//! keymap behind them.
-//!
-//! A shortcut is a *chord* such as `Ctrl+Shift+T`. Every action has an id, a default chord and
-//! an optional override stored in `state.json` (`""` means the user removed it). The merged
-//! chord to command table lives in a global so WebView2's accelerator callback can read it
-//! without touching `Browser`.
+//! keymap behind them. A chord such as `Ctrl+Shift+T` maps to a command; `state.json` holds the
+//! user's overrides (`""` means removed). The merged table is a global, so the WebView2
+//! accelerator callback can read it without touching `Browser`.
 
 use super::*;
 use std::sync::{
@@ -24,6 +21,11 @@ static KEYMAP: Mutex<Option<Keymap>> = Mutex::new(None);
 static CAPTURING: AtomicBool = AtomicBool::new(false);
 
 /// Name of a virtual key as used in chords, or `None` for keys that cannot be bound.
+/// Every virtual key that has a name in chords.
+fn key_names() -> impl Iterator<Item = String> {
+    (0u32..=0xFF).filter_map(key_name)
+}
+
 fn key_name(vk: u32) -> Option<String> {
     let name = match vk {
         0x41..=0x5A | 0x30..=0x39 => char::from_u32(vk)?.to_string(),
@@ -92,13 +94,10 @@ fn normalize_chord(chord: &str) -> Option<String> {
     let mut key = key?;
     if key.len() == 1 {
         key = key.to_ascii_uppercase();
-    } else if let Some(canonical) = (0u32..=0xFF)
-        .filter_map(key_name)
-        .find(|k| k.eq_ignore_ascii_case(&key))
-    {
+    } else if let Some(canonical) = key_names().find(|k| k.eq_ignore_ascii_case(&key)) {
         key = canonical;
     }
-    if !(0u32..=0xFF).filter_map(key_name).any(|k| k == key) {
+    if !key_names().any(|k| k == key) {
         return None;
     }
     if !(ctrl || alt || is_function_key(&key)) {
@@ -200,7 +199,7 @@ pub(super) fn assign(
     moved.map_or(Assigned::Done, Assigned::Moved)
 }
 
-/// Maps WebView2 accelerator keys (Win32 VK_* values) to browser commands.
+/// The browser command for a Win32 virtual key with modifiers, or `None` when it is not a shortcut.
 pub(super) fn browser_shortcut(
     key: u32,
     ctrl: bool,
@@ -216,96 +215,6 @@ pub(super) fn browser_shortcut(
         .get_or_insert_with(|| build_keymap(&HashMap::new()))
         .get(&chord)
         .copied()
-}
-
-#[cfg(windows)]
-pub(super) fn register_browser_shortcuts(
-    webview: &WebView,
-    proxy: EventLoopProxy<UserEvent>,
-    tab: String,
-) {
-    use webview2_com::{AcceleratorKeyPressedEventHandler, Microsoft::Web::WebView2::Win32::*};
-    use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
-
-    unsafe {
-        let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_sender, args| {
-            let Some(args) = args else { return Ok(()) };
-            let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
-            args.KeyEventKind(&mut kind)?;
-            let key_down = kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
-                || kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN;
-            let key_up = kind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP
-                || kind == COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_UP;
-            if !key_down && !key_up {
-                return Ok(());
-            }
-
-            let mut key_event_lparam = 0;
-            args.KeyEventLParam(&mut key_event_lparam)?;
-            let mut virtual_key = 0;
-            args.VirtualKey(&mut virtual_key)?;
-            let is_down = |virtual_key| GetAsyncKeyState(virtual_key) < 0;
-            if matches!(virtual_key, 0x12 | 0xA4 | 0xA5) {
-                if key_down && key_event_lparam & (1 << 30) == 0 {
-                    let _ = proxy.send_event(UserEvent::DevToolsAim {
-                        tab: tab.clone(),
-                        active: true,
-                    });
-                } else if key_up && !is_down(0x12) && !is_down(0xA4) && !is_down(0xA5) {
-                    let _ = proxy.send_event(UserEvent::DevToolsAim {
-                        tab: tab.clone(),
-                        active: false,
-                    });
-                }
-            }
-            if !key_down {
-                return Ok(());
-            }
-            let command = browser_shortcut(
-                virtual_key,
-                is_down(0x11), // VK_CONTROL
-                is_down(0x12), // VK_MENU
-                is_down(0x10), // VK_SHIFT
-            );
-
-            // Ctrl+Z from a page: right after something undoable, offer it as undo. The key is
-            // not consumed, so a text field still gets its own undo (native code checks for one).
-            if command.is_none()
-                && virtual_key == 0x5A // Z
-                && is_down(0x11)
-                && !is_down(0x12)
-                && !is_down(0x10)
-                && !tab.is_empty()
-                && key_event_lparam & (1 << 30) == 0
-                && super::undo::undo_window_open()
-            {
-                let _ = proxy.send_event(UserEvent::Shortcut {
-                    tab: String::new(),
-                    command: "undo_soft".to_string(),
-                });
-            }
-
-            if let Some(command) = command {
-                args.SetHandled(true)?;
-                // Ignore auto-repeat after suppressing WebView2's default action.
-                if key_event_lparam & (1 << 30) != 0 {
-                    return Ok(());
-                }
-                let _ = proxy.send_event(UserEvent::Shortcut {
-                    tab: tab.clone(),
-                    command: command.to_string(),
-                });
-            }
-            Ok(())
-        }));
-        let mut token = 0;
-        if let Err(error) = webview
-            .controller()
-            .add_AcceleratorKeyPressed(&handler, &mut token)
-        {
-            log::warn!("registering WebView2 keyboard shortcuts failed: {error}");
-        }
-    }
 }
 
 #[cfg(test)]

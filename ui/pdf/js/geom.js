@@ -88,9 +88,8 @@ async function openLib(bytes, name, password) {
 /* A file the tools work on: {name, bytes, pages, password}. */
 async function describeFile(file) {
   const bytes = file.bytes || (await readBytes(file));
-  const name = file.name;
-  const { lib, password } = await openLib(bytes, name, file.password);
-  return { name, bytes, pages: lib.getPageCount(), password };
+  const { lib, password } = await openLib(bytes, file.name, file.password);
+  return { name: file.name, bytes, pages: lib.getPageCount(), password };
 }
 
 async function saveLib(lib, opts) {

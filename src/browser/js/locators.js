@@ -26,7 +26,6 @@
   const out = [];
   const add = (l, t) => t && out.push({ k: "i", l, t, e: true });
 
-  /* ---- the address under the pointer ---- */
   if (url) {
     const ref = location.href;
     add(
@@ -40,7 +39,6 @@
     out.push({ k: "s" });
   }
 
-  /* ---- CSS selector: shortest unique path, preferring ids and test attributes ---- */
   const unique = (sel) => {
     try {
       return document.querySelectorAll(sel).length === 1;
@@ -85,7 +83,6 @@
     return parts.join(" > ");
   };
 
-  /* ---- role and accessible name (the common cases of the ARIA mapping) ---- */
   const type = (el.getAttribute("type") || "text").toLowerCase();
   const INPUT_ROLES = {
     button: "button",
@@ -153,7 +150,6 @@
   const placeholder = short(el.getAttribute("placeholder"));
   const ownText = el.children.length === 0 ? short(el.textContent) : "";
 
-  /* ---- Playwright: the most user-facing locator that exists ---- */
   let pw = `page.locator(${q(css)})`;
   if (testId) {
     pw =
@@ -172,7 +168,6 @@
     pw = `page.getByText(${q(ownText)})`;
   }
 
-  /* ---- Puppeteer: aria selector when there is a role and name, else CSS ---- */
   const pp =
     role && name && !/[\]"\\]/.test(name)
       ? `page.locator(${q(`::-p-aria(${name}[role="${role}"])`)})`

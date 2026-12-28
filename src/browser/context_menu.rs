@@ -1,12 +1,7 @@
-//! The page's right-click menu. Windows only: WebView2 builds the menu and normally draws it with
-//! the system's look. Here the request is held back (a deferral), its entries are listed, and the
-//! page shows them in `js/context-menu.js`, styled like the sidebar's own menus. The choice comes
-//! back as the id of one of WebView2's own commands, so Copy, Paste, Save as, Inspect and the rest
-//! behave exactly as in the native menu. Entries made here (open in a new tab, copy a clean link,
-//! search) use negative ids.
-//!
-//! The page is untrusted: its answer counts only with the one-time token made when the menu opens,
-//! and only for the tab the menu belongs to.
+//! The page's right-click menu (Windows only). The request is held back, and the entries are shown
+//! in `js/context-menu.js`. A pick comes back as a WebView2 command id, or a negative id for the
+//! entries added here. The page is untrusted: its answer counts only with the menu's one-time token
+//! and for the tab the menu belongs to.
 
 use super::*;
 

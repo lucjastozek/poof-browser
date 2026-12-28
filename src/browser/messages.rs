@@ -319,7 +319,6 @@ pub(super) enum Cmd {
     SetFeedback {
         sound: bool,
     },
-    /// Opens the small quick-search window.
     OpenMini,
     /// Play or pause the media of a tab (the mini player).
     MediaToggle {
@@ -336,26 +335,21 @@ pub(super) enum Cmd {
     RemoveExt {
         dir: String,
     },
-    /// Stops the page that is loading in the visible tab.
     StopLoading,
-    /// Opens an extension's popup (a `chrome-extension://` page) under its toolbar button. `right` is the
-    /// button's right edge in CSS pixels.
+    /// Opens an extension's popup under its toolbar button; `right` is that button's right edge (CSS px).
     ExtPopup {
         url: String,
         right: f64,
     },
-    /// Closes the extension popup, if one is open.
     ExtPopupClose,
-    /// Opens the page tools menu as a native popover under the topbar's tools button. `items` are its rows (see
-    /// the sidebar's `toolRowsForPopover`); `right` and `bottom` are the button's edges in CSS pixels.
+    /// Opens the page tools menu as a native popover; `items` are its rows (`toolRowsForPopover` in the
+    /// sidebar), `right` and `bottom` the button's edges in CSS pixels.
     ToolsPopover {
         items: serde_json::Value,
         right: f64,
         bottom: f64,
     },
-    /// Closes the page tools popover, if one is open.
     ToolsPopoverClose,
-    /// Pins or unpins an extension on the toolbar.
     PinExt {
         dir: String,
         on: bool,
@@ -436,7 +430,6 @@ pub(super) enum Cmd {
     ResumeDownload {
         id: String,
     },
-    /// Cancels a running download.
     CancelDownload {
         id: String,
     },
@@ -487,7 +480,6 @@ pub(super) enum Cmd {
     OpenDownload {
         id: String,
     },
-    /// Show the downloaded file in the system file manager.
     ShowDownload {
         id: String,
     },
@@ -496,14 +488,12 @@ pub(super) enum Cmd {
         id: String,
     },
     ClearDownloads,
-    /// The settings view asks whether poof is the default browser.
     DefaultBrowserStatus,
     SetDefaultBrowser,
     /// The welcome tour ended (finished, skipped or closed): it is not shown again.
     WelcomeDone,
     /// The settings view asks for the installed version and the update checker's status.
     UpdateStatus,
-    /// The settings view asks for a check against the latest release now.
     CheckUpdates,
     ListPasswords,
     RevealPassword {

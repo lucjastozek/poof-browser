@@ -1,10 +1,9 @@
-/* ---------- keyboard layer, part 2: overlays and icon-only controls ----------
-   Menus return focus to where they were opened, dialogs and popover panels get a role,
-   first focus and a Tab trap, and icon-only buttons get an accessible name. */
+/* Overlays for the keyboard layer: menus return focus, dialogs and panels get a role, first focus and a
+   Tab trap, and icon-only buttons get an accessible name. */
 (() => {
   const side = $("side");
 
-  /* ----- menus give focus back to where they were opened ----- */
+  // Menus give focus back to where they were opened.
   new MutationObserver((records) => {
     for (const r of records)
       for (const n of r.removedNodes) {
@@ -19,7 +18,7 @@
       }
   }).observe(side, { childList: true });
 
-  /* ----- dialogs: role, first focus, Tab trap ----- */
+  // Dialogs: role, first focus and a Tab trap.
   const FOCUSABLE =
     'button:not([disabled]),a[href],input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   const focusables = (root) =>
@@ -74,7 +73,7 @@
     true,
   );
 
-  /* ----- popover panels (downloads, history, passwords): name, focus in, focus back ----- */
+  // Popover panels (downloads, history, passwords): named, focus in, focus back.
   const PANELS = ["downloads-panel", "history-panel", "passwords-panel"];
   const PANEL_NAME = {
     "downloads-panel": "Downloads",
@@ -123,7 +122,7 @@
     }
   }).observe(document.body, { childList: true });
 
-  /* ----- names for icon-only controls (Voice Control says "click Close") ----- */
+  // Icon-only controls get a name from their tooltip (Voice Control says "click Close").
   const iconOnly = (b) => !b.textContent.trim();
   function nameIt(n) {
     if (n.matches("button,[role=button]") && iconOnly(n)) {

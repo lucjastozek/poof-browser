@@ -45,6 +45,12 @@ def set_exts(pg, list_=EXTS):
 def sent(pg, cmd):
     return [m for m in pg.evaluate("window.__sent") if m.get("cmd") == cmd]
 
+def pick_tool(pg, label):
+    # The tools menu is a native popover: the browser reports a pick by the row's position.
+    pg.locator("#toolsBtn").click(); pg.wait_for_timeout(40)
+    pg.evaluate("(l) => window.__toolsPick(toolsRows.findIndex((r) => r.label === l))", label)
+    pg.wait_for_timeout(60)
+
 def shown(pg, sel):
     return pg.evaluate("(s) => { const e = document.querySelector(s); return !!e && e.offsetParent !== null; }", sel)
 
@@ -57,11 +63,11 @@ with sync_playwright() as p:
     check(any(m.get("cmd") == "list_ext" for m in pg0.evaluate("window.__sent")), "the sidebar asks for the extension list when it loads")
     pg0.close()
 
-    # --- 1. the manager is an overlay over the page, from the puzzle button
+    # --- 1. the manager is an overlay over the page, from the page tools menu
     pg = fresh(b, PAGE)
     set_exts(pg)
-    pg.locator("#pageToolbar .ib[aria-label='Extensions']").first.click(); pg.wait_for_timeout(60)
-    check(shown(pg, ".ext-panel"), "the puzzle button opens the extensions manager")
+    pick_tool(pg, "Extensions")
+    check(shown(pg, ".ext-panel"), "the page tools menu's Extensions item opens the manager")
     check(sent(pg, "overlay") and sent(pg, "overlay")[-1].get("snapshot") is True, "over a page: the browser captures the page behind it")
     pg.evaluate("window.__pageBackdrop('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')"); pg.wait_for_timeout(200)
     check(pg.evaluate("document.getElementById('stage').classList.contains('has-backdrop')"), "the dimmed page shows behind the manager")
@@ -158,29 +164,29 @@ with sync_playwright() as p:
     pg.evaluate("window.__sent = []")
     pinned.click(button="right"); pg.wait_for_timeout(30)
     check(sent(pg, "overlay") and sent(pg, "overlay")[-1].get("snapshot") is True, "the menu takes a picture of the page, so the page cannot cover it")
-    check(pg.locator(".ext-menu").count() == 0, "the menu waits for the picture (the page is still on screen until then)")
+    check(pg.locator(".float-menu").count() == 0, "the menu waits for the picture (the page is still on screen until then)")
     pg.evaluate("window.__pageBackdrop('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')"); pg.wait_for_timeout(200)
-    check(pg.locator(".ext-menu").count() == 1, "once the picture is in place, the menu appears")
+    check(pg.locator(".float-menu").count() == 1, "once the picture is in place, the menu appears")
     check(sent(pg, "backdrop_ready"), "the sidebar reports the picture, so the browser hides the page")
     pg.evaluate("window.dispatchEvent(new Event('blur'))"); pg.wait_for_timeout(20)
-    check(pg.locator(".ext-menu").count() == 1, "the menu stays open when focus moves (a blur does not close it)")
-    items = pg.locator(".ext-menu [role=menuitem]").all_text_contents()
+    check(pg.locator(".float-menu").count() == 1, "the menu stays open when focus moves (a blur does not close it)")
+    items = pg.locator(".float-menu [role=menuitem]").all_text_contents()
     check(items == ["Options", "Manage extension", "Unpin from toolbar", "Remove from poof"], f"right-click gives Chrome's menu ({items})")
-    check(pg.locator(".ext-menu-sep").count() == 1, "the menu has the separator before the removal items")
+    check(pg.locator(".float-menu-sep").count() == 1, "the menu has the separator before the removal items")
     check(not sent(pg, "float_menu"), "the menu is not a separate native view")
-    pg.locator(".ext-menu [role=menuitem]", has_text="Options").click(); pg.wait_for_timeout(30)
+    pg.locator(".float-menu [role=menuitem]", has_text="Options").click(); pg.wait_for_timeout(30)
     check(sent(pg, "new_tab") and sent(pg, "new_tab")[-1]["input"] == "chrome-extension://adblock/options.html", "Options opens the options page in a tab")
-    check(pg.locator(".ext-menu").count() == 0, "the menu closes after an item")
+    check(pg.locator(".float-menu").count() == 0, "the menu closes after an item")
     pinned.click(button="right"); pg.wait_for_timeout(30); pg.evaluate("window.__pageBackdrop(null)"); pg.wait_for_timeout(40)
     pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(20)
     check(pg.evaluate("document.activeElement.textContent") == "Manage extension", "arrow keys move through the menu")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(30)
-    check(pg.locator(".ext-menu").count() == 0, "Escape closes the menu")
+    check(pg.locator(".float-menu").count() == 0, "Escape closes the menu")
     pinned.focus(); pg.keyboard.press("Shift+F10"); pg.wait_for_timeout(30); pg.evaluate("window.__pageBackdrop(null)"); pg.wait_for_timeout(40)
-    check(pg.locator(".ext-menu").count() == 1, "Shift+F10 on a pinned icon opens the same menu")
+    check(pg.locator(".float-menu").count() == 1, "Shift+F10 on a pinned icon opens the same menu")
     pg.keyboard.press("Escape")
     pinned.click(button="right"); pg.wait_for_timeout(30); pg.evaluate("window.__pageBackdrop(null)"); pg.wait_for_timeout(40)
-    pg.locator(".ext-menu [role=menuitem]", has_text="Unpin from toolbar").click(); pg.wait_for_timeout(30)
+    pg.locator(".float-menu [role=menuitem]", has_text="Unpin from toolbar").click(); pg.wait_for_timeout(30)
     check(sent(pg, "pin_ext") and sent(pg, "pin_ext")[-1] == {"cmd": "pin_ext", "dir": "adblock", "on": False}, "Unpin from the menu sends pin_ext")
     pg.close()
 
@@ -190,12 +196,12 @@ with sync_playwright() as p:
     pg.locator("#pinnedExts .pinned-ext").first.click(button="right"); pg.wait_for_timeout(20)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(20)
     pg.evaluate("window.__pageBackdrop(null)"); pg.wait_for_timeout(40)
-    check(pg.locator(".ext-menu").count() == 0, "Escape before the picture: the menu does not appear later")
+    check(pg.locator(".float-menu").count() == 0, "Escape before the picture: the menu does not appear later")
     pg.close()
     pg = fresh(b, NO_PAGE)
     set_exts(pg)
     pg.locator("#pinnedExts .pinned-ext").first.click(button="right"); pg.wait_for_timeout(20)
-    check(pg.locator(".ext-menu").count() == 1, "with no page, the menu appears at once")
+    check(pg.locator(".float-menu").count() == 1, "with no page, the menu appears at once")
     pg.close()
 
     # --- 8b. an extension without a popup: a click opens its details, and the menu has no Options

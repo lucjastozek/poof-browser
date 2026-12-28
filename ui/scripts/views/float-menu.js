@@ -1,19 +1,11 @@
-/* ---------- floating menu: a short list of actions over the page ----------
-   A native page view draws above the sidebar, so a menu that reaches the page cannot just be drawn.
-   It opens the "floatmenu" view instead, the same way the palette and settings do: the page is captured
-   and hidden, and the menu sits on its picture. Items are `[label, run]` pairs or objects, and "-" is a
-   separator. An object may also carry an `icon`, a `tint` (a colour token), a `hint` (a shortcut chord,
-   shown at the right) and `disabled`. It closes on a click outside, Escape, Tab or an item. Arrow keys,
-   Home and End move between the items that are not disabled. */
+/* A floating menu of actions over the page. Items are `[label, run]` pairs or objects ("-" is a separator;
+   an object may carry `icon`, `tint`, `hint` and `disabled`). The page is a native view that draws above the
+   sidebar, so the menu opens the "floatmenu" view and sits on the picture of the page. */
 
 const FLOAT_MENU_EDGE = 6; // px kept between the menu and the edges of the window
 
 let floatMenuEl = null; // the open menu, if any
 let floatMenuAnchor = null; // the button that opened it: its own click toggles the menu
-
-function isFloatMenuOpen() {
-  return !!floatMenuEl;
-}
 
 /* A point on the window, as the rectangle a menu is placed against. */
 function pointRect(e) {
@@ -45,8 +37,7 @@ function closeFloatMenu() {
 
 function onFloatMenuOutside(e) {
   if (!floatMenuEl || floatMenuEl.contains(e.target)) return;
-  // The button that opened the menu handles its own click, which closes it.
-  if (floatMenuAnchor && floatMenuAnchor.contains(e.target)) return;
+  if (floatMenuAnchor && floatMenuAnchor.contains(e.target)) return; // the anchor toggles by its own click
   closeFloatMenu();
 }
 
@@ -119,8 +110,7 @@ function floatMenuRow(entry, index) {
   if (item.hint) row.append(el("kbd", "float-menu-hint", item.hint));
   row.disabled = !!item.disabled;
   row.onclick = () => {
-    // Dismiss the menu first; the item may open another view, which must not be closed again.
-    dismissFloatMenu();
+    dismissFloatMenu(); // first: the item may open another view, which must not be closed again
     item.run();
     if (ov === "floatmenu") closeView(); // an item that only sends a command leaves the picture to close
   };
@@ -141,18 +131,16 @@ function paintFloatMenu(at, entries, opts) {
   if (first) first.focus({ preventScroll: true });
 }
 
-/* Shows the menu against the rectangle `at` (window pixels). `opts.anchor` is the button that opened it,
-   `opts.align` ("start" or "end") and `opts.gap` place it below that rectangle. */
+/* Shows the menu against the rectangle `at` (window pixels); `opts` has `anchor`, `align` and `gap`. */
 function showFloatMenu(at, entries, opts = {}) {
   closeFloatMenu();
   floatMenuAnchor = opts.anchor || null;
-  if (ov) return paintFloatMenu(at, entries, opts); // another view is open: the menu goes over it
+  if (ov) return paintFloatMenu(at, entries, opts);
   if (!(S && S.active)) {
-    openView("floatmenu"); // no page: nothing can cover the menu
+    openView("floatmenu");
     return paintFloatMenu(at, entries, opts);
   }
-  // A page is showing: the menu appears over its picture once the sidebar has it. Until then the page is
-  // still on screen, and would cover the menu.
+  // Until the sidebar has the picture of the page, the live page is still on screen and would cover the menu.
   openView("floatmenu");
   window.__whenBackdrop(() => {
     if (ov === "floatmenu") paintFloatMenu(at, entries, opts);

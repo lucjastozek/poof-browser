@@ -1,22 +1,19 @@
-/* DevTools panel: shell, tabs, toolbars and the parts every tab shares.
-   Colours come from styles/foundation/theme.css. */
+/* DevTools panel: shell, tabs, toolbars and the parts every tab shares. Colours come from
+   styles/foundation/theme.css. */
 :root {
   --dt-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
   --dt-row: 16px;
   --dt-indent: 12px;
   --dt-arrow: 16px;
 }
-* {
-  box-sizing: border-box;
-}
-/* `hidden` must always hide: component rules such as `.dt-row { display: flex }` would otherwise
-   win and leave empty lines (the closing-tag rows of nodes with no closing tag). */
+/* `hidden` always hides, even where a component sets display (an empty closing-tag row would show
+   otherwise). */
 [hidden] {
   display: none !important;
 }
-/* The native bars are hidden: js/dt-scrollbars.js draws the same thin accent bars the browser
-   draws in pages, one per scrolling area. */
+/* The native bars are hidden; js/dt-scrollbars.js draws the thin accent bars instead. */
 * {
+  box-sizing: border-box;
   scrollbar-width: none;
 }
 *::-webkit-scrollbar {
@@ -100,9 +97,6 @@ button {
   flex: 1;
   min-height: 0;
 }
-.dt-pane[hidden] {
-  display: none;
-}
 .dt-toolbar {
   display: flex;
   align-items: center;
@@ -146,9 +140,6 @@ button {
 .dt-filter:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -1px;
-}
-.dt-filter[hidden] {
-  display: none;
 }
 .dt-dim {
   color: var(--ink-3);
