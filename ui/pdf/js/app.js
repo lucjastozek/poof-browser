@@ -213,6 +213,9 @@ function initDrop() {
   });
 }
 
+/* Keys that show the next or previous page in full screen (see presentStep). */
+const PRESENT_NEXT = new Set(["ArrowRight", "ArrowDown", "PageDown", " "]);
+const PRESENT_PREV = new Set(["ArrowLeft", "ArrowUp", "PageUp", "Backspace"]);
 function initKeys() {
   addEventListener("keydown", (e) => {
     if (document.querySelector(".scrim")) return;
@@ -231,6 +234,12 @@ function initKeys() {
     else if (mod && key === "0") (e.preventDefault(), setZoom("width"));
     else if ((key === "f3" || (mod && key === "g")) && Find.q)
       (e.preventDefault(), stepFind(e.shiftKey ? -1 : 1));
+    else if (!typing && !mod && key === "f")
+      (e.preventDefault(), toggleFullscreen());
+    else if (!typing && document.fullscreenElement && PRESENT_NEXT.has(e.key))
+      (e.preventDefault(), presentStep(1));
+    else if (!typing && document.fullscreenElement && PRESENT_PREV.has(e.key))
+      (e.preventDefault(), presentStep(-1));
     else if (!typing && key === "home") (e.preventDefault(), goToPage(1));
     else if (!typing && key === "end") (e.preventDefault(), goToPage(V.doc.n));
     else if (!typing && !mod && key === "n") goToPage(V.current + 1);
@@ -242,6 +251,8 @@ function boot() {
   initViewerInput();
   initDrop();
   initKeys();
+  // The page's scrollbar look (see src/browser/js/scrollbar.js) also applies to the page list.
+  window.__poofSbTarget?.($("scroll"));
   buildHome();
   const params = new URLSearchParams(location.search);
   const source = params.get("u");

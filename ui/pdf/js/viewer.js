@@ -185,18 +185,26 @@ function relayout(keep) {
     ZOOM_MIN,
     ZOOM_MAX,
   );
-  let y = PAD;
+  // In full screen the pages sit one after another with no margin, and the space above the first and below the
+  // last page is only background: half the view on each side, so any page can be centred (see showPresentPage).
+  const presenting = !!document.fullscreenElement;
+  const gap = presenting ? 0 : PAGE_GAP;
+  const edge = presenting ? box.clientHeight / 2 : PAD;
+  let y = edge;
   V.tops = V.pages.map((p) => {
     const n = natural(p);
     p.el.style.width = n.w * V.scale + "px";
     p.el.style.height = n.h * V.scale + "px";
     p.el.style.setProperty("--scale-factor", V.scale);
     const top = y;
-    y += n.h * V.scale + PAGE_GAP;
+    y += n.h * V.scale + gap;
+    if (presenting) p.el.style.top = top + "px";
+    else p.el.style.top = "";
     return top;
   });
-  $("pages").style.height = y - PAGE_GAP + PAD + "px";
-  if (anchor)
+  $("pages").style.height = y - gap + edge + "px";
+  if (document.fullscreenElement) showPresentPage(presentPage);
+  else if (anchor)
     box.scrollTop =
       V.tops[anchor.i] + anchor.f * natural(V.pages[anchor.i]).h * V.scale;
   V.emit("zoom", V.scale);
@@ -242,12 +250,14 @@ function rerenderAll() {
 }
 function goToPage(n, frac = 0) {
   if (!V.doc) return;
+  if (document.fullscreenElement) return showPresentPage(Math.round(n));
   const i = clamp(Math.round(n) - 1, 0, V.pages.length - 1);
   scrollBox().scrollTop =
     V.tops[i] - PAD + frac * natural(V.pages[i]).h * V.scale;
 }
 function updateCurrent() {
   if (!V.doc || !V.tops.length) return;
+  if (document.fullscreenElement) return presentFollow();
   const box = scrollBox();
   const i = pageAt(box.scrollTop + box.clientHeight * 0.35) + 1;
   if (i !== V.current) {

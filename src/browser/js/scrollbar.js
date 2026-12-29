@@ -8,15 +8,18 @@
     drag = null,
     hover = false,
     ready = false,
-    raf = 0;
+    raf = 0,
+    target = null; // an element of the page that scrolls by itself (see __poofSbTarget)
 
   const root = () => document.documentElement;
-  const scroller = () => document.scrollingElement || document.documentElement;
+  const scroller = () =>
+    target || document.scrollingElement || document.documentElement;
   const fill = () => "color-mix(in srgb, " + color + " 65%, transparent)";
 
   // The scrollbar that applies to the viewport comes from <html>, or from <body> when
   // <html> leaves overflow at its default.
   const scrollable = () => {
+    if (target) return true;
     const r = root(),
       b = document.body;
     let ov = getComputedStyle(r).overflowY;
@@ -148,6 +151,28 @@
         );
     }
     layout();
+  };
+
+  // Puts the overlay on an element that scrolls by itself (the PDF viewer's page list), with the same look as
+  // the page's own scrollbar. The element's native scrollbar is hidden.
+  window.__poofSbTarget = (el) => {
+    if (!el || target === el || !root()) return;
+    target = el;
+    const style = document.createElement("style");
+    style.textContent =
+      ".poof-sb-target{scrollbar-width:none !important}" +
+      ".poof-sb-target::-webkit-scrollbar{display:none !important;width:0 !important;height:0 !important}";
+    root().appendChild(style);
+    el.classList.add("poof-sb-target");
+    el.addEventListener(
+      "scroll",
+      () => {
+        if (!drag) show();
+      },
+      { passive: true },
+    );
+    if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(el);
+    if (thumb) layout();
   };
 
   window.__poofSbVisible = (v) => {

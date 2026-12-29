@@ -49,7 +49,7 @@ On first launch, poof installs AdBlocker Ultimate from the Chrome Web Store. Rem
 - **Reading view** (F9) reformats the page for reading.
 - **Print** (Ctrl+P).
 - **Picture in picture**: a playing video pops out when you leave its tab, if you turned on auto picture in picture. Only videos you started yourself pop out. A video that was playing when you reloaded its page still counts if the site starts it again within three minutes. After you reopen the browser, the next video in a tab you had played one in before also counts, even if the site starts it on its own.
-- **Full screen** follows the site's own player and controls.
+- **Full screen** follows the site's own player and controls. In the PDF viewer, the full screen button (or F) shows the document one page at a time, from the first page, for presentations. A click, or the arrow keys, go to the next page, and Esc leaves full screen.
 
 ## Passwords
 

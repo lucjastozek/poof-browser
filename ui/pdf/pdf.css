@@ -63,6 +63,25 @@ button {
   background: var(--chrome);
   border-bottom: 1px solid var(--line);
 }
+/* Full screen shows the page alone: no toolbar, no thumbnails, and only the page on show (see showPresentPage).
+   Everything else is background. The toolbar comes back when full screen is left. */
+:fullscreen #bar,
+:fullscreen #side {
+  display: none !important;
+}
+#scroll.presenting {
+  overflow: hidden;
+}
+/* Full screen: each page is placed at its own position (top, set by relayout), centred, with no margin. */
+#scroll.presenting .pg {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+#scroll.presenting .pg:not(.shown) {
+  visibility: hidden;
+}
 .bar-left,
 .bar-right,
 .bar-mid {

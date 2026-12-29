@@ -120,14 +120,94 @@ function viewerMid() {
     iconBtn("minimize", "Zoom out", () => zoomBy(1 / 1.2)),
     zoomSelect,
     iconBtn("add", "Zoom in", () => zoomBy(1.2)),
-    iconBtn(
-      V.zoomMode === "width" ? "fullscreen" : "unfold-horizontal",
-      "Toggle fit width / fit page",
-      () => setZoom(V.zoomMode === "width" ? "page" : "width"),
-    ),
+    fullscreenButton(),
   );
   return mid;
 }
+/* Full screen for the document (for presentations): the page fits the screen, and the zoom the user had
+   comes back when leaving. The browser makes the window full screen when the page asks for it. */
+let fullscreenBtn = null;
+let zoomBeforeFullscreen = null;
+function toggleFullscreen() {
+  if (document.fullscreenElement)
+    return void document.exitFullscreen().catch(() => {});
+  document.documentElement
+    .requestFullscreen()
+    .catch(() => toast("Full screen is not available here."));
+}
+function fullscreenButton() {
+  fullscreenBtn = iconBtn("fullscreen", "Full screen (F)", toggleFullscreen);
+  syncFullscreenButton();
+  return fullscreenBtn;
+}
+function syncFullscreenButton() {
+  if (!fullscreenBtn) return;
+  const on = !!document.fullscreenElement;
+  const label = on ? "Leave full screen (F)" : "Full screen (F)";
+  fullscreenBtn.title = label;
+  fullscreenBtn.setAttribute("aria-label", label);
+  fullscreenBtn.replaceChildren(ic(on ? "fullscreen-exit" : "fullscreen", 18));
+}
+/* In full screen the document is a slideshow. Only the page on show is visible, centred on the background:
+   the other pages are hidden (see .pg in pdf.css), so not even their edges can be seen. */
+let presentPage = 1;
+let presentScroll = -1; // the scroll position the viewer last set itself
+function showPresentPage(n) {
+  if (!V.doc || !V.tops.length) return;
+  presentPage = clamp(Math.round(n), 1, V.doc.n);
+  const i = presentPage - 1;
+  V.pages.forEach((p, k) => p.el.classList.toggle("shown", k === i));
+  const box = scrollBox();
+  const h = natural(V.pages[i]).h * V.scale;
+  box.scrollTop = clamp(
+    V.tops[i] + h / 2 - box.clientHeight / 2,
+    0,
+    Math.max(0, box.scrollHeight - box.clientHeight),
+  );
+  presentScroll = box.scrollTop;
+  V.current = presentPage;
+  V.emit("page", presentPage);
+}
+/* A scroll the viewer did not set (find, a link) shows the page it lands on. */
+function presentFollow() {
+  const box = scrollBox();
+  if (Math.abs(box.scrollTop - presentScroll) < 2) return;
+  showPresentPage(pageAt(box.scrollTop + box.clientHeight / 2) + 1);
+}
+function presentStep(dir) {
+  if (!document.fullscreenElement || !V.doc) return;
+  showPresentPage(presentPage + dir);
+}
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  const box = scrollBox();
+  if (on) {
+    zoomBeforeFullscreen = V.zoomMode;
+    box.classList.add("presenting");
+    if (V.doc) {
+      presentPage = 1;
+      setZoom("page");
+      showPresentPage(1);
+    }
+  } else {
+    box.classList.remove("presenting");
+    if (V.pages) V.pages.forEach((p) => p.el.classList.remove("shown"));
+    if (zoomBeforeFullscreen != null) {
+      if (V.doc) setZoom(zoomBeforeFullscreen);
+      zoomBeforeFullscreen = null;
+    }
+  }
+  syncFullscreenButton();
+});
+/* A click on the page goes to the next page, except on links, form fields and text being selected. */
+$("scroll").addEventListener("click", (e) => {
+  if (!document.fullscreenElement || !V.doc) return;
+  if (typeof Ann !== "undefined" && Ann.active) return;
+  if (e.target.closest?.("a,button,input,select,textarea,.fw,.links")) return;
+  const selection = window.getSelection?.();
+  if (selection && !selection.isCollapsed) return;
+  presentStep(1);
+});
 function viewerRight() {
   const right = el("div", "bar-right");
   const edit = btn(
