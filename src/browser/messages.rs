@@ -133,12 +133,6 @@ pub(super) enum Cmd {
     Undo,
     /// Bring back the empty-list tips for favorites and pinned tabs.
     ResetHints,
-    PinTab {
-        id: String,
-    },
-    UnpinTab {
-        id: String,
-    },
     FavTab {
         id: String,
     },
@@ -157,9 +151,6 @@ pub(super) enum Cmd {
     /// Gives the keyboard focus back to a page after the sidebar borrowed it (clipboard copy).
     FocusTab {
         id: String,
-    },
-    CycleSpace {
-        dir: i32,
     },
     AddSpace(NewSpace),
     EditSpace {
@@ -329,9 +320,6 @@ pub(super) enum Cmd {
         id: String,
     },
     ListExt,
-    InstallExt {
-        input: String,
-    },
     RemoveExt {
         dir: String,
     },

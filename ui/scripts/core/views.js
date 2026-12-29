@@ -51,7 +51,7 @@ function openView(name) {
   ov = name;
   $("stage").hidden = false;
   send({ cmd: "overlay", open: true, snapshot });
-  build(name);
+  buildView(name);
 }
 /* Views that appear only once the page's picture is in place (the extension menu), so the page, still
    on screen until then, cannot cover them. Each runs once. */

@@ -62,17 +62,17 @@ function showFileMenu(e, f) {
   e.stopPropagation();
   rowMenu.remove();
   folderContextMenu.remove();
-  const items = [item("Open", { cmd: "open_file", id: f.id })];
+  const items = [rowMenuItem("Open", { cmd: "open_file", id: f.id })];
   if (!f.dir)
     items.push(
-      item("Open with default app", {
+      rowMenuItem("Open with default app", {
         cmd: "open_file",
         id: f.id,
         with_app: true,
       }),
     );
   items.push(
-    item(f.dir ? "Show in file manager" : "Show in folder", {
+    rowMenuItem(f.dir ? "Show in file manager" : "Show in folder", {
       cmd: "reveal_file",
       id: f.id,
     }),
@@ -84,7 +84,7 @@ function showFileMenu(e, f) {
     items.push(el("div", "folder-context-sep"));
   for (const x of folders)
     items.push(
-      item("Move to “" + x.name + "”", {
+      rowMenuItem("Move to “" + x.name + "”", {
         cmd: "move_file",
         id: f.id,
         folder_id: x.id,
@@ -92,14 +92,14 @@ function showFileMenu(e, f) {
     );
   if (f.folder_id)
     items.push(
-      item("Move out of folder", {
+      rowMenuItem("Move out of folder", {
         cmd: "move_file",
         id: f.id,
         folder_id: null,
       }),
     );
   items.push(el("div", "folder-context-sep"));
-  const del = item("Remove from sidebar", { cmd: "remove_file", id: f.id });
+  const del = rowMenuItem("Remove from sidebar", { cmd: "remove_file", id: f.id });
   del.classList.add("danger");
   items.push(del);
   placeMenu(rowMenu, items, e);

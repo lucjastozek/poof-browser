@@ -191,7 +191,7 @@ fn edit_body(body: &str, props: &[(String, String)], line_comments: bool, nl: &s
     if !added.is_empty() {
         edits.push(insertion(body, &decls, &added, nl));
     }
-    edits.sort_by(|a, b| b.0.cmp(&a.0));
+    edits.sort_by_key(|e| std::cmp::Reverse(e.0));
     let mut out = body.to_string();
     for (start, end, text) in edits {
         out.replace_range(start..end, &text);

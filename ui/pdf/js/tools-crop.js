@@ -12,7 +12,7 @@ defineTool({
   working: "Cropping…",
   main(wb, main) {
     const o = wb.opt;
-    o.page = { w: 595, h: 842 };
+    o.page = { w: A4_PT[0], h: A4_PT[1] };
     const stage = el("div", "crop-stage");
     const holder = el("div", "crop-page");
     const mask = el("div", "crop-keep");

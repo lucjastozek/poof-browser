@@ -94,11 +94,14 @@ fn decrypt(key: &[u8], blob: &[u8]) -> Decrypted {
             return Decrypted::Failed;
         }
         let (nonce, sealed) = body.split_at(NONCE_LEN);
+        let Ok(nonce) = <[u8; NONCE_LEN]>::try_from(nonce) else {
+            return Decrypted::Failed;
+        };
         let Ok(cipher) = Aes256Gcm::new_from_slice(key) else {
             return Decrypted::Failed;
         };
         return match cipher
-            .decrypt(Nonce::from_slice(nonce), sealed)
+            .decrypt(&Nonce::from(nonce), sealed)
             .ok()
             .and_then(|plain| String::from_utf8(plain).ok())
         {
@@ -148,7 +151,7 @@ mod tests {
         let nonce = [7u8; NONCE_LEN];
         let cipher = Aes256Gcm::new_from_slice(key).unwrap();
         let sealed = cipher
-            .encrypt(Nonce::from_slice(&nonce), password.as_bytes())
+            .encrypt(&Nonce::from(nonce), password.as_bytes())
             .unwrap();
         [b"v10".as_slice(), &nonce, &sealed].concat()
     }

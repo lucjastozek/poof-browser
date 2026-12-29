@@ -44,13 +44,6 @@ impl Browser {
             Cmd::ClearSiteData { id } => self.clear_site_data_and_reload(id.as_deref()),
             Cmd::UpdateProfileCleanup(hours) => self.update_profile_cleanup(hours),
             Cmd::ListExt => self.push_exts(),
-            Cmd::InstallExt { input } => match store::parse_id(&input) {
-                Some(id) => {
-                    self.toast("Installing extension…");
-                    self.spawn_install(id);
-                }
-                None => self.toast("That doesn’t look like a Web Store link or extension ID."),
-            },
             Cmd::RemoveExt { dir } => match store::remove(&self.root, &dir) {
                 Ok(()) => {
                     self.p.pinned_exts.retain(|d| d != &dir);

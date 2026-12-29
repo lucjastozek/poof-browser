@@ -39,9 +39,6 @@ fn open_undo_window() {
     UNDO_UNTIL.store(now_ms() + SOFT_UNDO_MS, Ordering::Relaxed);
 }
 
-/// Is the page's focused element something that has its own undo (a field, an editor, a frame)?
-const EDITING_JS: &str = "(()=>{let a=document.activeElement;while(a&&a.shadowRoot&&a.shadowRoot.activeElement)a=a.shadowRoot.activeElement;return !!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName)))})()";
-
 /// A tab taken out of `Browser::tabs`, with the position it had there.
 pub(super) struct ClosedTab {
     pub(super) index: usize,

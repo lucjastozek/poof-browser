@@ -1,4 +1,5 @@
-function build(name) {
+/* Fills the overlay stage with the named view. */
+function buildView(name) {
   const v = $("stage");
   if (name === "palette") buildPalette(v);
   else if (name === "blank") buildBlank(v);

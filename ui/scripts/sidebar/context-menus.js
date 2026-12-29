@@ -65,25 +65,26 @@ function rowTailItems(t, item) {
   tail.push(close);
   return tail;
 }
+/** A row-menu button; `cmd` is a message for the browser, or a function to run in place. */
+function rowMenuItem(label, cmd) {
+  return menuButton(rowMenu, label, typeof cmd === "function" ? cmd : () => send(cmd));
+}
 function showRowMenu(e, t) {
   e.preventDefault();
   e.stopPropagation();
   folderContextMenu.remove();
   rowMenu.remove();
-  // `cmd` is either a message for the browser or a function to run in place.
-  const item = (label, cmd) =>
-    menuButton(rowMenu, label, typeof cmd === "function" ? cmd : () => send(cmd));
-  const items = splitMenuItems(t, item);
+  const items = splitMenuItems(t, rowMenuItem);
   if (S.tabs.some((x) => x.id === t.id))
-    items.push(item("Pin tab", { cmd: "move_tab", id: t.id, to: "pinned", index: 9999 }));
+    items.push(rowMenuItem("Pin tab", { cmd: "move_tab", id: t.id, to: "pinned", index: 9999 }));
   if (S.pinned.some((x) => x.id === t.id))
-    items.push(item("Unpin tab", { cmd: "move_tab", id: t.id, to: "tab", index: 0 }));
+    items.push(rowMenuItem("Unpin tab", { cmd: "move_tab", id: t.id, to: "tab", index: 0 }));
   if (t.folder_id)
     items.push(
-      item("Remove from folder", { cmd: "move_tab_to_folder", id: t.id, folder_id: null }),
+      rowMenuItem("Remove from folder", { cmd: "move_tab_to_folder", id: t.id, folder_id: null }),
     );
   if (items.length) items.push(el("div", "folder-context-sep"));
-  items.push(...rowTailItems(t, item));
+  items.push(...rowTailItems(t, rowMenuItem));
   placeMenu(rowMenu, items, e);
 }
 // Measures the menu after it is in the DOM so it never spills past the sidebar or window.

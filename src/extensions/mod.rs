@@ -17,6 +17,7 @@ use wry::WebView;
 static LOADED_IDS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 /// Records the ID WebView2 gave the extension in folder `folder`.
+#[cfg(any(windows, test))]
 pub fn record_id(folder: &str, id: &str) {
     if let Ok(mut ids) = LOADED_IDS.lock() {
         ids.insert(folder.to_string(), id.to_string());

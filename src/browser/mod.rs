@@ -144,7 +144,6 @@ use sanitize::*;
 use scripts::*;
 #[cfg(windows)]
 use shortcut_hook::*;
-use shortcuts::*;
 use sidebar_page::*;
 use types::*;
 use webview_events::*;

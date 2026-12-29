@@ -1,6 +1,3 @@
-/* The idle tab the user picked, until its page is awake (cleared by the next state). */
-let pendingWake = null;
-
 /* The tab with this id in a state (favourites, pinned or loose tabs), or null. */
 function rowOf(s, id) {
   return (
@@ -63,10 +60,6 @@ function row(t, kind) {
   r.append(a);
   r.onclick = (e) => {
     if (noClick || e.target.closest(".row-rename")) return;
-    // An idle tab takes a moment to wake: it shows that from here, not from when its page is up.
-    if (!t.loaded) {
-      pendingWake = t.id;
-    }
     go({ cmd: "select_tab", id: t.id });
   };
   r.onauxclick = (e) => {

@@ -127,8 +127,11 @@
   function nameIt(n) {
     if (n.matches("button,[role=button]") && iconOnly(n)) {
       const t = (n.getAttribute("title") || "").split("\n")[0];
-      if (t && n.getAttribute("aria-label") !== t)
+      const fromTitle = n.dataset.nameFromTitle === "";
+      if (t && (fromTitle || !n.hasAttribute("aria-label")) && n.getAttribute("aria-label") !== t) {
         n.setAttribute("aria-label", t);
+        n.dataset.nameFromTitle = "";
+      }
     }
     if (n.matches("input:not([aria-label])") && n.placeholder)
       n.setAttribute("aria-label", n.placeholder);

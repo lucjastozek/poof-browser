@@ -6,7 +6,7 @@
 
 use aes_gcm::{
     aead::{Aead, AeadCore, KeyInit, OsRng, Payload},
-    Aes256Gcm, Key, Nonce,
+    Aes256Gcm, Nonce,
 };
 use anyhow::{anyhow, bail, Result};
 
@@ -23,7 +23,7 @@ pub fn new_key() -> VaultKey {
 }
 
 pub fn seal(key: &VaultKey, plaintext: &[u8]) -> Result<Vec<u8>> {
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
+    let cipher = Aes256Gcm::new(key.into());
     let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
     let encrypted = cipher
         .encrypt(
@@ -46,11 +46,13 @@ pub fn open(key: &VaultKey, sealed: &[u8]) -> Result<Vec<u8>> {
     if sealed.len() <= header || &sealed[..MAGIC.len()] != MAGIC {
         bail!("not a password vault");
     }
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key));
-    let nonce = Nonce::from_slice(&sealed[MAGIC.len()..header]);
+    let nonce: [u8; NONCE_LEN] = sealed[MAGIC.len()..header]
+        .try_into()
+        .map_err(|_| anyhow!("not a password vault"))?;
+    let cipher = Aes256Gcm::new(key.into());
     cipher
         .decrypt(
-            nonce,
+            &Nonce::from(nonce),
             Payload {
                 msg: &sealed[header..],
                 aad: AAD,

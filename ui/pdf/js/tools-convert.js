@@ -2,7 +2,7 @@
 "use strict";
 
 const PX_TO_PT = 0.75; // 96 dpi screens to 72 dpi points
-const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] };
+const PAGE_SIZES = { a4: A4_PT, letter: [612, 792] };
 const MARGINS = { none: 0, small: 20, big: 50 };
 
 /* Decodes an image file and re-encodes it for embedding (PNG keeps transparency, the rest JPEG). */

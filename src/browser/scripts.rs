@@ -51,6 +51,8 @@ pub(super) const PROBLEMS_JS: &str = include_str!("js/problems.js");
 /// "Copy as" entries of the page right-click menu (cURL, selectors, Playwright, ...).
 pub(super) const LOCATORS_JS: &str = include_str!("js/locators.js");
 pub(super) const INIT_JS: &str = include_str!("js/init.js");
+/// Is the page's focused element something that has its own undo (a field, an editor, a frame)?
+pub(super) const EDITING_JS: &str = include_str!("js/editing.js");
 /// The page right-click menu, filled in by `context_menu.rs`.
 pub(super) const CONTEXT_MENU_JS: &str = include_str!("js/context-menu.js");
 

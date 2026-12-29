@@ -112,3 +112,55 @@ pub fn info_for(dir: &Path, folder: &str) -> ExtInfo {
         popup_url: store_page_url(folder, popup_page(&m)),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fresh extension folder holding the given `_locales/<locale>/messages.json` files.
+    fn ext_with_locales(name: &str, locales: &[(&str, &str)]) -> std::path::PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("poof-manifest-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        for (locale, json) in locales {
+            let sub = dir.join("_locales").join(locale);
+            fs::create_dir_all(&sub).unwrap();
+            fs::write(sub.join("messages.json"), json).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn localized_reads_the_message_case_insensitively() {
+        let dir = ext_with_locales("case", &[("en", r#"{"AppName": {"message": "Hello"}}"#)]);
+        let m = serde_json::json!({});
+        assert_eq!(localized(&dir, &m, "__MSG_appname__"), "Hello");
+        assert_eq!(localized(&dir, &m, "Plain name"), "Plain name");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn localized_skips_a_duplicate_key_without_a_string_message() {
+        let json = r#"{"app": {"description": "no message"}, "APP": {"message": "Real"}}"#;
+        let dir = ext_with_locales("dupe", &[("en", json)]);
+        assert_eq!(
+            localized(&dir, &serde_json::json!({}), "__MSG_app__"),
+            "Real"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn localized_falls_back_to_english_when_the_default_locale_lacks_the_key() {
+        let dir = ext_with_locales(
+            "fallback",
+            &[
+                ("fr", r#"{}"#),
+                ("en", r#"{"app": {"message": "English"}}"#),
+            ],
+        );
+        let m = serde_json::json!({ "default_locale": "fr" });
+        assert_eq!(localized(&dir, &m, "__MSG_app__"), "English");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

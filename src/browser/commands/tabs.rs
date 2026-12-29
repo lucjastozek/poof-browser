@@ -57,8 +57,7 @@ impl Browser {
             Cmd::ClearTabs => self.clear_tabs_undoable()?,
             Cmd::Undo => self.undo_last()?,
             Cmd::ResetHints => self.reset_hints(),
-            Cmd::PinTab { id } => self.set_kind(&id, Kind::Pinned),
-            Cmd::UnpinTab { id } | Cmd::UnfavTab { id } => self.unset_kind_undoable(&id),
+            Cmd::UnfavTab { id } => self.unset_kind_undoable(&id),
             Cmd::FavTab { id } => self.set_kind(&id, Kind::Favorite),
             Cmd::SwitchSpace { id, keep_focus } => {
                 self.switch_space_with(&id, keep_focus)?;
@@ -68,7 +67,6 @@ impl Browser {
             }
             Cmd::SpaceSnapshots => self.push_space_snapshots(),
             Cmd::FocusTab { id } => self.focus_tab(&id),
-            Cmd::CycleSpace { dir } => self.cycle_space(dir)?,
             Cmd::AddSpace(space) => self.add_space(space)?,
             Cmd::EditSpace {
                 id,

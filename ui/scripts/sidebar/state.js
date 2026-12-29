@@ -9,9 +9,6 @@ function favTile(s, t) {
   d.append(icon(t));
   d.onclick = () => {
     if (noClick) return;
-    if (!t.loaded) {
-      pendingWake = t.id;
-    }
     go({ cmd: "select_tab", id: t.id });
   };
   d.onpointerdown = (e) => watchDrag(e, d, t, "fav");
@@ -75,10 +72,6 @@ window.__setState = (s) => {
   // The native side already drops identical states, so nothing is compared here.
   S = s;
   if (window.__syncPageControls) window.__syncPageControls(s);
-  if (pendingWake) {
-    const woke = rowOf(s, pendingWake);
-    if (!woke || woke.loaded) pendingWake = null;
-  }
   if (Number.isFinite(s.sidebar_width) && !resizingSidebar) {
     sidebarWidth = Math.max(180, Math.min(480, s.sidebar_width));
     document.documentElement.style.setProperty("--sidebar-width", `${sidebarWidth}px`);

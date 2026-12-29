@@ -174,7 +174,7 @@ function organizeTool({ id, name, desc, icon, action, suffix, hint }) {
         );
         mine.forEach((item, k) => byItem.set(item, copies[k]));
       }
-      let size = [595.28, 841.89];
+      let size = A4_PT;
       for (const item of items) {
         let page = byItem.get(item);
         if (page) {

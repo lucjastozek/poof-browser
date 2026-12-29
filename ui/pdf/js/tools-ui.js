@@ -10,6 +10,8 @@ const TOOL_GROUPS = [
   "Edit",
   "Security",
 ];
+/* A4 page in points: the default page size for new PDFs. */
+const A4_PT = [595.28, 841.89];
 const defineTool = (t) => PDF_TOOLS.push(t);
 let activeBench = null;
 
