@@ -10,13 +10,20 @@ function showFolderMenu(e, folder, head) {
   const items = [];
   const name = head.querySelector(".folder-name");
   if (!folder.live && name)
-    items.push(menuButton(folderMenu, "Rename", () => renameFolderInline(name, folder)));
+    items.push(
+      menuButton(folderMenu, "Rename", () => renameFolderInline(name, folder)),
+    );
   items.push(
     menuButton(folderMenu, folder.collapsed ? "Expand" : "Collapse", () =>
       send({ cmd: "toggle_folder_collapsed", id: folder.id }),
     ),
     el("div", "folder-context-sep"),
-    menuButton(folderMenu, "Delete folder", () => send({ cmd: "delete_folder", id: folder.id }), true),
+    menuButton(
+      folderMenu,
+      "Delete folder",
+      () => send({ cmd: "delete_folder", id: folder.id }),
+      true,
+    ),
   );
   placeMenu(folderMenu, items, e);
 }

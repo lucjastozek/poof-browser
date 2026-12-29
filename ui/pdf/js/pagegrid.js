@@ -257,4 +257,3 @@ function pageGrid(wb, host, { mode, tone = "keep", onChange }) {
   order();
   return grid;
 }
-

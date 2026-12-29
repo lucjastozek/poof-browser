@@ -20,11 +20,19 @@ function favTile(s, t) {
 }
 
 function applyBodyState(s) {
-  document.documentElement.dataset.contrast = s.high_contrast ? "high" : "normal";
+  document.documentElement.dataset.contrast = s.high_contrast
+    ? "high"
+    : "normal";
   document.body.classList.toggle("has-page", !!s.active || !!s.switching);
   document.body.classList.toggle("collapsed", !!s.sidebar_collapsed);
-  document.body.classList.toggle("peek", !!s.sidebar_peek && !!s.sidebar_collapsed);
-  document.body.classList.toggle("compact", !!s.sidebar_compact && !s.sidebar_collapsed);
+  document.body.classList.toggle(
+    "peek",
+    !!s.sidebar_peek && !!s.sidebar_collapsed,
+  );
+  document.body.classList.toggle(
+    "compact",
+    !!s.sidebar_compact && !s.sidebar_collapsed,
+  );
 }
 
 function spaceHeaderParts(sp) {
@@ -74,14 +82,18 @@ window.__setState = (s) => {
   if (window.__syncPageControls) window.__syncPageControls(s);
   if (Number.isFinite(s.sidebar_width) && !resizingSidebar) {
     sidebarWidth = Math.max(180, Math.min(480, s.sidebar_width));
-    document.documentElement.style.setProperty("--sidebar-width", `${sidebarWidth}px`);
+    document.documentElement.style.setProperty(
+      "--sidebar-width",
+      `${sidebarWidth}px`,
+    );
   }
   applyBodyState(s);
   renderCollapseButton(!!s.sidebar_collapsed);
   const idx = s.spaces.findIndex((x) => x.id === s.current),
     sp = s.spaces[idx];
   if (pref !== s.theme) applyMode(s.theme || "system");
-  if (!ov || (!ov.startsWith("space") && !tourPreviewing())) applyColor(sp.color);
+  if (!ov || (!ov.startsWith("space") && !tourPreviewing()))
+    applyColor(sp.color);
   renderSpaceHeader(sp);
   $("favs").replaceChildren(...s.favorites.map((t) => favTile(s, t)));
   $("favs").classList.toggle("empty", !s.favorites.length);

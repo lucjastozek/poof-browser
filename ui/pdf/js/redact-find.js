@@ -157,7 +157,6 @@ function markFound(found) {
   );
 }
 
-
 async function openRedactFind() {
   const query = el("input", "field");
   query.placeholder = "Text to find, for example a name";

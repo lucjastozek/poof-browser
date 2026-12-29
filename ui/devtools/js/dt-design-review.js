@@ -19,7 +19,8 @@ const DesignReview = (() => {
   };
   const MODE_NOTES = {
     code: "Nothing on your disk changes until you press Write to code.",
-    boost: "A Boost is only in your poof, on this site. Nothing on the web page's server changes.",
+    boost:
+      "A Boost is only in your poof, on this site. Nothing on the web page's server changes.",
     none: "Its styles come from a script, an inline style or a rule poof cannot trace to a file. You can keep the change as a Boost for this site instead.",
   };
 

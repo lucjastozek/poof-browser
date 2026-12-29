@@ -62,9 +62,9 @@ const DesignFoot = (() => {
       if (comparing === on || !node || !set || !set.size) return;
       comparing = on;
       hold.setAttribute("aria-pressed", String(on));
-      writeInline(
-        on ? set.withoutChanges() : set.withChanges(),
-      ).catch(reportWriteError);
+      writeInline(on ? set.withoutChanges() : set.withChanges()).catch(
+        reportWriteError,
+      );
     };
     hold.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;

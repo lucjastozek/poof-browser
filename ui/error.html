@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
     <title>Page unavailable · poof</title>
     <style>
@@ -26,6 +26,7 @@
           The connection didn't make it. Check the address or your connection,
           then give it another go.
         </p>
+        <ul class="hints" id="hints"></ul>
         <p class="address-label">YOU WERE HEADING TO</p>
         <p class="address" id="address" aria-live="polite"></p>
         <div class="actions">
@@ -37,7 +38,7 @@
           </button>
         </div>
         <details>
-          <summary>Connection details</summary>
+          <summary>Technical details</summary>
           <p id="details-copy"></p>
           <code id="error-code"></code>
         </details>

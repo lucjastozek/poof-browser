@@ -65,7 +65,9 @@ const PageColors = (() => {
 
   const same = (a, b) =>
     a.length === b.length &&
-    a.every((entry, i) => entry.name === b[i].name && entry.color === b[i].color);
+    a.every(
+      (entry, i) => entry.name === b[i].name && entry.color === b[i].color,
+    );
 
   /** Reads the page's colours; `onChange` runs when they changed, or when reading failed. */
   async function refresh(onChange) {

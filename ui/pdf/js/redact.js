@@ -129,11 +129,13 @@ async function redactDocument(lib, marks, opts) {
 
 /* Adds page `num` to `out` as a picture with its marked areas painted over; records the text they hid. */
 async function pictureRedactedPage(out, pdf, num, rects, opts, font, report) {
-  const { canvas, ctx, scale, page: jsPage, pts } = await renderForOcr(
-    pdf,
-    num,
-    opts.dpi,
-  );
+  const {
+    canvas,
+    ctx,
+    scale,
+    page: jsPage,
+    pts,
+  } = await renderForOcr(pdf, num, opts.dpi);
   for (const s of await textUnder(jsPage, rects)) report.forbidden.add(s);
   for (const r of rects) {
     ctx.fillStyle = r.color || "#000000";

@@ -33,17 +33,29 @@ function reorderFolder(it, dir, listEl) {
   if (q < 0)
     return inPinned
       ? announceEdge()
-      : sendMove({ cmd: "move_folder", id, to: "pinned", index: unitsOf($("pinned")).length });
+      : sendMove({
+          cmd: "move_folder",
+          id,
+          to: "pinned",
+          index: unitsOf($("pinned")).length,
+        });
   if (q >= units.length)
     return inPinned
       ? sendMove({ cmd: "move_folder", id, to: "tab", index: 0 })
       : announceEdge();
-  return sendMove({ cmd: "move_folder", id, to: inPinned ? "pinned" : "tab", index: q });
+  return sendMove({
+    cmd: "move_folder",
+    id,
+    to: inPinned ? "pinned" : "tab",
+    index: q,
+  });
 }
 
 function reorderInFolder(it, dir) {
   const group = it.closest(".tab-folder");
-  const rows = [...it.closest(".folder-contents").querySelectorAll(":scope > .row")];
+  const rows = [
+    ...it.closest(".folder-contents").querySelectorAll(":scope > .row"),
+  ];
   const q = rows.indexOf(it) + dir;
   if (q < 0 || q >= rows.length) return announceEdge();
   return sendMove({
@@ -62,7 +74,12 @@ function reorderTopLevel(it, dir, listEl) {
   if (q < 0)
     return inPinned
       ? announceEdge()
-      : sendMove({ cmd: "move_tab", id: it.dataset.id, to: "pinned", index: 9999 });
+      : sendMove({
+          cmd: "move_tab",
+          id: it.dataset.id,
+          to: "pinned",
+          index: 9999,
+        });
   if (q >= units.length)
     return inPinned
       ? sendMove({ cmd: "move_tab", id: it.dataset.id, to: "tab", index: 0 })
@@ -90,12 +107,14 @@ function reorderTopLevel(it, dir, listEl) {
 }
 
 function reorderItem(it, dir, horizontal) {
-  if (it.classList.contains("tile")) return reorderFavorite(it, dir, horizontal);
+  if (it.classList.contains("tile"))
+    return reorderFavorite(it, dir, horizontal);
   if (horizontal) return;
   if (it.classList.contains("live-item") || it.dataset.fileId) return;
   const listEl = it.closest("#pinned,#tabs");
   if (!listEl) return;
-  if (it.classList.contains("folder-head")) return reorderFolder(it, dir, listEl);
+  if (it.classList.contains("folder-head"))
+    return reorderFolder(it, dir, listEl);
   if (it.closest(".folder-contents")) return reorderInFolder(it, dir);
   return reorderTopLevel(it, dir, listEl);
 }

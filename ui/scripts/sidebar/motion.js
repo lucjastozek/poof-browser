@@ -36,7 +36,11 @@
             filter: "blur(2px)",
           },
         ],
-        { duration: 150, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+        {
+          duration: 150,
+          easing: "cubic-bezier(0.4, 0, 1, 1)",
+          fill: "forwards",
+        },
       )
       .finished.then(
         () => ghost.remove(),
@@ -64,7 +68,11 @@
               transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(0.3)`,
             },
           ],
-          { duration: 150, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "forwards" },
+          {
+            duration: 150,
+            easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+            fill: "forwards",
+          },
         )
         .finished.then(
           () => dot.remove(),

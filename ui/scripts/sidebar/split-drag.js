@@ -111,13 +111,21 @@ function markSplitTab(d, hit) {
 
 function listZoneAt(x, y) {
   const sideBounds = $("side").getBoundingClientRect();
-  if (x > sideBounds.right || x < sideBounds.left || y < sideBounds.top || y > sideBounds.bottom)
+  if (
+    x > sideBounds.right ||
+    x < sideBounds.left ||
+    y < sideBounds.top ||
+    y > sideBounds.bottom
+  )
     return null; // left the sidebar: cancel
   const fr = $("favs").getBoundingClientRect(),
     lr = $("line").getBoundingClientRect(),
     pr = $("pane").getBoundingClientRect();
   if (overRect(fr, x, y, 4) && y < pr.top - 4) return "fav";
-  if (overRect($("pinned").getBoundingClientRect(), x, y, 8) || y < lr.top + lr.height / 2)
+  if (
+    overRect($("pinned").getBoundingClientRect(), x, y, 8) ||
+    y < lr.top + lr.height / 2
+  )
     return "pinned";
   return "tab";
 }
@@ -127,7 +135,11 @@ function favDropSlot(d, x, y) {
   const tiles = [...$("favs").children].filter((c) => c !== d.row);
   tiles.forEach((c) => {
     const r = c.getBoundingClientRect();
-    if (r.bottom < y || (y <= r.bottom && y >= r.top && r.left + r.width / 2 < x)) idx++;
+    if (
+      r.bottom < y ||
+      (y <= r.bottom && y >= r.top && r.left + r.width / 2 < x)
+    )
+      idx++;
   });
   const ref = tiles[idx] || tiles[tiles.length - 1],
     after = !tiles[idx];
@@ -158,7 +170,10 @@ function listDropSlot(d, y, listId) {
           : 1;
     });
   const lb = list.getBoundingClientRect();
-  return { idx, box: { left: lb.left + 6, top: y, width: lb.width - 12, height: 2 } };
+  return {
+    idx,
+    box: { left: lb.left + 6, top: y, width: lb.width - 12, height: 2 },
+  };
 }
 
 // Over a folder's tabs the insertion line goes between them; over its header the drop goes at the end.
@@ -182,7 +197,12 @@ function folderDropSlot(d, x, y) {
   return {
     zone,
     idx,
-    box: { left: cb.left + 6, top: ref ? r.top : r.bottom, width: cb.width - 12, height: 2 },
+    box: {
+      left: cb.left + 6,
+      top: ref ? r.top : r.bottom,
+      width: cb.width - 12,
+      height: 2,
+    },
   };
 }
 
@@ -213,8 +233,15 @@ function applyListDrop(d, drop) {
   $("favs").classList.toggle("hot-zone", zone === "fav" && free("favs"));
   document
     .querySelectorAll(".folder-head")
-    .forEach((h) => h.classList.toggle("drop-target", zone === "folder:" + h.dataset.folderId));
-  const changing = (zone === "pinned" && d.kind !== "pin") || (zone === "tab" && d.kind !== "tab");
+    .forEach((h) =>
+      h.classList.toggle(
+        "drop-target",
+        zone === "folder:" + h.dataset.folderId,
+      ),
+    );
+  const changing =
+    (zone === "pinned" && d.kind !== "pin") ||
+    (zone === "tab" && d.kind !== "tab");
   $("line").classList.toggle("hot", changing);
   $("lineLbl").textContent = dropLabel(d, zone);
 }
@@ -226,7 +253,11 @@ function updateDrag(ev) {
   if (!d) return;
   // A folder that holds files, dragged out toward the page, takes its files along: the drag
   // becomes a native one, so they can be dropped into a mail, a page or a folder on disk.
-  if (d.kind === "folder" && d.files && x > $("side").getBoundingClientRect().right + 24) {
+  if (
+    d.kind === "folder" &&
+    d.files &&
+    x > $("side").getBoundingClientRect().right + 24
+  ) {
     endDrag(false);
     send({ cmd: "drag_files", folder_id: d.id });
     return;
@@ -287,7 +318,9 @@ function clearDragUi() {
   document
     .querySelectorAll(".row.split-target")
     .forEach((r) => r.classList.remove("split-target"));
-  document.querySelectorAll(".folder-head").forEach((h) => h.classList.remove("drop-target"));
+  document
+    .querySelectorAll(".folder-head")
+    .forEach((h) => h.classList.remove("drop-target"));
 }
 
 function endDrag(drop) {

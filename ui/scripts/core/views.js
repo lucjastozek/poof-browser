@@ -107,7 +107,10 @@ function closeOnBackdropPress(wrap, panel) {
     if (panel.contains(e.target)) return;
     const r = panel.getBoundingClientRect();
     const inBox =
-      e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      e.clientX >= r.left &&
+      e.clientX <= r.right &&
+      e.clientY >= r.top &&
+      e.clientY <= r.bottom;
     if (!inBox) closeView();
   });
 }

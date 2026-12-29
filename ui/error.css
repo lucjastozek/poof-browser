@@ -112,6 +112,19 @@ h1 {
   line-height: 1.65;
 }
 
+.hints {
+  max-width: 490px;
+  margin: 14px 0 0;
+  padding-left: 1.2em;
+  color: #514b40;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.hints li + li {
+  margin-top: 4px;
+}
+
 .address-label {
   margin-top: 30px;
 }

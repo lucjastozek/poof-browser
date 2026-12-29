@@ -134,7 +134,13 @@ const files = [
   "dt-network-sheet",
   "dt-network",
 ].map((f) => fs.readFileSync("ui/devtools/js/" + f + ".js", "utf8"));
-vm.runInContext(coreHelpersSource() + "\n;\n" + files.join("\n;\n") + "\n;this.Network=Network;", ctx);
+vm.runInContext(
+  coreHelpersSource() +
+    "\n;\n" +
+    files.join("\n;\n") +
+    "\n;this.Network=Network;",
+  ctx,
+);
 const wait = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const find = (e, pred, out = []) => {
   if (pred(e)) out.push(e);

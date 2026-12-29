@@ -1,6 +1,14 @@
 // Smoke test of the Design tab with a stub DOM and stub protocol (no browser needed).
 // Run from the repository root: node tools/design-tab.smoke.js
-const { El, document, calls, cdp, posted, ctx, stubState } = require("./design-tab.stubs.js");
+const {
+  El,
+  document,
+  calls,
+  cdp,
+  posted,
+  ctx,
+  stubState,
+} = require("./design-tab.stubs.js");
 
 (async () => {
   const root = new El("section");

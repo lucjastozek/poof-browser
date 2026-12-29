@@ -38,7 +38,9 @@ function toggleFolderNow(group, head, toggle, glyph, folder) {
 function folderGlyph(folder, live) {
   const glyph = el("span", "folder-glyph");
   if (live) {
-    glyph.append(ic(live.source.kind === "github" ? "git-pull-request" : "rss", 18));
+    glyph.append(
+      ic(live.source.kind === "github" ? "git-pull-request" : "rss", 18),
+    );
     glyph.title = liveStatus(live);
   } else glyph.append(ic(folder.collapsed ? "folder-2" : "folder-open", 18));
   return glyph;
@@ -49,8 +51,14 @@ function folderActions(label, folder, live) {
   actions.append(
     ...(live
       ? liveActions(folder)
-      : [ib("pencil", "Rename folder", () => renameFolderInline(label, folder))]),
-    ib("delete-2", "Delete folder", () => send({ cmd: "delete_folder", id: folder.id })),
+      : [
+          ib("pencil", "Rename folder", () =>
+            renameFolderInline(label, folder),
+          ),
+        ]),
+    ib("delete-2", "Delete folder", () =>
+      send({ cmd: "delete_folder", id: folder.id }),
+    ),
   );
   return actions;
 }
@@ -63,15 +71,23 @@ function folderContents(s, folder, pinned, live) {
     contents.append(...liveRows(live));
     return contents;
   }
-  const members = (pinned ? s.pinned : s.tabs).filter((t) => t.folder_id === folder.id);
+  const members = (pinned ? s.pinned : s.tabs).filter(
+    (t) => t.folder_id === folder.id,
+  );
   const files = (s.files || []).filter((f) => f.folder_id === folder.id);
-  contents.append(...members.map((t) => row(t, pinned ? "pin" : "tab")), ...files.map(fileRow));
+  contents.append(
+    ...members.map((t) => row(t, pinned ? "pin" : "tab")),
+    ...files.map(fileRow),
+  );
   return contents;
 }
 
 function folderNode(s, folder, pinned) {
   const live = folder.live;
-  const group = el("div", "tab-folder" + (folder.collapsed ? " collapsed" : ""));
+  const group = el(
+    "div",
+    "tab-folder" + (folder.collapsed ? " collapsed" : ""),
+  );
   group.dataset.folderId = folder.id;
   const head = el("div", "folder-head");
   head.dataset.folderId = folder.id;
@@ -90,13 +106,19 @@ function folderNode(s, folder, pinned) {
   head.setAttribute("role", "button");
   head.tabIndex = 0;
   head.setAttribute("aria-expanded", String(!folder.collapsed));
-  head.setAttribute("aria-label", (folder.collapsed ? "Expand " : "Collapse ") + folder.name);
+  head.setAttribute(
+    "aria-label",
+    (folder.collapsed ? "Expand " : "Collapse ") + folder.name,
+  );
   head.onclick = (e) => {
     if (e.target.closest(".folder-actions,.folder-rename") || noClick) return;
     toggleFolderNow(group, head, toggle, glyph, folder);
   };
   head.onkeydown = (e) => {
-    if ((e.key === "Enter" || e.key === " ") && !e.target.closest(".folder-actions,.folder-rename")) {
+    if (
+      (e.key === "Enter" || e.key === " ") &&
+      !e.target.closest(".folder-actions,.folder-rename")
+    ) {
       e.preventDefault();
       toggleFolderNow(group, head, toggle, glyph, folder);
     }

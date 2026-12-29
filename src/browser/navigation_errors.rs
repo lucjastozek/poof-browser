@@ -1,7 +1,10 @@
 //! Navigation results that decide whether a failed page gets an error page: the tab's own
-//! navigations and popup windows.
+//! navigations and popup windows. This module reads WebView2's results and hands them to the event loop; the
+//! decision is made there (see `error_page.rs`), once the failure has settled.
 
 use super::*;
+#[cfg(windows)]
+use crate::events::FailedNavigation;
 
 /// Watches a popup's page: a load that succeeds shows the popup; a failure tells the browser, which opens
 /// the popup again and closes it with a message (no error page is shown in a popup).
@@ -37,34 +40,25 @@ pub(super) fn watch_popup_failure(wv: &WebView, proxy: &EventLoopProxy<UserEvent
     }
 }
 
-/// Shows an error page once its failed navigation has settled: after `error_page::SETTLE`, unless another
-/// navigation has started in the meantime. Runs on its own short thread, so the UI thread is not held.
+/// Hands a failed navigation to the event loop once it has settled: after `error_page::SETTLE`, so a navigation
+/// another one follows at once, or a download reported just after it, is not shown. Runs on its own short
+/// thread, so the UI thread is not held.
 #[cfg(windows)]
-fn show_error_page_after_settling(
-    proxy: &EventLoopProxy<UserEvent>,
-    latest: &Arc<std::sync::atomic::AtomicU64>,
-    started: u64,
-    tab: &str,
-    script: String,
-) {
-    use std::sync::atomic::Ordering;
+fn settle_failed_navigation(proxy: &EventLoopProxy<UserEvent>, failed: FailedNavigation) {
     let proxy = proxy.clone();
-    let latest = Arc::clone(latest);
-    let tab = tab.to_string();
     std::thread::spawn(move || {
         std::thread::sleep(error_page::SETTLE);
-        if latest.load(Ordering::Relaxed) != started {
-            return;
-        }
-        let _ = proxy.send_event(UserEvent::ShowErrorPage { tab, script });
+        let _ = proxy.send_event(UserEvent::NavigationSettled(failed));
     });
 }
 
 /// Remembers where the latest navigation went, so the completion hook can tell whether it is still the
-/// newest one. Internal addresses of WebView2's own error pages are not remembered.
+/// newest one, and notes the navigation for the download check. Internal addresses of WebView2's own error
+/// pages are not remembered.
 #[cfg(windows)]
 fn on_navigation_starting(
     args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2NavigationStartingEventArgs,
+    tab: &str,
     latest_navigation: &std::sync::atomic::AtomicU64,
     latest_url: &std::sync::Mutex<String>,
 ) {
@@ -76,6 +70,10 @@ fn on_navigation_starting(
         log::warn!("reading WebView2 navigation id failed: {error}");
         return;
     }
+    // Recorded before the address is read: a navigation whose address cannot be read still replaces the older ones.
+    latest_navigation.store(id, Ordering::Relaxed);
+    super::quiet_failures::note_navigation(tab);
+
     let mut uri = PWSTR::null();
     if let Err(error) = unsafe { args.Uri(&mut uri) } {
         log::warn!("reading WebView2 navigation address failed: {error}");
@@ -92,26 +90,18 @@ fn on_navigation_starting(
     }) {
         match latest_url.lock() {
             Ok(mut latest_url) => *latest_url = address,
-            Err(_) => {
-                log::warn!("locking the WebView2 navigation address failed");
-                return;
-            }
+            Err(_) => log::warn!("locking the WebView2 navigation address failed"),
         }
     }
-    latest_navigation.store(id, Ordering::Relaxed);
 }
 
-/// The error page script for a navigation that failed, or `None` when the navigation needs no error page:
-/// a cancelled one, a link to a file (its download is the result), or one the tab expected to fail.
+/// What WebView2 reports about a completed navigation, or `None` when the result cannot be read.
 #[cfg(windows)]
-fn failed_navigation_script(
+fn read_completion(
     args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2NavigationCompletedEventArgs,
-    address: &str,
-    tab: &str,
-) -> Option<String> {
+) -> Option<super::quiet_failures::Completion> {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2NavigationCompletedEventArgs2,
-        COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
+        ICoreWebView2NavigationCompletedEventArgs2, COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
     };
     use windows::core::{Interface, BOOL};
 
@@ -127,46 +117,25 @@ fn failed_navigation_script(
                 log::warn!("reading WebView2 HTTP status failed: {error}");
             }
         }
-        Err(error) => {
-            log::warn!("reading WebView2 HTTP status is unsupported: {error}");
-        }
+        Err(error) => log::warn!("reading WebView2 HTTP status is unsupported: {error}"),
     }
-    // An HTTP error status gets the error page, which says what the status means. WebView2 may still
-    // report such a response as a success, and would otherwise show its own page.
-    let http_error = (400..600).contains(&http_status);
-    if !http_error && (succeeded.as_bool() || http_status != 0) {
-        return None;
-    }
-
-    let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
-    if let Err(error) = unsafe { args.WebErrorStatus(&mut status) } {
-        if !http_error {
+    let mut web_error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+    if let Err(error) = unsafe { args.WebErrorStatus(&mut web_error) } {
+        // An HTTP error status still gets its page, which says what the status means.
+        if !(400..600).contains(&http_status) {
             log::warn!("reading WebView2 navigation error failed: {error}");
             return None;
         }
     }
-    if status == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
-        return None;
-    }
-    if status.0 == super::quiet_failures::WEB_ERROR_CONNECTION_ABORTED
-        && super::quiet_failures::is_file_address(address)
-    {
-        return None;
-    }
-    if super::quiet_failures::take_failure(tab, address) {
-        return None;
-    }
-    match error_page::injection_script(status.0, http_status, address) {
-        Ok(script) => Some(script),
-        Err(error) => {
-            log::warn!("building the navigation error page failed: {error:#}");
-            None
-        }
-    }
+    Some(super::quiet_failures::Completion {
+        succeeded: succeeded.as_bool(),
+        web_error: web_error.0,
+        http_status,
+    })
 }
 
-/// Shows an error page for a failed navigation in `tab`, unless the tab's own page answered with a load.
-/// Navigations are tracked by WebView2's navigation id, so only the newest one decides.
+/// Reports a failed navigation in `tab` to the event loop once it has settled, unless the navigation needs no
+/// error page. Navigations are tracked by WebView2's navigation id, so only the newest one decides.
 #[cfg(windows)]
 pub(super) fn watch_navigation_errors(
     wv: &WebView,
@@ -185,10 +154,16 @@ pub(super) fn watch_navigation_errors(
             Ok(core) => {
                 let starting_navigation = Arc::clone(&latest_navigation);
                 let starting_url = Arc::clone(&latest_url);
+                let starting_tab = tab.to_string();
                 let starting =
                     NavigationStartingEventHandler::create(Box::new(move |_sender, args| {
                         let Some(args) = args else { return Ok(()) };
-                        on_navigation_starting(&args, &starting_navigation, &starting_url);
+                        on_navigation_starting(
+                            &args,
+                            &starting_tab,
+                            &starting_navigation,
+                            &starting_url,
+                        );
                         Ok(())
                     }));
                 let mut starting_token = 0;
@@ -221,17 +196,26 @@ pub(super) fn watch_navigation_errors(
                                 return Ok(());
                             }
                         };
-                        if let Some(script) =
-                            failed_navigation_script(&args, &address, &completed_tab)
+                        let Some(completion) = read_completion(&args) else {
+                            return Ok(());
+                        };
+                        if let Some(reason) =
+                            super::quiet_failures::quiet_reason(&completion, &address)
                         {
-                            show_error_page_after_settling(
-                                &completed_proxy,
-                                &completed_navigation,
-                                latest,
-                                &completed_tab,
-                                script,
-                            );
+                            log::debug!("no error page: {reason}");
+                            return Ok(());
                         }
+                        settle_failed_navigation(
+                            &completed_proxy,
+                            FailedNavigation {
+                                tab: completed_tab.clone(),
+                                navigation: id,
+                                latest: Arc::clone(&completed_navigation),
+                                web_error: completion.web_error,
+                                http_status: completion.http_status,
+                                address,
+                            },
+                        );
                         Ok(())
                     }));
                 let mut completed_token = 0;

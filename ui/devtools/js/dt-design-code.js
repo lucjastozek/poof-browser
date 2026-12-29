@@ -126,7 +126,6 @@ const DesignCode = (() => {
     }));
   }
 
-
   /** The code view: the changes as the CSS rules they belong in, or as one block. */
   function codeView(node, set, matched) {
     const box = h("div", "dt-d-codebox");
@@ -147,5 +146,13 @@ const DesignCode = (() => {
     return box;
   }
 
-  return { attrOf, nameOf, collect, count, uniqueSelector, plainChanges, codeView };
+  return {
+    attrOf,
+    nameOf,
+    collect,
+    count,
+    uniqueSelector,
+    plainChanges,
+    codeView,
+  };
 })();

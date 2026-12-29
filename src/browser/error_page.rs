@@ -1,10 +1,13 @@
 //! The local document shown when WebView2 cannot complete a page navigation.
 
 use super::*;
+use crate::events::FailedNavigation;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-/// How long a failed navigation is watched before its error page is shown. A failure that another navigation
-/// follows at once (a redirect, a page reloading itself) is not an error to show.
+/// How long a failed navigation is watched before its tab may show an error page. A failure that another
+/// navigation follows at once (a redirect, a page reloading itself) is not an error to show. A download can be
+/// reported a moment after its navigation fails, so that report is also awaited (see `on_navigation_settled`).
 pub const SETTLE: Duration = Duration::from_millis(400);
 
 const HTML: &str = include_str!("../../ui/error.html");
@@ -87,7 +90,31 @@ fn web_error_name(status: i32) -> &'static str {
 }
 
 impl Browser {
-    /// Shows the error page in a tab whose failed navigation has settled (see `show_error_page_after_settling`).
+    /// Decides, once a failed navigation has settled, whether its tab shows the error page. The decision waits
+    /// for the settle time and is made here, on the event loop, so it sees the tab's current state: a newer
+    /// navigation, an expected failure (a page the user stopped) or a download that began after the navigation
+    /// each mean the failure is not an error to show.
+    pub(super) fn on_navigation_settled(&mut self, failed: FailedNavigation) {
+        let newest = failed.latest.load(Ordering::Relaxed);
+        if newest != 0 && newest != failed.navigation {
+            log::debug!("no error page: a newer navigation started in the tab");
+            return;
+        }
+        if quiet_failures::take_failure(&failed.tab, &failed.address) {
+            log::debug!("no error page: the failure was expected");
+            return;
+        }
+        if quiet_failures::download_follows_navigation(&failed.tab) {
+            log::debug!("no error page: the navigation became a download");
+            return;
+        }
+        match injection_script(failed.web_error, failed.http_status, &failed.address) {
+            Ok(script) => self.show_error_page(&failed.tab, &script),
+            Err(error) => log::warn!("building the navigation error page failed: {error:#}"),
+        }
+    }
+
+    /// Shows the error page in a tab (see `on_navigation_settled`).
     pub(super) fn show_error_page(&self, tab: &str, script: &str) {
         let Some(wv) = self
             .tabs

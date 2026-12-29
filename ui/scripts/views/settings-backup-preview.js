@@ -74,7 +74,12 @@ function backupPreviewRows(p, choice) {
   const part = (key, label, hint, count) =>
     count > 0 &&
     rows.push(switchRow(label, hint, true, (on) => (choice[key] = on)));
-  part("favorites", "Favorites", pluralWord(p.favorites, "site", "sites"), p.favorites);
+  part(
+    "favorites",
+    "Favorites",
+    pluralWord(p.favorites, "site", "sites"),
+    p.favorites,
+  );
   part(
     "boosts",
     "Boosts",
@@ -95,7 +100,12 @@ function backupPreviewRows(p, choice) {
         (on) => (choice.replace_boosts = on),
       ),
     );
-  part("links", "Air Traffic Control", pluralWord(p.links, "rule", "rules"), p.links);
+  part(
+    "links",
+    "Air Traffic Control",
+    pluralWord(p.links, "rule", "rules"),
+    p.links,
+  );
   part(
     "shortcuts",
     "Keyboard shortcuts",

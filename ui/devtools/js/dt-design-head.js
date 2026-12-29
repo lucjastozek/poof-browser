@@ -106,7 +106,9 @@ const DesignHead = (() => {
     const { head, node, scope, forced, view } = env;
     const active = document.activeElement;
     const focusValue =
-      active && head.contains(active) && active.dataset ? active.dataset.value : "";
+      active && head.contains(active) && active.dataset
+        ? active.dataset.value
+        : "";
     const focusGroup =
       active && head.contains(active) && active.parentElement
         ? active.parentElement.getAttribute("aria-label")

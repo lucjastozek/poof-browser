@@ -2,6 +2,24 @@
 
 use crate::state::DownloadStatus;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicU64;
+use std::sync::Arc;
+
+/// A top-level navigation that failed, as WebView2 reported it. Sent once the failure has settled
+/// (see `browser/error_page.rs`), so the event loop decides whether its tab shows an error page.
+pub struct FailedNavigation {
+    pub tab: String,
+    /// WebView2's id of the navigation that failed.
+    pub navigation: u64,
+    /// The newest navigation id of the tab, written by the navigation-start handler.
+    pub latest: Arc<AtomicU64>,
+    /// WebView2's web error status (0 when unknown).
+    pub web_error: i32,
+    /// The HTTP status of the response, or 0 when there was none.
+    pub http_status: i32,
+    /// The address the navigation was going to.
+    pub address: String,
+}
 
 /// Everything that can wake the event loop from a webview callback thread.
 pub enum UserEvent {
@@ -12,11 +30,8 @@ pub enum UserEvent {
         tab: String,
         body: String,
     },
-    /// A failed navigation has settled: the error page to show in `tab`.
-    ShowErrorPage {
-        tab: String,
-        script: String,
-    },
+    /// A failed navigation has settled: its tab may show an error page (see `FailedNavigation`).
+    NavigationSettled(FailedNavigation),
     /// Native WebView2 notification that a page element entered or left fullscreen.
     Fullscreen {
         tab: String,

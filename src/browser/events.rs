@@ -13,7 +13,7 @@ impl Browser {
             UserEvent::ExtPopupFailed => self.on_ext_popup_failed(),
             UserEvent::ExtPopupReady => self.on_ext_popup_ready(),
             UserEvent::PageLoading { tab, loading } => self.set_tab_loading(&tab, loading),
-            UserEvent::ShowErrorPage { tab, script } => self.show_error_page(&tab, &script),
+            UserEvent::NavigationSettled(failed) => self.on_navigation_settled(failed),
             UserEvent::ExtPopupRetry {
                 url,
                 anchor_right,

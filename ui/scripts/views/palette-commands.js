@@ -158,4 +158,3 @@ function activeTabRows(act) {
     ],
   ];
 }
-

@@ -1,6 +1,10 @@
 // A menu button. Running it closes the menu first.
 function menuButton(menu, label, fn, danger = false) {
-  const b = el("button", "folder-context-item" + (danger ? " danger" : ""), label);
+  const b = el(
+    "button",
+    "folder-context-item" + (danger ? " danger" : ""),
+    label,
+  );
   b.type = "button";
   b.onclick = () => {
     menu.remove();
@@ -14,10 +18,14 @@ const folderContextMenu = el("div", "folder-context-menu");
 const createFolderItem = menuButton(folderContextMenu, "New folder", () =>
   send({ cmd: "create_folder", name: "New folder" }),
 );
-const createLiveFolderItem = menuButton(folderContextMenu, "New live folder", () =>
-  openView("livefolder:add"),
+const createLiveFolderItem = menuButton(
+  folderContextMenu,
+  "New live folder",
+  () => openView("livefolder:add"),
 );
-const editSpaceItem = menuButton(folderContextMenu, "Edit space", () => openView("space:edit"));
+const editSpaceItem = menuButton(folderContextMenu, "Edit space", () =>
+  openView("space:edit"),
+);
 folderContextMenu.append(createFolderItem, createLiveFolderItem, editSpaceItem);
 
 // Right-clicking a tab row: split view, pinning and the tab's own actions.
@@ -37,8 +45,16 @@ function splitMenuItems(t, item) {
   }
   if (S.active && S.active !== t.id)
     return [
-      item("Split side by side", { cmd: "split_tab", id: t.id, stacked: false }),
-      item("Split top and bottom", { cmd: "split_tab", id: t.id, stacked: true }),
+      item("Split side by side", {
+        cmd: "split_tab",
+        id: t.id,
+        stacked: false,
+      }),
+      item("Split top and bottom", {
+        cmd: "split_tab",
+        id: t.id,
+        stacked: true,
+      }),
     ];
   return [];
 }
@@ -48,10 +64,14 @@ function rowTailItems(t, item) {
   // A favorite is a bare tile with no name on it, so there is nothing to edit in place.
   if (!S.favorites.some((f) => f.id === t.id))
     tail.push(item("Rename tab", () => renameTabInline(t.id)));
-  if (web) tail.push(item("Copy link", () => window.__copyLink(t.url, "Link copied")));
+  if (web)
+    tail.push(item("Copy link", () => window.__copyLink(t.url, "Link copied")));
   if (!S.favorites.some((f) => f.id === t.id))
     tail.push(item("Add to favorites", { cmd: "fav_tab", id: t.id }));
-  if (web) tail.push(item("Clear site data and reload", { cmd: "clear_site_data", id: t.id }));
+  if (web)
+    tail.push(
+      item("Clear site data and reload", { cmd: "clear_site_data", id: t.id }),
+    );
   tail.push(
     item(t.awake ? "Allow sleep" : "Keep awake", {
       cmd: "set_keep_awake",
@@ -59,7 +79,8 @@ function rowTailItems(t, item) {
       on: !t.awake,
     }),
   );
-  if (t.loaded) tail.push(item("Put to sleep", { cmd: "unload_tab", id: t.id }));
+  if (t.loaded)
+    tail.push(item("Put to sleep", { cmd: "unload_tab", id: t.id }));
   const close = item("Close tab", () => window.__closeTab(t.id));
   close.classList.add("danger");
   tail.push(close);
@@ -67,7 +88,11 @@ function rowTailItems(t, item) {
 }
 /** A row-menu button; `cmd` is a message for the browser, or a function to run in place. */
 function rowMenuItem(label, cmd) {
-  return menuButton(rowMenu, label, typeof cmd === "function" ? cmd : () => send(cmd));
+  return menuButton(
+    rowMenu,
+    label,
+    typeof cmd === "function" ? cmd : () => send(cmd),
+  );
 }
 function showRowMenu(e, t) {
   e.preventDefault();
@@ -76,12 +101,30 @@ function showRowMenu(e, t) {
   rowMenu.remove();
   const items = splitMenuItems(t, rowMenuItem);
   if (S.tabs.some((x) => x.id === t.id))
-    items.push(rowMenuItem("Pin tab", { cmd: "move_tab", id: t.id, to: "pinned", index: 9999 }));
+    items.push(
+      rowMenuItem("Pin tab", {
+        cmd: "move_tab",
+        id: t.id,
+        to: "pinned",
+        index: 9999,
+      }),
+    );
   if (S.pinned.some((x) => x.id === t.id))
-    items.push(rowMenuItem("Unpin tab", { cmd: "move_tab", id: t.id, to: "tab", index: 0 }));
+    items.push(
+      rowMenuItem("Unpin tab", {
+        cmd: "move_tab",
+        id: t.id,
+        to: "tab",
+        index: 0,
+      }),
+    );
   if (t.folder_id)
     items.push(
-      rowMenuItem("Remove from folder", { cmd: "move_tab_to_folder", id: t.id, folder_id: null }),
+      rowMenuItem("Remove from folder", {
+        cmd: "move_tab_to_folder",
+        id: t.id,
+        folder_id: null,
+      }),
     );
   if (items.length) items.push(el("div", "folder-context-sep"));
   items.push(...rowTailItems(t, rowMenuItem));
@@ -147,7 +190,11 @@ $("hdr").addEventListener("contextmenu", (e) => {
   e.stopPropagation();
   rowMenu.remove();
   folderContextMenu.remove();
-  placeMenu(rowMenu, [menuButton(rowMenu, "Edit space", () => openView("space:edit"))], e);
+  placeMenu(
+    rowMenu,
+    [menuButton(rowMenu, "Edit space", () => openView("space:edit"))],
+    e,
+  );
 });
 document.addEventListener("keydown", (e) => {
   menuKeys(rowMenu, e);

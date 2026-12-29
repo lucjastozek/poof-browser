@@ -31,19 +31,27 @@
     if (cand.length) {
       const tops = cand.map((n) => n.getBoundingClientRect().top);
       const want = d > 0 ? Math.min(...tops) : Math.max(...tops);
-      const sameRow = cand.filter((n) => Math.abs(n.getBoundingClientRect().top - want) < 4);
+      const sameRow = cand.filter(
+        (n) => Math.abs(n.getBoundingClientRect().top - want) < 4,
+      );
       const cx = (n) => n.getBoundingClientRect().left + n.offsetWidth / 2;
       return focusItem(
         e,
-        sameRow.reduce((a, b) => (Math.abs(cx(b) - cx(it)) < Math.abs(cx(a) - cx(it)) ? b : a)),
+        sameRow.reduce((a, b) =>
+          Math.abs(cx(b) - cx(it)) < Math.abs(cx(a) - cx(it)) ? b : a,
+        ),
       );
     }
     if (d < 0) return e.preventDefault();
-    return focusItem(e, items.find((n) => !n.classList.contains("tile")));
+    return focusItem(
+      e,
+      items.find((n) => !n.classList.contains("tile")),
+    );
   }
 
   function moveVertically(e, it, items, i, d) {
-    if (it.classList.contains("tile")) return moveTileVertically(e, it, items, d);
+    if (it.classList.contains("tile"))
+      return moveTileVertically(e, it, items, d);
     return focusItem(e, items[i + d]);
   }
 
@@ -55,7 +63,9 @@
       const next = items[i + 1];
       return focusItem(
         e,
-        next && next.closest(".tab-folder") === it.closest(".tab-folder") ? next : null,
+        next && next.closest(".tab-folder") === it.closest(".tab-folder")
+          ? next
+          : null,
       );
     }
     if (!f.collapsed) return toggleFolderFromKey(e, it, f);
@@ -64,16 +74,25 @@
   function moveHorizontally(e, it, items, i, d) {
     if (it.classList.contains("tile")) {
       const next = items[i + d];
-      return focusItem(e, next && next.classList.contains("tile") ? next : null);
+      return focusItem(
+        e,
+        next && next.classList.contains("tile") ? next : null,
+      );
     }
-    if (it.classList.contains("folder-head")) return folderHeadArrow(e, it, items, i, d);
+    if (it.classList.contains("folder-head"))
+      return folderHeadArrow(e, it, items, i, d);
     if (d < 0 && it.closest(".folder-contents"))
-      return focusItem(e, it.closest(".tab-folder").querySelector(".folder-head"));
+      return focusItem(
+        e,
+        it.closest(".tab-folder").querySelector(".folder-head"),
+      );
   }
 
   function deleteItem(it) {
-    if (it.classList.contains("tile")) send({ cmd: "unfav_tab", id: it.dataset.id });
-    else if (it.dataset.fileId) send({ cmd: "remove_file", id: it.dataset.fileId });
+    if (it.classList.contains("tile"))
+      send({ cmd: "unfav_tab", id: it.dataset.id });
+    else if (it.dataset.fileId)
+      send({ cmd: "remove_file", id: it.dataset.fileId });
     else if (it.dataset.id) window.__closeTab(it.dataset.id);
   }
 
@@ -101,7 +120,11 @@
     if (e.altKey && !e.ctrlKey && !e.metaKey && /^Arrow/.test(k)) {
       e.preventDefault();
       const horizontal = k === "ArrowLeft" || k === "ArrowRight";
-      return reorderItem(it, k === "ArrowUp" || k === "ArrowLeft" ? -1 : 1, horizontal);
+      return reorderItem(
+        it,
+        k === "ArrowUp" || k === "ArrowLeft" ? -1 : 1,
+        horizontal,
+      );
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if ((k === "F10" && e.shiftKey) || k === "ContextMenu") {
@@ -149,10 +172,19 @@
 
   // Ctrl+Z undoes the last close, delete or removal (not while typing in a field).
   document.addEventListener("keydown", (e) => {
-    if (e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey)
+    if (
+      e.key.toLowerCase() !== "z" ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.shiftKey ||
+      e.altKey
+    )
       return;
     const t = e.target;
-    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (
+      t &&
+      (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+    )
+      return;
     e.preventDefault();
     send({ cmd: "undo" });
   });
@@ -162,7 +194,11 @@
     else $("url").focus();
   }
   function focusList() {
-    (navItems().find((n) => n.tabIndex === 0) || navItems()[0] || $("hdr")).focus();
+    (
+      navItems().find((n) => n.tabIndex === 0) ||
+      navItems()[0] ||
+      $("hdr")
+    ).focus();
   }
   function cycleFocusZone(e) {
     const inUrl = document.activeElement === $("url");
@@ -192,9 +228,17 @@
     const zone = it.closest("#favs,#pinned,#tabs");
     const inFolder = !!it.closest(".folder-contents");
     const group = items.filter(
-      (n) => n.closest("#favs,#pinned,#tabs") === zone && !!n.closest(".folder-contents") === inFolder,
+      (n) =>
+        n.closest("#favs,#pinned,#tabs") === zone &&
+        !!n.closest(".folder-contents") === inFolder,
     );
-    window.__announce(navNameOf(it) + ", position " + (group.indexOf(it) + 1) + " of " + group.length);
+    window.__announce(
+      navNameOf(it) +
+        ", position " +
+        (group.indexOf(it) + 1) +
+        " of " +
+        group.length,
+    );
   }
 
   function restoreFocusAfterRedraw(had) {

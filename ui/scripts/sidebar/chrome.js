@@ -3,7 +3,9 @@
 function renderCollapseButton(isCollapsed) {
   collapseBtn.title = isCollapsed ? "Expand sidebar" : "Collapse sidebar";
   collapseBtn.setAttribute("aria-label", collapseBtn.title);
-  collapseBtn.replaceChildren(ic(isCollapsed ? "sidebar-left-open" : "sidebar-left-close"));
+  collapseBtn.replaceChildren(
+    ic(isCollapsed ? "sidebar-left-open" : "sidebar-left-close"),
+  );
 }
 function setSidebarCollapsed(collapsed, animateIn) {
   document.body.classList.toggle("collapsed", collapsed);

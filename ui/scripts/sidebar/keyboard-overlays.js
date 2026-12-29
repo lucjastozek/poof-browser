@@ -128,7 +128,11 @@
     if (n.matches("button,[role=button]") && iconOnly(n)) {
       const t = (n.getAttribute("title") || "").split("\n")[0];
       const fromTitle = n.dataset.nameFromTitle === "";
-      if (t && (fromTitle || !n.hasAttribute("aria-label")) && n.getAttribute("aria-label") !== t) {
+      if (
+        t &&
+        (fromTitle || !n.hasAttribute("aria-label")) &&
+        n.getAttribute("aria-label") !== t
+      ) {
         n.setAttribute("aria-label", t);
         n.dataset.nameFromTitle = "";
       }

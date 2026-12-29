@@ -15,7 +15,12 @@
 
   function show({ ports }) {
     const title = "Dev server found";
-    const offer = offerCard("dev-offer", title, ports.map((p) => "localhost:" + p).join(", "), "code");
+    const offer = offerCard(
+      "dev-offer",
+      title,
+      ports.map((p) => "localhost:" + p).join(", "),
+      "code",
+    );
     card = offer.card;
     const open = btn("primary sm", "Open Dev space", () => answer(true));
     const no = btn("ghost sm", "No thanks", () => answer(false));

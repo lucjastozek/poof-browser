@@ -123,7 +123,8 @@ resizeHandle.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   e.preventDefault();
   applySidebarWidth(
-    sidebarWidth + (e.key === "ArrowRight" ? KEY_RESIZE_STEP : -KEY_RESIZE_STEP),
+    sidebarWidth +
+      (e.key === "ArrowRight" ? KEY_RESIZE_STEP : -KEY_RESIZE_STEP),
     true,
   );
 });

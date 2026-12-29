@@ -15,7 +15,12 @@
 
   function show({ version }) {
     const title = "poof " + version + " is available";
-    const offer = offerCard("update-offer", title, "Restarts poof to update", "download-2");
+    const offer = offerCard(
+      "update-offer",
+      title,
+      "Restarts poof to update",
+      "download-2",
+    );
     card = offer.card;
     const now = btn("primary sm", "Update now", () => answer("update_accept"));
     const later = btn("ghost sm", "Later", () => answer("update_later"));

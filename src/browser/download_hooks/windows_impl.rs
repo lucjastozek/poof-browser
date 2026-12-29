@@ -35,13 +35,14 @@ pub(in crate::browser) fn watch_downloads(
         };
         let handler = DownloadStartingEventHandler::create(Box::new(move |_sender, args| {
             let Some(args) = args else { return Ok(()) };
-            // The download ends the tab's page load, and the navigation that became it fails as a page:
-            // both are expected (see quiet_failures), whatever address the failure has.
+            // The download ends the tab's page load, and the navigation that became it fails as a page. That failure
+            // is not an error: the download's start is noted, and when the navigation settles, a download that
+            // began after it explains the failure (see quiet_failures and error_page).
             let _ = proxy.send_event(UserEvent::PageLoading {
                 tab: tab.clone(),
                 loading: false,
             });
-            super::quiet_failures::expect_failure(&tab, None);
+            super::quiet_failures::note_download(&tab);
             // Chrome Web Store packages are installed by poof (see js/store-button.js).
             if cancel_store_package(&args) {
                 let _ = proxy.send_event(UserEvent::ExtResult {

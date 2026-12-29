@@ -95,11 +95,17 @@ function siteOverrideRows() {
   ua.setAttribute("aria-label", "User agent");
   ua.value = value.user_agent;
   ua.onchange = () => change({ user_agent: ua.value.trim() });
-  const cookies = pairsArea("Cookies", "session=abc123", value.cookies, (pairs) =>
-    change({ cookies: pairs }),
+  const cookies = pairsArea(
+    "Cookies",
+    "session=abc123",
+    value.cookies,
+    (pairs) => change({ cookies: pairs }),
   );
-  const storage = pairsArea("Local storage", "theme=dark", value.storage, (pairs) =>
-    change({ storage: pairs }),
+  const storage = pairsArea(
+    "Local storage",
+    "theme=dark",
+    value.storage,
+    (pairs) => change({ storage: pairs }),
   );
   const throttle = segmented(
     THROTTLES,
@@ -137,11 +143,15 @@ function siteOverrideRows() {
     settingRow(
       "Presets",
       "Apply a saved speed and user agent, or type a name and press Enter to save the current ones",
-      presetRow(host, () => value, (v) => {
-        change({ throttle: v.throttle, user_agent: v.user_agent });
-        // A preset changes several controls at once: redraw the panel from the new state.
-        if (window.__reshowSettings) window.__reshowSettings();
-      }),
+      presetRow(
+        host,
+        () => value,
+        (v) => {
+          change({ throttle: v.throttle, user_agent: v.user_agent });
+          // A preset changes several controls at once: redraw the panel from the new state.
+          if (window.__reshowSettings) window.__reshowSettings();
+        },
+      ),
       true,
     ),
     settingRow("Site data", "Cookies, storage and cache of this site", clear),

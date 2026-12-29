@@ -85,7 +85,8 @@ function segmented(options, active, onPick, label) {
 function inlineEdit(span, initial, widthLimit, onEnter) {
   const input = h("input", "dt-inline");
   input.value = initial;
-  input.style.width = Math.max(4, Math.min(initial.length + 2, widthLimit)) + "ch";
+  input.style.width =
+    Math.max(4, Math.min(initial.length + 2, widthLimit)) + "ch";
   const restore = () => input.replaceWith(span);
   span.replaceWith(input);
   input.focus();

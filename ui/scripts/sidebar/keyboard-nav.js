@@ -27,7 +27,8 @@ const navItems = () =>
   [...document.querySelectorAll(NAV_ITEM)].filter(
     (n) =>
       notInSwipe(n) &&
-      (n.classList.contains("folder-head") || !n.closest(".tab-folder.collapsed")),
+      (n.classList.contains("folder-head") ||
+        !n.closest(".tab-folder.collapsed")),
   );
 const navKeyOf = (n) =>
   n.dataset.fileId
@@ -38,9 +39,12 @@ const navKeyOf = (n) =>
         ? "f:" + n.dataset.folderId
         : "l:" + (n.querySelector(".ttl")?.textContent || "");
 const navItemOf = (n) => (n && n.closest ? n.closest(NAV_ITEM) : null);
-const findTab = (id) => [...S.favorites, ...S.pinned, ...S.tabs].find((t) => t.id === id);
-const folderOf = (head) => (S.folders || []).find((f) => f.id === head.dataset.folderId);
-const navNameOf = (n) => n.getAttribute("aria-label") || n.textContent.trim() || "item";
+const findTab = (id) =>
+  [...S.favorites, ...S.pinned, ...S.tabs].find((t) => t.id === id);
+const folderOf = (head) =>
+  (S.folders || []).find((f) => f.id === head.dataset.folderId);
+const navNameOf = (n) =>
+  n.getAttribute("aria-label") || n.textContent.trim() || "item";
 window.__navKeyOf = (n) => {
   const it = navItemOf(n);
   return it ? navKeyOf(it) : null;
@@ -62,7 +66,9 @@ function labelFile(n) {
   const f = (S.files || []).find((x) => x.id === n.dataset.fileId) || {};
   n.setAttribute(
     "aria-label",
-    (f.name || "File") + (f.dir ? ", folder" : ", file") + (f.missing ? ", missing" : ""),
+    (f.name || "File") +
+      (f.dir ? ", folder" : ", file") +
+      (f.missing ? ", missing" : ""),
   );
   n.setAttribute("aria-level", n.closest(".folder-contents") ? "2" : "1");
 }
@@ -86,7 +92,10 @@ function labelItem(n) {
   else if (n.dataset.id) labelTab(n);
   else if (n.classList.contains("folder-head")) {
     const name = n.querySelector(".folder-name,.folder-rename");
-    n.setAttribute("aria-label", (name && (name.value || name.textContent)) || "Folder");
+    n.setAttribute(
+      "aria-label",
+      (name && (name.value || name.textContent)) || "Folder",
+    );
     n.setAttribute("aria-level", "1");
   } else n.setAttribute("aria-level", "2");
 }
@@ -97,7 +106,9 @@ function decorate() {
   for (const n of items) {
     n.setAttribute("role", "treeitem");
     n.tabIndex = -1;
-    n.querySelectorAll(".acts button, .folder-actions button").forEach((b) => (b.tabIndex = -1));
+    n.querySelectorAll(".acts button, .folder-actions button").forEach(
+      (b) => (b.tabIndex = -1),
+    );
     labelItem(n);
   }
   document

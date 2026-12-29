@@ -11,7 +11,8 @@ function functionSource(source, name) {
   let depth = 0;
   for (let i = source.indexOf("{", start); i < source.length; i++) {
     if (source[i] === "{") depth++;
-    else if (source[i] === "}" && --depth === 0) return source.slice(start, i + 1);
+    else if (source[i] === "}" && --depth === 0)
+      return source.slice(start, i + 1);
   }
   throw new Error(`unclosed function ${name}`);
 }

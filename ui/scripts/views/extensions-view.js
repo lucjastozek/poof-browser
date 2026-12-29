@@ -59,8 +59,10 @@ function extHead() {
 /* The bottom of the manager: the way to find more extensions, and what this engine does not do yet. */
 function extFootNote() {
   const foot = el("div", "ext-foot-note");
-  const store = btn("sm ghost ext-store", "Find more in the Chrome Web Store", () =>
-    openWebStore(),
+  const store = btn(
+    "sm ghost ext-store",
+    "Find more in the Chrome Web Store",
+    () => openWebStore(),
   );
   store.prepend(ic("external-link", 14));
   foot.append(
@@ -132,7 +134,9 @@ function extEmpty() {
       "Add one from the Chrome Web Store, or paste its link above.",
     ),
   );
-  const browse = btn("ghost", "Browse the Chrome Web Store", () => openWebStore());
+  const browse = btn("ghost", "Browse the Chrome Web Store", () =>
+    openWebStore(),
+  );
   browse.prepend(ic("external-link", 14));
   e.append(browse);
   return e;

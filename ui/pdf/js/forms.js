@@ -229,8 +229,7 @@ function choiceControl(w, value, heightPx) {
     c.append(new Option(shown, exp));
   }
   c.value = value ?? "";
-  c.style.fontSize =
-    Math.max(8, Math.min(heightPx * 0.6, 14 * V.scale)) + "px";
+  c.style.fontSize = Math.max(8, Math.min(heightPx * 0.6, 14 * V.scale)) + "px";
   c.onchange = () => setFormValue(w.name, c.value, c);
   return c;
 }

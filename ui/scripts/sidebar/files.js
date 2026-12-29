@@ -99,7 +99,10 @@ function showFileMenu(e, f) {
       }),
     );
   items.push(el("div", "folder-context-sep"));
-  const del = rowMenuItem("Remove from sidebar", { cmd: "remove_file", id: f.id });
+  const del = rowMenuItem("Remove from sidebar", {
+    cmd: "remove_file",
+    id: f.id,
+  });
   del.classList.add("danger");
   items.push(del);
   placeMenu(rowMenu, items, e);

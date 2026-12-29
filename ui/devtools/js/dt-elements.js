@@ -21,7 +21,8 @@ const Elements = (() => {
   const depthOf = (node) => (views.has(node) ? views.get(node).depth : 0);
 
   const expandable = (node) =>
-    DomModel.hasChildren(node) && !ElementMarkup.inlineText(node, depthOf(node));
+    DomModel.hasChildren(node) &&
+    !ElementMarkup.inlineText(node, depthOf(node));
 
   function markSel(node, on) {
     const view = views.get(node);

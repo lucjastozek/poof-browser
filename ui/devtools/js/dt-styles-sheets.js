@@ -62,6 +62,7 @@ const StyleSheets = (() => {
     sourceLabel,
     sheetSources,
     url: (id) => (sheets.get(id) || {}).sourceURL || "",
-    urls: () => [...sheets.values()].map((header) => header.sourceURL).filter(Boolean),
+    urls: () =>
+      [...sheets.values()].map((header) => header.sourceURL).filter(Boolean),
   };
 })();

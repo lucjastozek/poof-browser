@@ -165,7 +165,11 @@ async function openSignDialog() {
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("on", b.dataset.m === m));
     pane.replaceChildren();
-    if (m === "draw") pane.append(pad, btn("Clear", null, () => pad.clear(), "small"));
+    if (m === "draw")
+      pane.append(
+        pad,
+        btn("Clear", null, () => pad.clear(), "small"),
+      );
     else if (m === "type") {
       renderTyped();
       pane.append(typed, typedPreview);

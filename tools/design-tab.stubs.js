@@ -310,7 +310,8 @@ const files = [
 ].map((f) => fs.readFileSync("ui/devtools/js/" + f + ".js", "utf8"));
 vm.runInContext(
   coreHelpersSource() +
-  "\n;\n" + files.join("\n;\n") +
+    "\n;\n" +
+    files.join("\n;\n") +
     "\n;this.Design=Design;this.DesignReview=DesignReview;this.Lens=Lens;this.DesignModel=DesignModel;",
   ctx,
 );
