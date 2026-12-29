@@ -53,6 +53,10 @@ pub struct Persisted {
     /// "Continue" cards shown on launch.
     #[serde(default)]
     pub resume: HashMap<String, Vec<String>>,
+    /// Tabs where the user started a video (tab ids). Kept across restarts, so the first page of each after the
+    /// browser is reopened still counts its video as the user's (see `pip/track.js`).
+    #[serde(default)]
+    pub video_tabs: Vec<String>,
     pub profiles: Vec<Profile>,
     pub spaces: Vec<Space>,
     pub saved: Vec<Saved>,
@@ -205,6 +209,7 @@ impl Default for Persisted {
             }],
             schedules: vec![],
             resume: HashMap::new(),
+            video_tabs: Vec::new(),
             saved: vec![],
             folders: vec![],
             folder_layout_version: 1,

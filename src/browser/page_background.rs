@@ -58,8 +58,13 @@ impl Browser {
 
     /// The user started a video on this page, so it may be popped out when they leave it.
     pub(super) fn on_page_video(&mut self, tab: &str) {
-        if self.is_page_tab(tab) {
-            self.vid_tabs.insert(tab.to_string());
+        if !self.is_page_tab(tab) {
+            return;
+        }
+        self.vid_tabs.insert(tab.to_string());
+        // Remembered across restarts too: the tab's first page after the browser is reopened counts its video.
+        if self.watched_tabs.insert(tab.to_string()) {
+            self.save();
         }
     }
 

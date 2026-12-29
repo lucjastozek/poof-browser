@@ -12,7 +12,9 @@ impl Browser {
         let profile_id = self.tabs[idx].profile_id.clone();
         let url = self.tabs[idx].url.clone();
         let bounds = self.content_rect();
-        let scripts = self.init_scripts(&id);
+        // A tab's first page after the browser was reopened knows about the video it had (see `watched_seed`).
+        let seeded = self.watched_seed.remove(&id);
+        let scripts = self.init_scripts(&id, seeded);
         let dir = self.root.join("profiles").join(&profile_id);
         let ctx = self
             .contexts
@@ -48,7 +50,7 @@ impl Browser {
 
     /// The scripts every page of a tab gets, in load order, each with whether it runs in the main
     /// frame only.
-    fn init_scripts(&self, id: &str) -> Vec<(String, bool)> {
+    fn init_scripts(&self, id: &str, seeded: bool) -> Vec<(String, bool)> {
         let accent = self.cur_space().color.clone();
         vec![
             // First, so every page script can post through `__poofPost` (see ipc-guard.js).
@@ -61,7 +63,7 @@ impl Browser {
             (mini::peek_script(self.p.peek_links), false),
             (scrollbar_script(&accent, self.scrollbar_visible), false),
             (pdf_theme_script(&accent), false),
-            (pip::TRACK_JS.into(), false),
+            (pip::track_script(seeded), false),
             (LIVE_JS.into(), false),
             (PROBLEMS_JS.into(), false),
             (sleep_guard_script(self.sleep_snaps.get(id)), false),

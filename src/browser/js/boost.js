@@ -98,11 +98,7 @@
       if (count(cls) === 1) return cls;
     }
     var parts = [];
-    for (
-      var n = el;
-      n && n.nodeType === 1 && n !== document.documentElement;
-
-    ) {
+    for (var n = el; n && n.nodeType === 1 && n !== document.documentElement;) {
       if (n.id && IDENT.test(n.id) && count("#" + n.id) === 1) {
         parts.unshift("#" + n.id);
         break;

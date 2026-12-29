@@ -10,6 +10,10 @@
   const FOLLOW_MS = 180000;
   // Shorter clips are previews, trailers and ads: they pop out only when nothing longer plays.
   const CONTENT_MIN_S = 120;
+  // The user started a video in this tab before the browser was reopened (set by the host on the first load of
+  // the session). Chromium lets a site that has played media before start it again on its own, so the video that
+  // starts now is the one the user was watching: it counts as theirs, as if they had pressed play.
+  const seeded = __SEEDED__;
   const SCROLL_KEYS = new Set([
     "ArrowUp",
     "ArrowDown",
@@ -44,6 +48,14 @@
   let lastStop = -Infinity; // last time a watched video paused or ended
   let told = false;
   const watching = new Set(); // audible content videos playing now (pruned when they stop)
+  // A reload ends the page. If a watched video was playing then, the reloaded page counts it as stopped just now,
+  // so a video it starts again on its own within FOLLOW_MS is still the one the user was watching.
+  const CARRY = "poof-watching";
+  try {
+    const at = Number(sessionStorage.getItem(CARRY));
+    sessionStorage.removeItem(CARRY);
+    if (at) lastStop = performance.now() - (Date.now() - at);
+  } catch (e) {}
 
   const stamp = (e) => {
     if (!e.isTrusted) return;
@@ -63,6 +75,7 @@
     performance.now() - last < GESTURE_MS ||
     !!(navigator.userActivation && navigator.userActivation.isActive);
   const engaged = () => {
+    if (seeded) return true;
     const now = performance.now();
     return (
       now - last < FOLLOW_MS || watching.size > 0 || now - lastStop < FOLLOW_MS
@@ -80,6 +93,14 @@
     prune();
     return isContent(v) && audible(v) && !isLive(v) && engaged();
   };
+  // Only a video still playing when the page goes away is carried over; one the user paused is not.
+  window.addEventListener("pagehide", () => {
+    prune();
+    if (!watching.size) return;
+    try {
+      sessionStorage.setItem(CARRY, String(Date.now()));
+    } catch (e) {}
+  });
   const mark = (v) => {
     uv.add(v);
     // Tell the host once, so it only wakes this page for auto-PIP when a video was started.

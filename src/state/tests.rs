@@ -49,6 +49,19 @@ fn saved_tabs_written_before_rename_and_keep_awake_load_with_defaults() {
 }
 
 #[test]
+fn video_tabs_survive_a_restart_and_older_state_loads_without_them() {
+    let mut state = Persisted::default();
+    state.video_tabs = vec!["tab-a".into()];
+    let mut value = serde_json::to_value(&state).unwrap();
+    let back: Persisted = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(back.video_tabs, vec!["tab-a".to_string()]);
+
+    value.as_object_mut().unwrap().remove("video_tabs");
+    let older: Persisted = serde_json::from_value(value).unwrap();
+    assert!(older.video_tabs.is_empty());
+}
+
+#[test]
 fn prune_sites_keeps_the_most_visited() {
     let mut state = Persisted::default();
     for i in 0..450u32 {

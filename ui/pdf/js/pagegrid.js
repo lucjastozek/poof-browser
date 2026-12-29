@@ -45,7 +45,7 @@ async function renderThumb(file, index, rotation, width) {
 function indicesToText(set) {
   const list = [...set].sort((a, b) => a - b);
   const parts = [];
-  for (let i = 0; i < list.length; ) {
+  for (let i = 0; i < list.length;) {
     let j = i;
     while (j + 1 < list.length && list[j + 1] === list[j] + 1) j++;
     parts.push(j > i ? `${list[i] + 1}-${list[j] + 1}` : String(list[i] + 1));

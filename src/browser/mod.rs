@@ -230,6 +230,11 @@ pub struct Browser {
     saved_splits: Vec<Split>,
     /// Tabs where the user started a video (only those are worth waking for auto-PIP).
     vid_tabs: HashSet<String>,
+    /// Tabs where the user started a video, kept in state.json across restarts (`Persisted::video_tabs`).
+    watched_tabs: HashSet<String>,
+    /// The tabs whose first page after the browser was opened has not been loaded yet: that page's video
+    /// counts as the user's (see `pip/track.js`). Emptied as the tabs load.
+    watched_seed: HashSet<String>,
     /// Problems counted per tab by `js/problems.js` (red dot on the tab row).
     tab_errors: HashMap<String, u32>,
     /// The link-preview overlay, when one is open.
@@ -325,6 +330,8 @@ impl Browser {
         let (ui_ctx, sidebar) = open_sidebar(&window, &proxy, &root, p.ui_scale)?;
 
         let tabs = p.saved.iter().map(Tab::from_saved).collect();
+        let watched_tabs: HashSet<String> = p.video_tabs.iter().cloned().collect();
+        let watched_seed = watched_tabs.clone();
 
         let history = load_history(&root.join("history.json"));
         let downloads = load_downloads(&root.join("downloads.json"));
@@ -389,6 +396,8 @@ impl Browser {
             tab_drag: false,
             saved_splits: Vec::new(),
             vid_tabs: HashSet::new(),
+            watched_tabs,
+            watched_seed,
             tab_errors: HashMap::new(),
             link_peek: None,
             ext_popup: None,

@@ -65,6 +65,12 @@ impl Browser {
         }
         let restore = self.p.restore_tabs;
         self.p.saved = self.saved_tabs(restore);
+        // Video memory only for tabs that still exist, in a stable order.
+        self.watched_tabs
+            .retain(|id| self.tabs.iter().any(|t| &t.id == id));
+        let mut video_tabs: Vec<String> = self.watched_tabs.iter().cloned().collect();
+        video_tabs.sort();
+        self.p.video_tabs = video_tabs;
         self.update_resume();
         self.p.active_tabs = if restore {
             self.active.clone()
